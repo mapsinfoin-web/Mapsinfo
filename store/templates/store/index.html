@@ -2198,6 +2198,30 @@
             </div>
         </section>
 
+        <!-- ===== 7. EXPLORE BY COLLECTION (Products from Each Collection) ===== -->
+        {% if collection_showcases %}
+        <section class="section" id="collection-showcases" style="padding-top: 24px;">
+            <div class="container">
+                {% for group in collection_showcases %}
+                <div class="collection-showcase-block" style="{% if not forloop.last %}margin-bottom: 44px;{% endif %}">
+                    <div class="sec-head reveal">
+                        <div>
+                            <span class="eyebrow"><i class="fas fa-gem" style="color:#D4AF37;"></i> {{ group.total_count }} Pieces Available</span>
+                            <h2>{{ group.category.name }} Collection</h2>
+                        </div>
+                        <a href="{% url 'store:collection_detail' group.category.slug %}" class="view-all">View All {{ group.category.name }} <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                    <div class="collection-grid">
+                        {% for product in group.products %}
+                        {% include 'store/includes/product_card.html' with product=product card_class='reveal' %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
         <!-- ===== ALL PRODUCTS (Paginated) ===== -->
         <section class="section" id="all-products">
             <div class="container">

@@ -81,6 +81,24 @@ def all_products(request):
                     break
     attach_offers(trending_items, offers, q_offers)
 
+    # Collection Showcases: up to 4 products per root category for homepage variety
+    collection_showcases = []
+    for cat in categories:
+        cat_products = [
+            p for p in all_active
+            if p.category_id == cat.id
+            or (p.category and p.category.parent_id == cat.id)
+            or any(sc.parent_id == cat.id or sc.id == cat.id for sc in p.sub_categories.all())
+        ]
+        if cat_products:
+            featured = cat_products[:4]
+            attach_offers(featured, offers, q_offers)
+            collection_showcases.append({
+                'category': cat,
+                'products': featured,
+                'total_count': len(cat_products),
+            })
+
     # Featured UGC Reviews for Social Proof Wall
     ugc_reviews = list(ProductReview.objects.filter(is_approved=True).select_related('product').order_by('-helpful_count', '-created_at')[:8])
 
@@ -106,6 +124,7 @@ def all_products(request):
         'recent_products': recent_products,
         'trending_products': trending_products,
         'trending_items': trending_items,
+        'collection_showcases': collection_showcases,
         'ugc_reviews': ugc_reviews,
         'styled_products': styled_products,
         'color_filters': color_filters,
