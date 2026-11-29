@@ -50,7 +50,6 @@ ALLOWED_HOSTS = [
     'www.mapscart.info.in',
     '127.0.0.1',
     'localhost',
-    '*',
 ]
 
 CSRF_TRUSTED_ORIGINS = [
