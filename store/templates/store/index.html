@@ -2031,6 +2031,79 @@
             </div>
         </section>
 
+        <!-- ===== 4B. TRENDING ITEMS CAROUSEL ===== -->
+        <section class="section" id="trending-items-carousel" style="padding-top: 10px;">
+            <style>
+                .trending-carousel-wrap { position: relative; }
+                .trending-carousel-track {
+                    display: flex;
+                    gap: 20px;
+                    overflow-x: auto;
+                    scroll-behavior: smooth;
+                    scroll-snap-type: x mandatory;
+                    padding: 8px 4px 16px;
+                    scrollbar-width: none;
+                    -ms-overflow-style: none;
+                }
+                .trending-carousel-track::-webkit-scrollbar { display: none; }
+                .trending-carousel-track > .card {
+                    flex: 0 0 calc(25% - 15px);
+                    min-width: 240px;
+                    scroll-snap-align: start;
+                }
+                .tc-nav-btn {
+                    position: absolute;
+                    top: 42%;
+                    transform: translateY(-50%);
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 50%;
+                    background: #fff;
+                    border: 1px solid var(--line);
+                    box-shadow: 0 6px 18px rgba(19, 38, 57, .14);
+                    color: var(--ink);
+                    display: grid;
+                    place-items: center;
+                    cursor: pointer;
+                    z-index: 5;
+                    transition: all .2s ease;
+                }
+                .tc-nav-btn:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
+                .tc-prev { left: -14px; }
+                .tc-next { right: -14px; }
+                @media (max-width: 900px) {
+                    .trending-carousel-track > .card { flex: 0 0 calc(50% - 10px); min-width: 190px; }
+                    .tc-nav-btn { display: none; }
+                }
+                @media (max-width: 520px) {
+                    .trending-carousel-track > .card { flex: 0 0 74%; min-width: 210px; }
+                }
+            </style>
+            <div class="container">
+                <div class="sec-head reveal">
+                    <div>
+                        <span class="eyebrow"><i class="fas fa-fire" style="color:#E11D48;"></i> Hot Right Now</span>
+                        <h2>Trending Items</h2>
+                    </div>
+                    <a href="{% url 'store:collections' %}" class="view-all">Explore All <i class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="trending-carousel-wrap">
+                    <button type="button" class="tc-nav-btn tc-prev" aria-label="Previous trending items" onclick="document.getElementById('trendingCarouselTrack').scrollBy({left:-340,behavior:'smooth'})">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <div class="trending-carousel-track" id="trendingCarouselTrack">
+                        {% for product in trending_items %}
+                        {% include 'store/includes/product_card.html' with product=product %}
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="tc-nav-btn tc-next" aria-label="Next trending items" onclick="document.getElementById('trendingCarouselTrack').scrollBy({left:340,behavior:'smooth'})">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
         <!-- ===== 5. TRENDING BESTSELLERS ===== -->
         <section class="section" id="trending-bestsellers" style="scroll-margin-top: 90px;"><a id="latest-arrivals"></a><a id="shop" style="display:none;"></a>
             <div class="container">

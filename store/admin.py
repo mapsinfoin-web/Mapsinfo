@@ -413,7 +413,7 @@ class ProductAdminForm(forms.ModelForm):
         model = Product
         fields = [
             'category', 'sub_categories', 'title', 'brand', 'product_type', 'sku', 'description',
-            'mrp', 'price', 'stock', 'image', 'video', 'direct_video_public_id', 'is_active',
+            'mrp', 'price', 'stock', 'image', 'video', 'direct_video_public_id', 'is_active', 'is_trending',
             'offer_type', 'offer_partner_product',
             'weight_grams', 'weight_hint', 'dimensions', 'dimensions_hint',
             'closure_type', 'closure_hint', 'finish_plating', 'finish_hint', 'pair_with',
@@ -487,10 +487,10 @@ class ProductAdmin(admin.ModelAdmin):
     form = ProductAdminForm
     change_form_template = 'admin/store/product/change_form.html'
     save_on_top = True
-    list_display = ['title', 'sku', 'category', 'brand', 'product_type', 'mrp', 'price', 'stock', 'stock_status', 'is_active', 'bogo_offer_names', 'created']
-    list_filter = [MainCollectionFilter, StockStatusFilter, 'category', 'offer_type', 'brand', 'product_type', 'is_active']
+    list_display = ['title', 'sku', 'category', 'brand', 'product_type', 'mrp', 'price', 'stock', 'stock_status', 'is_active', 'is_trending', 'bogo_offer_names', 'created']
+    list_filter = [MainCollectionFilter, StockStatusFilter, 'is_trending', 'category', 'offer_type', 'brand', 'product_type', 'is_active']
     # Quick-edit prices and stock straight from the list page
-    list_editable = ['mrp', 'price', 'stock', 'is_active']
+    list_editable = ['mrp', 'price', 'stock', 'is_active', 'is_trending']
     search_fields = ['title', 'sku', 'brand', 'product_type']
     filter_horizontal = ['pair_with']
     inlines = [ProductGalleryInline]
@@ -503,7 +503,7 @@ class ProductAdmin(admin.ModelAdmin):
         ('Basic Details', {
             'fields': (
                 'category', 'sub_categories', 'title', 'brand', 'product_type', 'sku', 'description',
-                'mrp', 'price', 'stock', 'image', 'video', 'direct_video_public_id', 'video_player_preview', 'is_active'
+                'mrp', 'price', 'stock', 'image', 'video', 'direct_video_public_id', 'video_player_preview', 'is_active', 'is_trending'
             )
         }),
         ('Product Offer (Select One Offer for This Product)', {

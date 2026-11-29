@@ -70,6 +70,12 @@ def all_products(request):
     trending_products = all_active[:8]
     attach_offers(trending_products, offers, q_offers)
 
+    # Admin-curated Trending Items Carousel (falls back to newest 10 if none ticked yet)
+    trending_items = [p for p in all_active if getattr(p, 'is_trending', False)]
+    if not trending_items:
+        trending_items = all_active[:10]
+    attach_offers(trending_items, offers, q_offers)
+
     # Featured UGC Reviews for Social Proof Wall
     ugc_reviews = list(ProductReview.objects.filter(is_approved=True).select_related('product').order_by('-helpful_count', '-created_at')[:8])
 
@@ -94,6 +100,7 @@ def all_products(request):
         'categories': categories,
         'recent_products': recent_products,
         'trending_products': trending_products,
+        'trending_items': trending_items,
         'ugc_reviews': ugc_reviews,
         'styled_products': styled_products,
         'color_filters': color_filters,

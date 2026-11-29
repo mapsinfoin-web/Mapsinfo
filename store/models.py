@@ -142,6 +142,11 @@ class Product(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True, help_text="Uncheck to hide this product from the store.")
+    is_trending = models.BooleanField(
+        default=False,
+        verbose_name='Trending Item',
+        help_text="Tick to feature this product in the 'Trending Items' carousel on the Homepage."
+    )
 
     # Single-Product Admin Offer Selector (Offers 1-4)
     PRODUCT_OFFER_CHOICES = [
