@@ -70,10 +70,15 @@ def all_products(request):
     trending_products = all_active[:8]
     attach_offers(trending_products, offers, q_offers)
 
-    # Admin-curated Trending Items Carousel (falls back to newest 10 if none ticked yet)
+    # Admin-curated Trending Items Carousel (shows ticked products first, padded up to 30 products)
     trending_items = [p for p in all_active if getattr(p, 'is_trending', False)]
-    if not trending_items:
-        trending_items = all_active[:10]
+    if len(trending_items) < 30:
+        trending_ids = {p.pk for p in trending_items}
+        for p in all_active:
+            if p.pk not in trending_ids:
+                trending_items.append(p)
+                if len(trending_items) >= 30:
+                    break
     attach_offers(trending_items, offers, q_offers)
 
     # Featured UGC Reviews for Social Proof Wall

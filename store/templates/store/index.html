@@ -2102,6 +2102,28 @@
                     </button>
                 </div>
             </div>
+            <script>
+                (function() {
+                    var track = document.getElementById('trendingCarouselTrack');
+                    if (!track) return;
+                    var paused = false;
+                    track.addEventListener('mouseenter', function() { paused = true; });
+                    track.addEventListener('mouseleave', function() { paused = false; });
+                    track.addEventListener('touchstart', function() { paused = true; }, { passive: true });
+                    track.addEventListener('touchend', function() { setTimeout(function() { paused = false; }, 3000); }, { passive: true });
+
+                    setInterval(function() {
+                        if (paused) return;
+                        var card = track.querySelector('.card');
+                        var step = card ? (card.offsetWidth + 20) : 300;
+                        if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 10) {
+                            track.scrollTo({ left: 0, behavior: 'smooth' });
+                        } else {
+                            track.scrollBy({ left: step, behavior: 'smooth' });
+                        }
+                    }, 2000);
+                })();
+            </script>
         </section>
 
         <!-- ===== 5. TRENDING BESTSELLERS ===== -->
