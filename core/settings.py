@@ -223,7 +223,7 @@ SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'APP': {
-            'client_id': os.environ.get('GOOGLE_CLIENT_ID', ''),
+            'client_id': os.environ.get('GOOGLE_CLIENT_ID', '624103259491-erakj4vdo0071eh1jfob6vm5kj9dhi60.apps.googleusercontent.com'),
             'secret': os.environ.get('GOOGLE_CLIENT_SECRET', ''),
             'key': ''
         },
