@@ -1,6 +1,6 @@
 # store/context_processors.py
 from django.core.cache import cache
-from django.db.models import Sum
+from django.db.models import Prefetch, Sum
 from .models import Cart, CartItem, Wishlist, Notification, Category
 from .views import _cart_id
 
@@ -87,11 +87,28 @@ def cart_item_count(request):
     try:
         nav_categories = cache.get_or_set(
             'store_nav_categories',
-            lambda: list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').prefetch_related('subcategories').order_by('order', 'id')),
+            lambda: list(
+                Category.objects.filter(parent__isnull=True)
+                .exclude(name__icontains='test')
+                .exclude(slug__icontains='test')
+                .prefetch_related(Prefetch('subcategories', queryset=Category.objects.order_by('order', 'id')))
+                .order_by('order', 'id')
+            ),
             60,
         )
     except Exception:
         nav_categories = []
+
+    nav_by_slug = {c.slug.lower(): c for c in nav_categories}
+    earrings_cat = nav_by_slug.get('earrings')
+    necklaces_cat = nav_by_slug.get('necklaces')
+    bracelets_cat = nav_by_slug.get('bracelets')
+
+    other_sub_items = []
+    for c in nav_categories:
+        if c.slug.lower() not in {'earrings', 'necklaces'}:
+            for sub in c.subcategories.all():
+                other_sub_items.append({'parent_slug': c.slug, 'sub': sub})
 
     return {
         'cart_count': count,
@@ -100,5 +117,9 @@ def cart_item_count(request):
         'store_notifications_count': len(notifications),
         'store_announcements': announcements,
         'nav_categories': nav_categories,
+        'nav_earrings_cat': earrings_cat,
+        'nav_necklaces_cat': necklaces_cat,
+        'nav_bracelets_cat': bracelets_cat,
+        'nav_other_sub_items': other_sub_items,
         'wedding_occasions': WEDDING_OCCASIONS,
     }

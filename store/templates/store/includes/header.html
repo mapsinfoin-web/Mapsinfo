@@ -72,11 +72,17 @@
                                 <a href="{% url 'store:collection_detail' 'earrings' %}"><i class="fas fa-gem"></i> Earrings</a>
                             </h4>
                             <ul class="megamenu-list">
-                                <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=studs">Studs &amp; Solitaires</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=drops">Drops &amp; Line Dangles</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=halos">Halos &amp; Royal Hoops</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=jhumke">Traditional Jhumke</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=chandbali">Heritage Chandbalis</a></li>
+                                {% if nav_earrings_cat and nav_earrings_cat.subcategories.all %}
+                                    {% for sub in nav_earrings_cat.subcategories.all %}
+                                    <li><a href="{% url 'store:collection_detail' nav_earrings_cat.slug %}?sub={{ sub.slug }}">{{ sub.name }}</a></li>
+                                    {% endfor %}
+                                {% else %}
+                                    <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=studs">Studs &amp; Solitaires</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=drops">Drops &amp; Line Dangles</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=halos">Halos &amp; Royal Hoops</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=jhumke">Traditional Jhumke</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=chandbali">Heritage Chandbalis</a></li>
+                                {% endif %}
                                 <li class="megamenu-all"><a href="{% url 'store:collection_detail' 'earrings' %}"><span>All Earrings</span> <i class="fas fa-arrow-right"></i></a></li>
                             </ul>
                         </div>
@@ -87,11 +93,17 @@
                                 <a href="{% url 'store:collection_detail' 'necklaces' %}"><i class="fas fa-layer-group"></i> Necklaces &amp; Sets</a>
                             </h4>
                             <ul class="megamenu-list">
-                                <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=chokers-sets">Heritage Bridal Sets</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=chokers-sets-1">Chokers &amp; Collars</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=drop-necklace">Drop Necklaces</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=layered-necklaces">Layered Chains</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=pendants">Pendants &amp; Solitaires</a></li>
+                                {% if nav_necklaces_cat and nav_necklaces_cat.subcategories.all %}
+                                    {% for sub in nav_necklaces_cat.subcategories.all %}
+                                    <li><a href="{% url 'store:collection_detail' nav_necklaces_cat.slug %}?sub={{ sub.slug }}">{{ sub.name }}</a></li>
+                                    {% endfor %}
+                                {% else %}
+                                    <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=chokers-sets">Heritage Bridal Sets</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=chokers-sets-1">Chokers &amp; Collars</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=drop-necklace">Drop Necklaces</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=layered-necklaces">Layered Chains</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'necklaces' %}?sub=pendants">Pendants &amp; Solitaires</a></li>
+                                {% endif %}
                                 <li class="megamenu-all"><a href="{% url 'store:collection_detail' 'necklaces' %}"><span>All Necklaces</span> <i class="fas fa-arrow-right"></i></a></li>
                             </ul>
                         </div>
@@ -102,11 +114,17 @@
                                 <a href="{% url 'store:collection_detail' 'bracelets' %}"><i class="fas fa-circle-notch"></i> Rings &amp; Cuffs</a>
                             </h4>
                             <ul class="megamenu-list">
-                                <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=solitaire-rings">Solitaire Rings</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=statement-rings">Statement Rings</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=adjustable-rings">Adjustable Rings</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=tennis-bracelets">Tennis Bracelets</a></li>
-                                <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=bangles-cuffs">Cuffs &amp; Bangles</a></li>
+                                {% if nav_other_sub_items %}
+                                    {% for item in nav_other_sub_items %}
+                                    <li><a href="{% url 'store:collection_detail' item.parent_slug %}?sub={{ item.sub.slug }}">{{ item.sub.name }}</a></li>
+                                    {% endfor %}
+                                {% else %}
+                                    <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=solitaire-rings">Solitaire Rings</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=statement-rings">Statement Rings</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=adjustable-rings">Adjustable Rings</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=tennis-bracelets">Tennis Bracelets</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=bangles-cuffs">Cuffs &amp; Bangles</a></li>
+                                {% endif %}
                                 <li class="megamenu-all"><a href="{% url 'store:collections' %}"><span>Full Directory</span> <i class="fas fa-arrow-right"></i></a></li>
                             </ul>
                         </div>

@@ -39,6 +39,17 @@ class Category(models.Model):
             return f"{self.parent.name} → {self.name}"
         return self.name
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from django.core.cache import cache
+        cache.delete('store_nav_categories')
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        from django.core.cache import cache
+        cache.delete('store_nav_categories')
+        return result
+
 
 class Product(models.Model):
     category = models.ForeignKey(Category, related_name='products', on_delete=models.PROTECT)
