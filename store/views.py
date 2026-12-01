@@ -25,7 +25,7 @@ from django.http import JsonResponse
 
 from .forms import AccountProfileForm, CustomRegistrationForm
 from .models import (
-    Cart, CartGift, CartItem, Category, ContactInquiry, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, Wishlist
+    Cart, CartGift, CartItem, Category, ContactInquiry, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, RestockAlert, Wishlist
 )
 from .offers import (
     add_gift, attach_offers, auto_fill_single_gift, calculate as calculate_offers, eligible_gifts,
@@ -1204,6 +1204,61 @@ def account_profile(request):
         'form': form,
         'profile': profile,
         'is_google_linked': is_google_linked,
+    })
+
+
+@require_POST
+def subscribe_restock_alert(request, pk):
+    """Save an email restock alert for an out-of-stock product or colour variant."""
+    from django.core.validators import validate_email
+    from django.core.exceptions import ValidationError as DjangoValidationError
+    import json
+
+    product = get_object_or_404(Product, pk=pk, is_active=True)
+    email = ''
+    variant_id = None
+
+    if request.content_type and 'application/json' in request.content_type:
+        try:
+            payload = json.loads(request.body.decode('utf-8') or '{}')
+            email = (payload.get('email') or '').strip()
+            variant_id = payload.get('variant_id') or None
+        except Exception:
+            pass
+    else:
+        email = (request.POST.get('email') or '').strip()
+        variant_id = request.POST.get('variant_id') or None
+
+    if not email and request.user.is_authenticated and request.user.email:
+        email = request.user.email.strip()
+
+    try:
+        validate_email(email)
+    except DjangoValidationError:
+        return JsonResponse({'ok': False, 'error': 'Please enter a valid email address.'}, status=400)
+
+    color = None
+    if variant_id:
+        color = ProductColor.objects.filter(pk=variant_id, product=product).first()
+
+    existing = RestockAlert.objects.filter(
+        product=product,
+        color=color,
+        email__iexact=email,
+        is_notified=False,
+    ).exists()
+    if not existing:
+        RestockAlert.objects.create(
+            product=product,
+            color=color,
+            user=request.user if request.user.is_authenticated else None,
+            email=email,
+        )
+
+    variant_text = f" ({color.name})" if color else ""
+    return JsonResponse({
+        'ok': True,
+        'message': f"We'll email {email} as soon as {product.title}{variant_text} is back in stock!",
     })
 
 

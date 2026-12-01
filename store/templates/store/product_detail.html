@@ -3278,6 +3278,29 @@
                 {% endif %}
             </div>
 
+            <!-- Restock Alert Box (shown when product or selected colour is out of stock) -->
+            <div id="restockAlertBox"
+                 style="{% if product.in_stock and not selected_color_obj %}display:none;{% elif product.in_stock and selected_color_obj.in_stock %}display:none;{% endif %} background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:14px; padding:14px 16px; margin:14px 0 18px;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#132639; margin-bottom:8px;">
+                    <i class="fas fa-bell" style="color:#1F3A66;"></i>
+                    <span>Notify Me When Back in Stock</span>
+                </div>
+                <form id="restockAlertForm" onsubmit="submitRestockAlert(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin:0;">
+                    <input type="email"
+                           id="restockAlertEmail"
+                           value="{% if request.user.is_authenticated and request.user.email %}{{ request.user.email }}{% endif %}"
+                           placeholder="Enter your email address"
+                           required
+                           style="flex:1; min-width:190px; padding:10px 12px; border:1px solid #CBD5E1; border-radius:10px; font-size:13.5px; color:#132639; background:#fff;" />
+                    <button type="submit"
+                            id="restockAlertBtn"
+                            style="padding:10px 18px; border:none; border-radius:10px; background:#1F3A66; color:#fff; font-size:13.5px; font-weight:600; cursor:pointer; white-space:nowrap;">
+                        Notify Me
+                    </button>
+                </form>
+                <div id="restockAlertMsg" style="display:none; margin-top:8px; font-size:12.5px; font-weight:600;"></div>
+            </div>
+
             <ul class="trust">
                 {% for icon, word in trust_words %}
                 <li><i class="fas {{ icon }}"></i> {{ word }}</li>
@@ -4222,18 +4245,68 @@
             var soldOutBtns = document.querySelectorAll('.action-btn-soldout');
             var stickyForms = document.querySelectorAll('.sticky-form-add, .sticky-form-buy');
             var stickySoldOut = document.querySelector('.sticky-soldout-single');
+            var restockBox = document.getElementById('restockAlertBox');
 
             if (inStock) {
                 normalForms.forEach(function(el) { el.style.display = ''; });
                 soldOutBtns.forEach(function(el) { el.style.display = 'none'; });
                 stickyForms.forEach(function(el) { el.style.display = ''; });
                 if (stickySoldOut) stickySoldOut.style.display = 'none';
+                if (restockBox) restockBox.style.display = 'none';
             } else {
                 normalForms.forEach(function(el) { el.style.display = 'none'; });
                 soldOutBtns.forEach(function(el) { el.style.display = 'inline-flex'; });
                 stickyForms.forEach(function(el) { el.style.display = 'none'; });
                 if (stickySoldOut) stickySoldOut.style.display = 'inline-flex';
+                if (restockBox) restockBox.style.display = 'block';
             }
+        }
+
+        function submitRestockAlert(e) {
+            e.preventDefault();
+            var emailEl = document.getElementById('restockAlertEmail');
+            var btn = document.getElementById('restockAlertBtn');
+            var msgEl = document.getElementById('restockAlertMsg');
+            var variantEl = document.querySelector('.productSelectedVariantId');
+            if (!emailEl || !btn || !msgEl) return;
+
+            var email = (emailEl.value || '').trim();
+            var variantId = variantEl ? (variantEl.value || '') : '';
+            var csrfEl = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            var csrf = csrfEl ? csrfEl.value : '';
+
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            msgEl.style.display = 'none';
+
+            fetch("{% url 'store:subscribe_restock_alert' product.pk %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrf
+                },
+                body: JSON.stringify({ email: email, variant_id: variantId })
+            })
+            .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+            .then(function(res) {
+                msgEl.style.display = 'block';
+                if (res.ok && res.data.ok) {
+                    msgEl.style.color = '#059669';
+                    msgEl.innerHTML = '<i class="fas fa-check-circle"></i> ' + (res.data.message || 'Alert saved!');
+                } else {
+                    msgEl.style.color = '#dc2626';
+                    msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + (res.data.error || 'Could not save alert.');
+                }
+            })
+            .catch(function() {
+                msgEl.style.display = 'block';
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = 'Network error. Please try again.';
+            })
+            .finally(function() {
+                btn.disabled = false;
+                btn.textContent = 'Notify Me';
+            });
         }
 
         function resetToBaseProduct() {

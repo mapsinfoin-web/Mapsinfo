@@ -2017,4 +2017,15 @@ class ProductReviewAdmin(admin.ModelAdmin):
     mark_verified.short_description = "Mark selected reviews as Verified Buyer"
 
 
+from .models import RestockAlert
+
+
+@admin.register(RestockAlert)
+class RestockAlertAdmin(admin.ModelAdmin):
+    list_display = ['product', 'color', 'email', 'is_notified', 'created_at', 'notified_at']
+    list_filter = ['is_notified', 'created_at']
+    search_fields = ['email', 'product__title', 'product__sku']
+    readonly_fields = ['created_at', 'notified_at']
+
+
 

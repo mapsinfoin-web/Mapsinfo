@@ -96,11 +96,14 @@ def cleanup_product_images_before_delete(sender, instance, **kwargs):
 def cleanup_old_product_image_on_update(sender, instance, **kwargs):
     """When a product's main image or video is replaced with a new one, delete the old file from Cloudinary."""
     if not instance.pk:
+        instance._prev_stock = 0
         return
     try:
         old_obj = sender.objects.get(pk=instance.pk)
     except sender.DoesNotExist:
+        instance._prev_stock = 0
         return
+    instance._prev_stock = old_obj.stock
 
     # Image replacement
     old_file = old_obj.image
@@ -135,11 +138,17 @@ def cleanup_color_image_on_delete(sender, instance, **kwargs):
 def cleanup_old_color_image_on_update(sender, instance, **kwargs):
     """When a ProductColor image is replaced, delete the old file from Cloudinary."""
     if not instance.pk:
+        instance._prev_stock = 0
+        instance._prev_available = False
         return
     try:
         old_obj = sender.objects.get(pk=instance.pk)
     except sender.DoesNotExist:
+        instance._prev_stock = 0
+        instance._prev_available = False
         return
+    instance._prev_stock = old_obj.stock
+    instance._prev_available = old_obj.is_available
     old_file = old_obj.image
     new_file = instance.image
     if old_file and old_file.name and (not new_file or old_file.name != getattr(new_file, 'name', None)):
@@ -215,3 +224,51 @@ def send_order_update_emails(sender, instance, created, **kwargs):
 
     if prev_status and instance.status != prev_status and instance.status in ('PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'):
         send_order_status_email(instance)
+
+
+# ---------------------------------------------------------------------------
+# RESTOCK ALERT EMAIL NOTIFICATIONS (RESEND API)
+# ---------------------------------------------------------------------------
+def _notify_pending_restock_alerts(alerts_qs):
+    from django.utils import timezone
+    from store.emails import send_restock_alert_email
+
+    now = timezone.now()
+    for alert in alerts_qs:
+        try:
+            if send_restock_alert_email(alert):
+                alert.is_notified = True
+                alert.notified_at = now
+                alert.save(update_fields=['is_notified', 'notified_at'])
+        except Exception as exc:
+            logger.warning("Failed sending restock alert %s: %s", alert.pk, exc)
+
+
+@receiver(post_save, sender='store.Product')
+def trigger_product_restock_alerts(sender, instance, created, **kwargs):
+    """Send restock emails when a product's stock goes from 0 (or less) to > 0."""
+    if created or not instance.is_active:
+        return
+    prev_stock = getattr(instance, '_prev_stock', None)
+    if prev_stock is not None and prev_stock <= 0 and instance.stock > 0:
+        from store.models import RestockAlert
+        pending = RestockAlert.objects.filter(
+            product=instance, color__isnull=True, is_notified=False
+        ).select_related('product', 'color')
+        _notify_pending_restock_alerts(pending)
+
+
+@receiver(post_save, sender='store.ProductColor')
+def trigger_color_restock_alerts(sender, instance, created, **kwargs):
+    """Send restock emails when a colour variant becomes available with stock > 0."""
+    if created or not instance.product.is_active:
+        return
+    prev_stock = getattr(instance, '_prev_stock', None)
+    prev_avail = getattr(instance, '_prev_available', None)
+    was_out = (prev_stock is not None and prev_stock <= 0) or (prev_avail is False)
+    if was_out and instance.is_available and instance.stock > 0:
+        from store.models import RestockAlert
+        pending = RestockAlert.objects.filter(
+            color=instance, is_notified=False
+        ).select_related('product', 'color')
+        _notify_pending_restock_alerts(pending)

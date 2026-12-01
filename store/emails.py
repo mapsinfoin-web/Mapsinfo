@@ -294,3 +294,35 @@ def send_contact_inquiry_email(inquiry):
             admin_html,
             reply_to=inquiry.email or None,
         )
+
+
+def send_restock_alert_email(alert):
+    """Notify a customer via Resend when a requested out-of-stock product/variant is restocked."""
+    if not alert or not alert.email:
+        return False
+    product = alert.product
+    base_url = getattr(settings, 'SITE_BASE_URL', 'https://mapscart.com').rstrip('/')
+    product_url = f"{base_url}/item/{product.pk}/"
+    variant_label = f" ({alert.color.name})" if alert.color else ""
+    price = alert.color.effective_price if alert.color else product.price
+
+    body = f"""
+        <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
+            Good news! <strong>{escape(product.title)}{escape(variant_label)}</strong> is back in stock at MAPSCART.
+        </p>
+        <div style="background:#F8FAFC;border:1px solid #E1E9F0;border-radius:12px;padding:14px 16px;margin:0 0 18px;font-size:14px;color:#2B3F57;">
+            <strong>{escape(product.title)}{escape(variant_label)}</strong><br>
+            Price: <strong>&#8377;{price}</strong>
+        </div>
+        <p style="margin:0;">
+            <a href="{product_url}" style="display:inline-block;background:#1F3A66;color:#FFFFFF;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:700;font-size:14px;">
+                Shop Now Before It Sells Out &rarr;
+            </a>
+        </p>
+    """
+    html = _wrap_html("Back in Stock!", f"{product.title}{variant_label} is available again.", body)
+    return send_resend_email(
+        alert.email,
+        f"Back in Stock: {product.title}{variant_label} — MAPSCART",
+        html,
+    )

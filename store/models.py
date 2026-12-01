@@ -1752,5 +1752,26 @@ class AdminLoginAttempt(models.Model):
         return f"{self.ip_address} ({self.failed_attempts} failed)"
 
 
+class RestockAlert(models.Model):
+    """Stores customer email requests to be notified when an out-of-stock product/variant is restocked."""
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='restock_alerts')
+    color = models.ForeignKey(ProductColor, on_delete=models.CASCADE, null=True, blank=True, related_name='restock_alerts')
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='restock_alerts')
+    email = models.EmailField(db_index=True)
+    is_notified = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    notified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Restock Alert'
+        verbose_name_plural = 'Restock Alerts'
+
+    def __str__(self):
+        variant = f" ({self.color.name})" if self.color else ""
+        return f"{self.email} -> {self.product.title}{variant}"
+
+
+
 
 
