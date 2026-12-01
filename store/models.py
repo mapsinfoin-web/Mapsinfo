@@ -1733,4 +1733,21 @@ class FilterOption(models.Model):
         return f"{self.get_filter_type_display()}: {self.name}"
 
 
+class AdminLoginAttempt(models.Model):
+    """Tracks failed /admin/login/ attempts per IP across serverless instances."""
+    ip_address = models.GenericIPAddressField(unique=True, db_index=True)
+    username = models.CharField(max_length=150, blank=True, default='')
+    failed_attempts = models.PositiveIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    last_attempt = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Admin Login Attempt'
+        verbose_name_plural = 'Admin Login Attempts'
+
+    def __str__(self):
+        return f"{self.ip_address} ({self.failed_attempts} failed)"
+
+
+
 

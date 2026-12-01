@@ -6,6 +6,7 @@ from django.views.generic.base import RedirectView
 from django.templatetags.static import static as static_url
 from django.http import HttpResponse
 from allauth.socialaccount.providers.google.views import oauth2_callback as google_oauth2_callback
+from store.admin_security import rate_limited_admin_login
 
 
 def robots_txt(request):
@@ -70,6 +71,7 @@ def bing_site_auth(request):
 
 
 urlpatterns = [
+    path('admin/login/', rate_limited_admin_login, name='admin_login'),
     path('admin/', admin.site.urls),
     path('', include('store.urls')),
     path('accounts/', include('allauth.urls')),
