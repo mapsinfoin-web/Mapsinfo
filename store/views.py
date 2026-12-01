@@ -66,15 +66,18 @@ def all_products(request):
     attach_offers(page_obj, offers, q_offers)
     attach_offers(recent_products, offers, q_offers)
 
+    # Only feature products with a main image in homepage showcases/trending sections
+    active_with_img = [p for p in all_active if p.image]
+
     # Trending Bestsellers (top pieces with offers)
-    trending_products = all_active[:8]
+    trending_products = active_with_img[:8]
     attach_offers(trending_products, offers, q_offers)
 
     # Admin-curated Trending Items Carousel (shows ticked products first, padded up to 30 products)
-    trending_items = [p for p in all_active if getattr(p, 'is_trending', False)]
+    trending_items = [p for p in active_with_img if getattr(p, 'is_trending', False)]
     if len(trending_items) < 30:
         trending_ids = {p.pk for p in trending_items}
-        for p in all_active:
+        for p in active_with_img:
             if p.pk not in trending_ids:
                 trending_items.append(p)
                 if len(trending_items) >= 30:
@@ -85,7 +88,7 @@ def all_products(request):
     collection_showcases = []
     for cat in categories:
         cat_products = [
-            p for p in all_active
+            p for p in active_with_img
             if p.category_id == cat.id
             or (p.category and p.category.parent_id == cat.id)
             or any(sc.parent_id == cat.id or sc.id == cat.id for sc in p.sub_categories.all())
