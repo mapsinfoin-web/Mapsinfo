@@ -1174,7 +1174,7 @@ COLOR_HEX_MAP = {
     'yellow': {'name': 'Yellow', 'hex': '#EAB308'},
     'gold': {'name': 'Gold', 'hex': '#D4AF37'},
     'black': {'name': 'Black', 'hex': '#1E293B'},
-    'multicolour': {'name': 'Multicolour', 'hex': '#8B5CF6'},
+    'multicolour': {'name': 'Multicolour', 'hex': 'linear-gradient(135deg, #FF00E5 0%, #FF2E2E 35%, #FFE600 65%, #00D9FF 100%)'},
     'ruby': {'name': 'Ruby', 'hex': '#E11D48'},
     'silver': {'name': 'Silver', 'hex': '#94A3B8'},
 }

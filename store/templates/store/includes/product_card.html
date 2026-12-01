@@ -73,7 +73,7 @@
             {% for c in product.available_colors|slice:":5" %}
             <a href="{% url 'store:product_detail' product.pk %}?color={{ c.name|urlencode }}"
                class="card-swatch-dot"
-               style="background: {{ c.display_hex|default:c.hex_code }};"
+               style="background: {{ c.display_bg|default:c.display_hex|default:c.hex_code }};"
                title="{{ c.name }}"
                data-color-url="{% url 'store:product_detail' product.pk %}?color={{ c.name|urlencode }}"
                {% if c.image %}data-img="{{ c.image.url }}" onmouseenter="previewCardColor(this)" onclick="event.preventDefault(); event.stopPropagation(); previewCardColor(this);"{% else %}onclick="event.stopPropagation();"{% endif %}></a>
