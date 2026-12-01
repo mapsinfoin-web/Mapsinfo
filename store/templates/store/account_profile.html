@@ -16,12 +16,13 @@
         :root {
             --navy: #1F3A66; --navy-2: #132639; --accent: #B3E0FF; --ink: #132639; --text: #2B3F57;
             --muted: #52637A; --bg: #F5F8FC; --soft: #E1E9F0; --line: #D1DEE8; --red: #e5484d;
-            --green: #1f9d63; --shadow: 0 10px 30px rgba(19, 38, 57, .08); --container: 880px;
+            --green: #1f9d63; --shadow: 0 10px 30px rgba(19, 38, 57, .08); --container: 1280px;
         }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
         a { color: inherit; text-decoration: none; }
         .container { max-width: var(--container); margin: 0 auto; padding: 0 20px; }
+        main .container { max-width: 880px; }
 
         main { padding: 36px 0 70px; }
         .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
