@@ -1604,6 +1604,9 @@ class Profile(models.Model):
         verbose_name='Mobile Number',
         help_text="Customer 10-digit mobile number"
     )
+    address = models.TextField(blank=True, default='', verbose_name='Saved Delivery Address')
+    city = models.CharField(max_length=100, blank=True, default='')
+    pincode = models.CharField(max_length=12, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,0 +1,163 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Account | MAPSCART</title>
+    <link rel="icon" type="image/png" href="{% static '1.png' %}" />
+    <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
+    <link rel="apple-touch-icon" href="{% static '1.png' %}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --navy: #1F3A66; --navy-2: #132639; --accent: #B3E0FF; --ink: #132639; --text: #2B3F57;
+            --muted: #52637A; --bg: #F5F8FC; --soft: #E1E9F0; --line: #D1DEE8; --red: #e5484d;
+            --green: #1f9d63; --shadow: 0 10px 30px rgba(19, 38, 57, .08); --container: 880px;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+        a { color: inherit; text-decoration: none; }
+        .container { max-width: var(--container); margin: 0 auto; padding: 0 20px; }
+
+        main { padding: 36px 0 70px; }
+        .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+        .page-head h1 { font-size: 30px; font-weight: 700; color: var(--ink); margin: 0 0 4px; letter-spacing: -.5px; }
+        .sub { color: var(--muted); margin: 0; font-size: 14px; }
+        .quick-links { display: flex; gap: 10px; flex-wrap: wrap; }
+        .pill-link { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; font-weight: 600; color: var(--navy); transition: .2s; }
+        .pill-link:hover { border-color: var(--navy); background: #f8fbff; }
+
+        .card { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 26px 28px; margin-bottom: 22px; }
+        .profile-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+        .profile-id { display: flex; align-items: center; gap: 14px; }
+        .avatar-circle { width: 54px; height: 54px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+        .profile-name { font-size: 18px; font-weight: 700; color: var(--ink); margin: 0 0 2px; }
+        .profile-meta { font-size: 13.5px; color: var(--muted); }
+        .google-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #ecfdf5; color: #065f46; font-size: 12.5px; font-weight: 600; border: 1px solid #a7f3d0; }
+
+        .alert { padding: 12px 16px; border-radius: 12px; margin-bottom: 18px; font-size: 14px; display: flex; align-items: center; gap: 9px; }
+        .alert.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .alert.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label { font-size: 13px; font-weight: 600; color: var(--ink); }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--line);
+            font-family: inherit; font-size: 14.5px; color: var(--ink); background: #fff; transition: border-color .2s;
+        }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--navy); }
+        .field-error { color: var(--red); font-size: 12.5px; }
+
+        .form-actions { margin-top: 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .btn-save { padding: 12px 26px; border-radius: 999px; border: none; background: var(--navy); color: #fff; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: background .2s; }
+        .btn-save:hover { background: var(--navy-2); }
+
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .card { padding: 20px 18px; }
+        }
+    </style>
+    {% include 'store/includes/header_css.html' %}
+</head>
+<body>
+    {% include 'store/includes/header.html' %}
+
+    <main>
+        <div class="container">
+            <div class="page-head">
+                <div>
+                    <h1>My Account</h1>
+                    <p class="sub">View and update your profile and delivery details.</p>
+                </div>
+                <div class="quick-links">
+                    <a href="{% url 'store:my_orders' %}" class="pill-link"><i class="fas fa-box"></i> My Orders</a>
+                    <a href="{% url 'store:wishlist' %}" class="pill-link"><i class="far fa-heart"></i> Wishlist</a>
+                </div>
+            </div>
+
+            {% for message in messages %}
+            <div class="alert {{ message.tags }}">
+                <i class="fas {% if 'success' in message.tags %}fa-check-circle{% else %}fa-circle-info{% endif %}"></i>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+
+            <div class="card">
+                <div class="profile-banner">
+                    <div class="profile-id">
+                        <div class="avatar-circle">
+                            {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                        </div>
+                        <div>
+                            <div class="profile-name">
+                                {% if request.user.first_name or request.user.last_name %}
+                                    {{ request.user.first_name }} {{ request.user.last_name }}
+                                {% else %}
+                                    {{ request.user.username }}
+                                {% endif %}
+                            </div>
+                            <div class="profile-meta">@{{ request.user.username }} &bull; {{ request.user.email|default:"No email set" }}</div>
+                        </div>
+                    </div>
+                    {% if is_google_linked %}
+                    <span class="google-badge"><i class="fab fa-google"></i> Connected with Google</span>
+                    {% endif %}
+                </div>
+
+                <form method="POST" novalidate>
+                    {% csrf_token %}
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="{{ form.first_name.id_for_label }}">First Name</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}<span class="field-error">{{ form.first_name.errors.0 }}</span>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.last_name.id_for_label }}">Last Name</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}<span class="field-error">{{ form.last_name.errors.0 }}</span>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.email.id_for_label }}">Email Address</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}<span class="field-error">{{ form.email.errors.0 }}</span>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.phone_number.id_for_label }}">Mobile Number</label>
+                            {{ form.phone_number }}
+                            {% if form.phone_number.errors %}<span class="field-error">{{ form.phone_number.errors.0 }}</span>{% endif %}
+                        </div>
+                        <div class="form-group full">
+                            <label for="{{ form.address.id_for_label }}">Delivery Address</label>
+                            {{ form.address }}
+                            {% if form.address.errors %}<span class="field-error">{{ form.address.errors.0 }}</span>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.city.id_for_label }}">City</label>
+                            {{ form.city }}
+                            {% if form.city.errors %}<span class="field-error">{{ form.city.errors.0 }}</span>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.pincode.id_for_label }}">Pincode</label>
+                            {{ form.pincode }}
+                            {% if form.pincode.errors %}<span class="field-error">{{ form.pincode.errors.0 }}</span>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-save"><i class="fas fa-save"></i> Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    {% include 'store/includes/footer.html' %}
+</body>
+</html>

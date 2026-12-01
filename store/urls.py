@@ -20,6 +20,7 @@ urlpatterns = [
     path('checkout/', views.checkout, name='checkout'),
     path('checkout/success/', views.checkout_success, name='checkout_success'),
     # Customer Dashboard
+    path('account/', views.account_profile, name='account_profile'),
     path('my-orders/', views.my_orders, name='my_orders'),
     # Collections paths
     path('collections/', views.collections, name='collections'),

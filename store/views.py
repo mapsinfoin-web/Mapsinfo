@@ -23,9 +23,9 @@ from .models import Product
 from django.db.models import Q
 from django.http import JsonResponse
 
-from .forms import CustomRegistrationForm
+from .forms import AccountProfileForm, CustomRegistrationForm
 from .models import (
-    Cart, CartGift, CartItem, Category, ContactInquiry, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Wishlist
+    Cart, CartGift, CartItem, Category, ContactInquiry, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, Wishlist
 )
 from .offers import (
     add_gift, attach_offers, auto_fill_single_gift, calculate as calculate_offers, eligible_gifts,
@@ -1158,6 +1158,53 @@ def my_orders(request):
               .prefetch_related('items__product')
               .order_by('-date_ordered'))
     return render(request, 'store/my_orders.html', {'orders': orders})
+
+
+@login_required(login_url='store:login_user')
+def account_profile(request):
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    if request.method == 'POST':
+        form = AccountProfileForm(request.POST, user=request.user)
+        if form.is_valid():
+            request.user.first_name = form.cleaned_data['first_name'].strip()
+            request.user.last_name = form.cleaned_data['last_name'].strip()
+            request.user.email = form.cleaned_data['email'].strip()
+            request.user.save(update_fields=['first_name', 'last_name', 'email'])
+
+            profile.phone_number = form.cleaned_data['phone_number']
+            profile.address = form.cleaned_data['address'].strip()
+            profile.city = form.cleaned_data['city'].strip()
+            profile.pincode = form.cleaned_data['pincode'].strip()
+            profile.save(update_fields=['phone_number', 'address', 'city', 'pincode', 'updated_at'])
+
+            messages.success(request, "Your account details have been updated.")
+            return redirect('store:account_profile')
+    else:
+        form = AccountProfileForm(
+            user=request.user,
+            initial={
+                'first_name': request.user.first_name,
+                'last_name': request.user.last_name,
+                'email': request.user.email,
+                'phone_number': profile.phone_number,
+                'address': profile.address,
+                'city': profile.city,
+                'pincode': profile.pincode,
+            },
+        )
+
+    is_google_linked = False
+    try:
+        from allauth.socialaccount.models import SocialAccount
+        is_google_linked = SocialAccount.objects.filter(user=request.user, provider='google').exists()
+    except Exception:
+        is_google_linked = False
+
+    return render(request, 'store/account_profile.html', {
+        'form': form,
+        'profile': profile,
+        'is_google_linked': is_google_linked,
+    })
 
 
 # ---------------------------------------------------------------------------
