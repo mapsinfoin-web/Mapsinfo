@@ -2926,8 +2926,13 @@
         <div class="gallery animate-up">
             <div class="main-image" id="main-wrap" {% if selected_color_obj.image %}style="--bg: url('{{ selected_color_obj.image.url }}')"{% elif product.image %}style="--bg: url('{{ product.image.url }}')"{% endif %} role="button" tabindex="0" aria-label="Click to zoom the photo">
                 {% if product.video_url or selected_color_obj.video_url or product.available_colors %}
-                <div id="main-video-wrap" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; background: #0b192c; border-radius: inherit; overflow: hidden; z-index: 3;">
+                <div id="main-video-wrap" onclick="event.stopPropagation();" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; background: #0b192c; border-radius: inherit; overflow: hidden; z-index: 3;">
                     <video id="product-video-player" src="{% if selected_color_obj.video_url %}{{ selected_color_obj.video_url }}{% elif product.video_url %}{{ product.video_url }}{% endif %}" controls loop playsinline preload="metadata" style="width: 100%; height: 100%; object-fit: contain;"></video>
+                    <div id="video-tap-overlay" onclick="toggleVideoPlayPause(event)" aria-label="Tap to pause or resume video" style="position: absolute; inset: 0 0 48px 0; z-index: 2; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                        <span id="video-paused-badge" style="display: none; width: 58px; height: 58px; border-radius: 50%; background: rgba(15, 23, 42, 0.72); color: #fff; align-items: center; justify-content: center; font-size: 22px; backdrop-filter: blur(4px); box-shadow: 0 6px 20px rgba(0,0,0,0.35); pointer-events: none;">
+                            <i class="fas fa-play" style="margin-left: 3px;"></i>
+                        </span>
+                    </div>
                 </div>
                 {% endif %}
                 {% if selected_color_obj.image %}
@@ -4597,6 +4602,26 @@
             });
             thumbnail.classList.add('active');
         }
+
+        // Toggle play/pause when tapping directly on the video screen
+        function toggleVideoPlayPause(e) {
+            if (e) e.stopPropagation();
+            var videoPlayer = document.getElementById('product-video-player');
+            if (!videoPlayer) return;
+            if (videoPlayer.paused) {
+                videoPlayer.play().catch(function() {});
+            } else {
+                videoPlayer.pause();
+            }
+        }
+
+        (function initProductVideoPauseBadge() {
+            var videoPlayer = document.getElementById('product-video-player');
+            var badge = document.getElementById('video-paused-badge');
+            if (!videoPlayer || !badge) return;
+            videoPlayer.addEventListener('pause', function() { badge.style.display = 'flex'; });
+            videoPlayer.addEventListener('play', function() { badge.style.display = 'none'; });
+        })();
 
         // Toggle video player in main view
         function toggleProductVideo(playNow) {
