@@ -158,6 +158,11 @@ class Product(models.Model):
         verbose_name='Trending Item',
         help_text="Tick to feature this product in the 'Trending Items' carousel on the Homepage."
     )
+    show_preview_video = models.BooleanField(
+        default=False,
+        verbose_name='Show Preview Video',
+        help_text="Tick to show this product's video clip as a live preview on product cards on the home screen."
+    )
 
     # Single-Product Admin Offer Selector (Offers 1-4)
     PRODUCT_OFFER_CHOICES = [

@@ -28,8 +28,14 @@
             <i class="{% if product.pk in user_wishlist %}fas{% else %}far{% endif %} fa-heart"></i>
         </button>
 
-        <a class="col-img-link{% if product.secondary_image %} has-secondary{% endif %}" href="{% url 'store:product_detail' product.pk %}" aria-label="{{ product.title }}">
-            {% if product.image %}
+        <a class="col-img-link{% if product.secondary_image and not product.show_preview_video %} has-secondary{% endif %}" href="{% url 'store:product_detail' product.pk %}" aria-label="{{ product.title }}">
+            {% if product.show_preview_video and product.video_url %}
+            <video class="card-preview-video"
+                   src="{{ product.video_url }}"
+                   {% if product.image %}poster="{{ product.image.url }}"{% endif %}
+                   autoplay muted loop playsinline preload="metadata"
+                   style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
+            {% elif product.image %}
             <img class="primary-img" src="{{ product.image.url }}" alt="{{ product.title }}" loading="lazy" />
             {% if product.secondary_image %}
             <img class="secondary-img" src="{{ product.secondary_image.url }}" alt="{{ product.title }} alternate view" loading="lazy" />
