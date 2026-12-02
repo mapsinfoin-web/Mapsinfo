@@ -850,7 +850,7 @@
 
     <!-- ===== PRODUCTS GRID ===== -->
     <section class="grid" id="productsGrid">
-        <div class="filter-empty" id="filterEmptyMessage">
+        <div class="filter-empty" id="filterEmptyMessage" style="display: none;">
             <i class="fas fa-filter"></i>
             <p style="margin: 0; font-size: 16px; color: var(--ink); font-weight: 600;">No jewellery found matching these filters.</p>
             <p style="margin: 6px 0 0; font-size: 14px;">Try adjusting your price or colour filters.</p>
@@ -1208,7 +1208,7 @@
             });
 
             if (emptyMessageEl) {
-                emptyMessageEl.style.display = (visibleCount === 0 && cards.length > 0) ? 'block' : 'none';
+                emptyMessageEl.style.display = (activeFilterCount > 0 && visibleCount === 0 && cards.length > 0) ? 'block' : 'none';
             }
         }
 

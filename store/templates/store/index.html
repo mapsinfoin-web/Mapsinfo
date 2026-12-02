@@ -2347,7 +2347,7 @@
 
                 <!-- Main Paginated Grid with Distinct Collection Cards -->
                 <div class="collection-grid" id="indexProductsGrid">
-                    <div class="col-empty-filter" id="indexEmptyFilterMessage">
+                    <div class="col-empty-filter" id="indexEmptyFilterMessage" style="display: none;">
                         <i class="fas fa-filter"></i>
                         <p style="margin: 0; font-size: 16px; color: var(--ink); font-weight: 600;">No jewellery found matching these filters.</p>
                         <p style="margin: 6px 0 0; font-size: 14px;">Try selecting another category, price, style, or colour.</p>
@@ -2392,10 +2392,10 @@
                         <h2>Festive <em>Special Deals</em></h2>
                         <p>Offer ends soon — grab your favourites before they're gone.</p>
                         <div class="timer" id="timer" data-hours="48">
-                            <div><strong id="tD">00</strong><span>Days</span></div>
-                            <div><strong id="tH">00</strong><span>Hours</span></div>
-                            <div><strong id="tM">00</strong><span>Mins</span></div>
-                            <div><strong id="tS">00</strong><span>Secs</span></div>
+                            <div><strong id="tD">01</strong><span>Days</span></div>
+                            <div><strong id="tH">23</strong><span>Hours</span></div>
+                            <div><strong id="tM">59</strong><span>Mins</span></div>
+                            <div><strong id="tS">59</strong><span>Secs</span></div>
                         </div>
                         <a href="{% url 'store:sale' %}" class="btn btn-gold">Grab the deal <i class="fas fa-arrow-right"></i></a>
                     </div>
@@ -2860,21 +2860,30 @@
         });
 
         /* Countdown (resets 48h from first visit) */
-        var key = 'mk_deal_end', end;
-        try { end = parseInt(localStorage.getItem(key), 10); } catch (e) {}
-        if (!end || end < Date.now()) {
-            end = Date.now() + 48 * 3600 * 1000;
-            try { localStorage.setItem(key, end); } catch (e) {}
-        }
-        function pad(v) { return String(v).padStart(2, '0'); }
-        function tick() {
-            var d = Math.max(0, end - Date.now()), s = Math.floor(d / 1000);
-            document.getElementById('tD').textContent = pad(Math.floor(s / 86400));
-            document.getElementById('tH').textContent = pad(Math.floor(s % 86400 / 3600));
-            document.getElementById('tM').textContent = pad(Math.floor(s % 3600 / 60));
-            document.getElementById('tS').textContent = pad(s % 60);
-        }
-        tick(); setInterval(tick, 1000);
+        (function () {
+            var key = 'mk_deal_end', end = 0;
+            try { end = parseInt(localStorage.getItem(key), 10); } catch (e) {}
+            if (!end || isNaN(end) || end <= Date.now()) {
+                end = Date.now() + 48 * 3600 * 1000;
+                try { localStorage.setItem(key, String(end)); } catch (e) {}
+            }
+            function pad(v) { return String(v).padStart(2, '0'); }
+            function tick() {
+                if (end <= Date.now()) {
+                    end = Date.now() + 48 * 3600 * 1000;
+                    try { localStorage.setItem(key, String(end)); } catch (e) {}
+                }
+                var d = Math.max(0, end - Date.now()), s = Math.floor(d / 1000);
+                var elD = document.getElementById('tD'), elH = document.getElementById('tH'),
+                    elM = document.getElementById('tM'), elS = document.getElementById('tS');
+                if (elD) elD.textContent = pad(Math.floor(s / 86400));
+                if (elH) elH.textContent = pad(Math.floor((s % 86400) / 3600));
+                if (elM) elM.textContent = pad(Math.floor((s % 3600) / 60));
+                if (elS) elS.textContent = pad(s % 60);
+            }
+            tick();
+            setInterval(tick, 1000);
+        })();
 
         /* Scroll reveal */
         var items = document.querySelectorAll('.reveal');
@@ -3060,7 +3069,7 @@
         };
 
         function updateCatalogFilters() {
-            var colCards = document.querySelectorAll('.col-card');
+            var colCards = document.querySelectorAll('#indexProductsGrid .col-card');
             var emptyMsg = document.getElementById('indexEmptyFilterMessage');
             var chipsContainer = document.getElementById('indexActiveChipsContainer');
             var badge = document.getElementById('indexActiveFilterBadge');
@@ -3173,7 +3182,8 @@
             });
 
             if (emptyMsg) {
-                emptyMsg.style.display = (visibleCount === 0 && colCards.length > 0) ? 'block' : 'none';
+                var hasAnyFilter = (activeFilterCount > 0 || indexFilterState.category !== 'all');
+                emptyMsg.style.display = (hasAnyFilter && visibleCount === 0 && colCards.length > 0) ? 'block' : 'none';
             }
         }
 
