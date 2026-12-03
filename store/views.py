@@ -336,11 +336,35 @@ def add_product_review(request, pk):
         messages.error(request, 'Please provide your name and review message.')
         return redirect('store:product_detail', pk=product.pk)
 
+    if uploaded_image:
+        if uploaded_image.size > 4 * 1024 * 1024:
+            msg = 'Review image must be under 4 MB.'
+            if is_ajax:
+                return JsonResponse({'status': 'error', 'message': msg}, status=400)
+            messages.error(request, msg)
+            return redirect('store:product_detail', pk=product.pk)
+        img_field = forms.ImageField()
+        try:
+            uploaded_image = img_field.clean(uploaded_image)
+        except forms.ValidationError:
+            msg = 'Please upload a valid image file (JPG, PNG, or WEBP).'
+            if is_ajax:
+                return JsonResponse({'status': 'error', 'message': msg}, status=400)
+            messages.error(request, msg)
+            return redirect('store:product_detail', pk=product.pk)
+
     try:
         rating = int(rating_raw)
         rating = max(1, min(5, rating))
     except (ValueError, TypeError):
         rating = 5
+
+    is_verified = (
+        request.user.is_authenticated and
+        OrderItem.objects.filter(order__user=request.user, product=product)
+        .exclude(order__status='CANCELLED')
+        .exists()
+    )
 
     review = ProductReview(
         product=product,
@@ -351,7 +375,7 @@ def add_product_review(request, pk):
         headline=headline,
         review_text=review_text,
         outfit_tag=outfit_tag,
-        is_verified=True,
+        is_verified=is_verified,
         is_approved=True,
     )
     if uploaded_image:
@@ -512,6 +536,7 @@ def _handle_gift_after_add(request, cart, product):
     return True
 
 
+@require_POST
 def add_cart(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json'
@@ -612,28 +637,25 @@ def add_cart(request, product_id):
     return redirect('store:cart_detail')
 
 
+@require_POST
 def add_combo_cart(request, product_id, pair_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     pair = get_object_or_404(Product, id=pair_id, is_active=True)
     cart = _get_cart(request, create=True)
 
-    # Add product
-    if product.in_stock:
-        item = CartItem.objects.filter(product=product, cart=cart).first()
+    for prod in (product, pair):
+        if not prod.in_stock or prod.stock <= 0:
+            messages.warning(request, f"Sorry, {prod.title} is out of stock.")
+            continue
+        item = CartItem.objects.filter(product=prod, cart=cart, variant__isnull=True).first()
         if item:
-            item.quantity += 1
-            item.save()
+            if item.quantity + 1 > prod.stock:
+                messages.warning(request, f"Only {prod.stock} of {prod.title} available in stock.")
+            else:
+                item.quantity += 1
+                item.save(update_fields=['quantity'])
         else:
-            CartItem.objects.create(product=product, cart=cart, quantity=1)
-
-    # Add pair product
-    if pair.in_stock:
-        p_item = CartItem.objects.filter(product=pair, cart=cart).first()
-        if p_item:
-            p_item.quantity += 1
-            p_item.save()
-        else:
-            CartItem.objects.create(product=pair, cart=cart, quantity=1)
+            CartItem.objects.create(product=prod, cart=cart, quantity=1)
 
     messages.success(request, f"✨ Complete The Look combo added! Both {product.title} and {pair.title} are in your cart.")
     return redirect('store:cart_detail')
@@ -717,6 +739,7 @@ def remove_gift(request, gift_id):
     return redirect('store:cart_detail')
 
 
+@require_POST
 def remove_cart(request, product_id):
     cart = _get_cart(request)
     product = get_object_or_404(Product, id=product_id)
@@ -735,6 +758,7 @@ def remove_cart(request, product_id):
     return redirect('store:cart_detail')
 
 
+@require_POST
 def remove_cart_item(request, product_id):
     cart = _get_cart(request)
     product = get_object_or_404(Product, id=product_id)
@@ -844,11 +868,25 @@ def register_user(request):
 
 
 def login_user(request):
+    from django.core.cache import cache
+    from .admin_security import get_client_ip
+
     next_url = request.POST.get('next') or request.GET.get('next') or ''
+    ip = get_client_ip(request)
+    cache_key = f'login_attempts:{ip}'
+    max_attempts = 5
+    lockout_seconds = 15 * 60
 
     if request.method == 'POST':
+        attempts = cache.get(cache_key, 0)
+        if attempts >= max_attempts:
+            form = AuthenticationForm(request)
+            messages.error(request, "Too many failed login attempts. Please try again in 15 minutes.")
+            return render(request, 'store/login.html', {'form': form, 'next': next_url}, status=429)
+
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
+            cache.delete(cache_key)
             login(request, form.get_user())
             cart = _get_cart(request)
             if cart:
@@ -858,6 +896,12 @@ def login_user(request):
                     next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                 return redirect(next_url)
             return redirect('store:all_products')
+        else:
+            attempts += 1
+            cache.set(cache_key, attempts, timeout=lockout_seconds)
+            if attempts >= max_attempts:
+                messages.error(request, "Too many failed login attempts. Please try again in 15 minutes.")
+                return render(request, 'store/login.html', {'form': form, 'next': next_url}, status=429)
     else:
         form = AuthenticationForm()
     return render(request, 'store/login.html', {'form': form, 'next': next_url})
@@ -1832,7 +1876,14 @@ def search_products(request):
         elif 'reception' in q_lower:
             occasion_filter = Q(title__icontains='tiara') | Q(title__icontains='solitaire') | Q(title__icontains='serenity') | Q(title__icontains='halo') | Q(sub_categories__slug__in=['tennis-bracelets', 'studs'])
 
-        base_search = Q(title__icontains=query) | Q(description__icontains=query) | Q(category__name__icontains=query) | Q(sub_categories__name__icontains=query)
+        base_search = (
+            Q(title__icontains=query)
+            | Q(description__icontains=query)
+            | Q(sku__icontains=query)
+            | Q(colors__sku__icontains=query)
+            | Q(category__name__icontains=query)
+            | Q(sub_categories__name__icontains=query)
+        )
         if occasion_filter:
             base_search = base_search | occasion_filter
 

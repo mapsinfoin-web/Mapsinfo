@@ -264,13 +264,26 @@
                         {% endif %}
                         
                         <div class="qty-box">
-                            <a href="{% url 'store:remove_cart' item.product.id %}?item_id={{ item.id }}" class="qty-btn" aria-label="Decrease quantity"><i class="fas fa-minus"></i></a>
+                            <form action="{% url 'store:remove_cart' item.product.id %}" method="POST" style="display:inline;margin:0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="item_id" value="{{ item.id }}">
+                                <button type="submit" class="qty-btn" style="border:none;background:transparent;cursor:pointer;" aria-label="Decrease quantity"><i class="fas fa-minus"></i></button>
+                            </form>
                             <div class="qty-num">{{ item.quantity }}</div>
-                            <a href="{% url 'store:add_cart' item.product.id %}?item_id={{ item.id }}{% if item.variant %}&variant_id={{ item.variant.id }}{% endif %}" class="qty-btn" aria-label="Increase quantity"><i class="fas fa-plus"></i></a>
+                            <form action="{% url 'store:add_cart' item.product.id %}" method="POST" style="display:inline;margin:0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="item_id" value="{{ item.id }}">
+                                {% if item.variant %}<input type="hidden" name="variant_id" value="{{ item.variant.id }}">{% endif %}
+                                <button type="submit" class="qty-btn" style="border:none;background:transparent;cursor:pointer;" aria-label="Increase quantity"><i class="fas fa-plus"></i></button>
+                            </form>
                         </div>
                     </div>
                     
-                    <a href="{% url 'store:remove_cart_item' item.product.id %}?item_id={{ item.id }}" class="remove-btn" aria-label="Remove item"><i class="far fa-trash-alt"></i></a>
+                    <form action="{% url 'store:remove_cart_item' item.product.id %}" method="POST" style="display:inline;margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                        <button type="submit" class="remove-btn" style="border:none;background:transparent;cursor:pointer;" aria-label="Remove item"><i class="far fa-trash-alt"></i></button>
+                    </form>
                 </div>
 
                 {% if item.auto_free_items %}
@@ -294,9 +307,12 @@
                         <i class="fas fa-tags"></i> {{ item.product_offer_nudge }}
                     </div>
                     {% if item.product_offer_partner_cta %}
-                    <a href="{% url 'store:add_cart' item.product_offer_partner_cta.id %}" style="display: inline-flex; align-items: center; gap: 6px; background: #16a34a; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;">
-                        + Add {{ item.product_offer_partner_cta.title }} (Get 10% Off Both)
-                    </a>
+                    <form action="{% url 'store:add_cart' item.product_offer_partner_cta.id %}" method="POST" style="display:inline;margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" style="display: inline-flex; align-items: center; gap: 6px; background: #16a34a; color: #fff; border: none; cursor: pointer; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;">
+                            + Add {{ item.product_offer_partner_cta.title }} (Get 10% Off Both)
+                        </button>
+                    </form>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -355,9 +371,12 @@
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         {% for choice in item.offer.free_products.all %}
-                        <a href="{% url 'store:add_cart' choice.id %}" style="display: inline-flex; align-items: center; gap: 6px; background: #16a34a; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;">
-                            + Add {{ choice.title }} (Save {{ item.offer.discount_percentage|floatformat:0 }}%)
-                        </a>
+                        <form action="{% url 'store:add_cart' choice.id %}" method="POST" style="display:inline;margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" style="display: inline-flex; align-items: center; gap: 6px; background: #16a34a; color: #fff; border: none; cursor: pointer; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;">
+                                + Add {{ choice.title }} (Save {{ item.offer.discount_percentage|floatformat:0 }}%)
+                            </button>
+                        </form>
                         {% endfor %}
                     </div>
                 </div>

@@ -3245,7 +3245,10 @@
                                         <div style="font-size:12px;color:var(--muted);"><s>₹{{ p.price }}</s> <b style="color:#16a34a;">Save {{ offer.discount_percentage|floatformat:0 }}%</b></div>
                                     </div>
                                 </div>
-                                <a href="{% url 'store:add_cart' p.id %}" style="background:#16a34a;color:#fff;text-decoration:none;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;">+ Add Piece</a>
+                                <form action="{% url 'store:add_cart' p.id %}" method="POST" style="display:inline;margin:0;">
+                                    {% csrf_token %}
+                                    <button type="submit" style="background:#16a34a;color:#fff;border:none;cursor:pointer;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;">+ Add Piece</button>
+                                </form>
                             </div>
                             {% endfor %}
                         </div>

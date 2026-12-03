@@ -35,11 +35,15 @@ if _env_path.exists():
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-lpy=so(759tzfz))(_6c)sek8oeh3awyhc#t8qu&q(h$qjnq!g'
+IS_VERCEL = os.environ.get('VERCEL') == '1'
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if IS_VERCEL:
+        raise RuntimeError("SECRET_KEY environment variable must be set in production.")
+    SECRET_KEY = 'local-dev-only-override-via-env-file-for-production-use'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # In production on Vercel, DEBUG defaults to False; in local development, it defaults to True.
-IS_VERCEL = os.environ.get('VERCEL') == '1'
 DEBUG = os.environ.get('DEBUG', 'False' if IS_VERCEL else 'True').strip().lower() in {'1', 'true', 'yes', 'on'}
 
 ALLOWED_HOSTS = [
@@ -122,10 +126,13 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-# Pulls the database URL from Vercel's environment variables
+# Pulls the database URL from environment variables (.env locally, Vercel dashboard in production)
+_database_url = os.environ.get('DATABASE_URL', '').strip()
+if not _database_url:
+    raise RuntimeError("DATABASE_URL environment variable must be set.")
 DATABASES = {
     'default': dj_database_url.parse(
-        os.environ.get('DATABASE_URL', 'postgresql://neondb_owner:npg_ynLF6dJ1MoVh@ep-old-heart-aewlu2n2-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require'),
+        _database_url,
         conn_max_age=0 if IS_VERCEL else 300,
         ssl_require=True
     )
@@ -136,8 +143,12 @@ DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
-# Empty list allows users to choose simple, easy passwords without strict complexity checks
-AUTH_PASSWORD_VALIDATORS = []
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
 
 
 # Internationalization
@@ -170,19 +181,18 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 
-# Cloudinary Credentials (Pulled securely from Vercel Environment Variables)
-# Cloudinary Credentials (Hardcoded for deployment)
+# Cloudinary Credentials (Pulled securely from Environment Variables)
 CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': 'dddvvn0s',
-    'API_KEY': '272412746889333',
-    'API_SECRET': '38TzwinefOoLBMRsVx8R-oC1tTc',
+    'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME', '').strip(),
+    'API_KEY': os.environ.get('CLOUDINARY_API_KEY', '').strip(),
+    'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET', '').strip(),
 }
 
 # Cloudinary Credentials for Video Clips
 CLOUDINARY_VIDEO_STORAGE = {
-    'CLOUD_NAME': os.environ.get('CLOUDINARY_VIDEO_CLOUD_NAME', 'xcqh7rih'),
-    'API_KEY': os.environ.get('CLOUDINARY_VIDEO_API_KEY', '735359677992464'),
-    'API_SECRET': os.environ.get('CLOUDINARY_VIDEO_API_SECRET', 'JFZceWkdhH0pqVpJixQ2rBzE9YU'),
+    'CLOUD_NAME': os.environ.get('CLOUDINARY_VIDEO_CLOUD_NAME', '').strip(),
+    'API_KEY': os.environ.get('CLOUDINARY_VIDEO_API_KEY', '').strip(),
+    'API_SECRET': os.environ.get('CLOUDINARY_VIDEO_API_SECRET', '').strip(),
 }
 
 # Override default file saving to use Cloudinary instead of the local hard drive
@@ -216,6 +226,8 @@ LOGOUT_REDIRECT_URL = '/'
 if IS_VERCEL:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_AUTO_SIGNUP = True

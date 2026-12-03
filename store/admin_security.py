@@ -1,6 +1,7 @@
 from datetime import timedelta
 import math
 
+from django.conf import settings
 from django.contrib import admin
 from django.http import HttpResponse
 from django.utils import timezone
@@ -12,11 +13,24 @@ MAX_ADMIN_LOGIN_ATTEMPTS = 5
 ADMIN_LOCKOUT_MINUTES = 15
 
 
-def _get_client_ip(request):
-    xff = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    if xff:
-        return xff.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR') or '0.0.0.0'
+def get_client_ip(request):
+    """Return the client IP without trusting spoofable leftmost X-Forwarded-For values."""
+    if getattr(settings, 'IS_VERCEL', False):
+        real_ip = (
+            request.META.get('HTTP_X_VERCEL_FORWARDED_FOR')
+            or request.META.get('HTTP_X_REAL_IP')
+            or ''
+        ).strip()
+        if real_ip:
+            return real_ip.split(',')[-1].strip()
+        xff = request.META.get('HTTP_X_FORWARDED_FOR', '').strip()
+        if xff:
+            return xff.split(',')[-1].strip()
+    return (request.META.get('REMOTE_ADDR') or '0.0.0.0').strip()
+
+
+# Backwards-compatible alias
+_get_client_ip = get_client_ip
 
 
 def _lockout_response(locked_until):
