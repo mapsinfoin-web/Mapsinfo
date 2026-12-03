@@ -25,7 +25,7 @@ from django.http import JsonResponse
 
 from .forms import AccountProfileForm, CustomRegistrationForm
 from .models import (
-    Cart, CartGift, CartItem, Category, ContactInquiry, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, RestockAlert, Wishlist
+    Cart, CartGift, CartItem, Category, ContactInquiry, Coupon, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, RestockAlert, Wishlist
 )
 from .offers import (
     add_gift, attach_offers, auto_fill_single_gift, calculate as calculate_offers, eligible_gifts,
@@ -271,9 +271,9 @@ def product_detail(request, pk):
         pct_1 = round((stars_1 / total_reviews) * 100)
         photo_reviews = [r for r in reviews_qs if r.display_image_url]
     else:
-        avg_rating = 4.9
+        avg_rating = 0
         stars_5, stars_4, stars_3, stars_2, stars_1 = 0, 0, 0, 0, 0
-        pct_5, pct_4, pct_3, pct_2, pct_1 = 92, 6, 2, 0, 0
+        pct_5, pct_4, pct_3, pct_2, pct_1 = 0, 0, 0, 0, 0
         photo_reviews = []
 
     rating_stats = {
@@ -931,12 +931,32 @@ def checkout(request):
     for note in notes:
         messages.warning(request, note)
 
+    # Coupon calculation (stored in session and re-validated on every request)
+    coupon_obj = None
+    coupon_discount = Decimal('0.00')
+    applied_coupon_code = (request.session.get('applied_coupon_code') or '').strip().upper()
+    if applied_coupon_code:
+        coupon_obj = Coupon.objects.filter(code__iexact=applied_coupon_code).first()
+        if coupon_obj:
+            disc, err = coupon_obj.calculate_discount(pricing['total'])
+            if not err and disc > 0:
+                coupon_discount = disc
+            else:
+                coupon_obj = None
+                request.session.pop('applied_coupon_code', None)
+        else:
+            request.session.pop('applied_coupon_code', None)
+
+    final_total = max(Decimal('0.00'), pricing['total'] - coupon_discount)
+
     context = {
         'cart_items': cart_items,
         'gifts': pricing['gifts'],
         'subtotal': pricing['subtotal'],
         'savings': pricing['discount'],
-        'total': pricing['total'],
+        'coupon_code': coupon_obj.code if coupon_obj else '',
+        'coupon_discount': coupon_discount,
+        'total': final_total,
         'applied_offers': pricing['applied'],
     }
 
@@ -971,11 +991,27 @@ def checkout(request):
                 cart.customer_phone = mobile_number
             cart.save(update_fields=['customer_name', 'customer_email', 'customer_phone', 'updated_at'])
 
-        # 1. Validate the form
+        # 1. Validate the form (including 10-digit Indian phone & 6-digit PIN code)
         required = [full_name, email, mobile_number, flat_no, street_area, city, state, postal_code]
         if not all(required):
-            messages.error(request, "Please fill in all required delivery fields (marked with *).") 
+            messages.error(request, "Please fill in all required delivery fields (marked with *).")
             return render(request, 'store/checkout.html', context)
+
+        phone_digits = re.sub(r'\D', '', mobile_number)
+        if len(phone_digits) == 12 and phone_digits.startswith('91'):
+            phone_digits = phone_digits[2:]
+        elif len(phone_digits) == 11 and phone_digits.startswith('0'):
+            phone_digits = phone_digits[1:]
+        if len(phone_digits) != 10:
+            messages.error(request, "Please enter a valid 10-digit Indian mobile number.")
+            return render(request, 'store/checkout.html', context)
+        mobile_number = phone_digits
+
+        pin_clean = re.sub(r'\s+', '', postal_code)
+        if not re.fullmatch(r'\d{6}', pin_clean):
+            messages.error(request, "Please enter a valid 6-digit Indian PIN code.")
+            return render(request, 'store/checkout.html', context)
+        postal_code = pin_clean
 
         # 2. Quick stock check so the customer gets a clear message
         problems = _stock_problems(cart_items)
@@ -990,8 +1026,8 @@ def checkout(request):
             expected_total = Decimal(request.POST.get('expected_total', ''))
         except InvalidOperation:
             expected_total = None
-        if expected_total is not None and expected_total != pricing['total']:
-            messages.warning(request, "An offer or price changed, so your total was updated. "
+        if expected_total is not None and expected_total != final_total:
+            messages.warning(request, "An offer, coupon, or price changed, so your total was updated. "
                                       "Please review it and place the order again.")
             return render(request, 'store/checkout.html', context)
 
@@ -1006,11 +1042,16 @@ def checkout(request):
                     shipping_address=shipping_address,
                     city=city,
                     postal_code=postal_code,
-                    amount_paid=pricing['total'],          # gifts are free: only paid items are charged
-                    discount_amount=pricing['discount'],
+                    amount_paid=final_total,
+                    discount_amount=pricing['discount'] + coupon_discount,
+                    coupon_code=coupon_obj.code if coupon_obj else '',
+                    coupon_discount=coupon_discount,
                     offers_applied=pricing['applied'],
                     payment_method=payment_method,
+                    payment_state='AWAITING',
                 )
+                if coupon_obj:
+                    Coupon.objects.filter(pk=coupon_obj.pk).update(times_used=F('times_used') + 1)
 
                 for item in cart_items:
                     variant_obj = getattr(item, 'variant', None)
@@ -1077,6 +1118,7 @@ def checkout(request):
         cart.save()
         cart_items.update(is_active=False)
         request.session.pop('cart_id', None)
+        request.session.pop('applied_coupon_code', None)
         request.session['last_order_id'] = order.id
 
         # Send Resend order placed email (non-blocking / fails safely if key missing)
@@ -1148,6 +1190,64 @@ def _whatsapp_link(request, order, settings_obj=None):
 
 
 @login_required(login_url='store:login_user')
+@require_POST
+def apply_coupon(request):
+    """Validate and apply or remove a coupon code at checkout."""
+    import json
+    cart = _get_cart(request)
+    if not cart:
+        return JsonResponse({'ok': False, 'error': 'Your cart is empty.'}, status=400)
+
+    _, pricing, _ = _priced_cart(cart, request)
+    base_total = pricing['total']
+
+    code = ''
+    action = 'apply'
+    if request.content_type and 'application/json' in request.content_type:
+        try:
+            payload = json.loads(request.body.decode('utf-8') or '{}')
+            code = (payload.get('code') or '').strip().upper()
+            action = (payload.get('action') or 'apply').strip().lower()
+        except Exception:
+            pass
+    else:
+        code = (request.POST.get('code') or '').strip().upper()
+        action = (request.POST.get('action') or 'apply').strip().lower()
+
+    if action == 'remove':
+        request.session.pop('applied_coupon_code', None)
+        return JsonResponse({
+            'ok': True,
+            'removed': True,
+            'coupon_code': '',
+            'coupon_discount': '0.00',
+            'total': f"{base_total:.2f}",
+            'message': 'Coupon removed.',
+        })
+
+    if not code:
+        return JsonResponse({'ok': False, 'error': 'Please enter a coupon code.'}, status=400)
+
+    coupon = Coupon.objects.filter(code__iexact=code).first()
+    if not coupon:
+        return JsonResponse({'ok': False, 'error': 'Invalid coupon code.'}, status=400)
+
+    discount, err = coupon.calculate_discount(base_total)
+    if err:
+        return JsonResponse({'ok': False, 'error': err}, status=400)
+
+    final_total = max(Decimal('0.00'), base_total - discount)
+    request.session['applied_coupon_code'] = coupon.code
+    return JsonResponse({
+        'ok': True,
+        'coupon_code': coupon.code,
+        'coupon_discount': f"{discount:.2f}",
+        'total': f"{final_total:.2f}",
+        'message': f"Coupon {coupon.code} applied! You saved ₹{discount:.2f}.",
+    })
+
+
+@login_required(login_url='store:login_user')
 def order_payment(request, order_id):
     """Pay with the Paytm QR, upload the payment screenshot, share the order with the vendor on WhatsApp."""
     order = get_object_or_404(Order, pk=order_id, user=request.user)
@@ -1162,7 +1262,9 @@ def order_payment(request, order_id):
         if form.is_valid():
             order.payment_screenshot = form.cleaned_data['screenshot']
             order.payment_submitted_at = timezone.now()
-            order.save(update_fields=['payment_screenshot', 'payment_submitted_at'])
+            order.payment_state = 'VERIFYING'
+            order.payment_rejection_reason = ''
+            order.save(update_fields=['payment_screenshot', 'payment_submitted_at', 'payment_state', 'payment_rejection_reason'])
             from .emails import send_payment_submitted_email
             send_payment_submitted_email(order)
             messages.success(request, "Screenshot uploaded. Now tap the green button to share your order with us on WhatsApp.")
@@ -1356,13 +1458,14 @@ def _get_collection_style_filters(category, products):
     style_filters = []
     for sc in subcats:
         c = sum(1 for p in products if sc.slug.lower() in p.style_tags)
-        style_filters.append({
-            'id': sc.id,
-            'name': sc.name,
-            'slug': sc.slug.lower(),
-            'count': c,
-            'parent_slug': sc.parent.slug if sc.parent else '',
-        })
+        if c > 0:
+            style_filters.append({
+                'id': sc.id,
+                'name': sc.name,
+                'slug': sc.slug.lower(),
+                'count': c,
+                'parent_slug': sc.parent.slug if sc.parent else '',
+            })
     return style_filters
 
 
@@ -1451,6 +1554,8 @@ def _get_metal_finish_filters(products):
 def _get_price_ranges(products):
     """Counts how many products fall into the curated price brackets."""
     counts = {
+        'under_499': 0,
+        'mid_499_999': 0,
         'under_999': 0,
         'mid_999_1999': 0,
         'above_2000': 0,
@@ -1458,6 +1563,10 @@ def _get_price_ranges(products):
     for p in products:
         try:
             price = float(p.price)
+            if price < 499:
+                counts['under_499'] += 1
+            elif price < 999:
+                counts['mid_499_999'] += 1
             if price < 999:
                 counts['under_999'] += 1
             elif 999 <= price < 2000:
@@ -1624,6 +1733,7 @@ def collection_detail(request, slug):
     # Compute count for each subcategory
     for sub in subcategories:
         sub.product_count = sum(1 for p in all_main_products if sub.slug.lower() in p.style_tags)
+    subcategories = [s for s in subcategories if s.product_count > 0 or s.slug.lower() == active_sub]
 
     if is_subcollection:
         products = attach_offers([p for p in all_main_products if (p.category == category or category in p.sub_categories.all() or category.slug.lower() in p.style_tags)])

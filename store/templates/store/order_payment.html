@@ -171,10 +171,15 @@
 
                 <div class="card">
                     <h2>Upload Your Payment Screenshot</h2>
-                    {% if order.payment_screenshot %}
+                    {% if order.payment_state == 'REJECTED' %}
+                    <div class="alert error" style="margin-bottom: 14px; background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">
+                        <i class="fas fa-circle-xmark"></i>
+                        <strong>Payment Rejected:</strong> {{ order.payment_rejection_reason|default:"Your previous payment screenshot could not be verified. Please upload a clear valid payment screenshot." }}
+                    </div>
+                    {% elif order.payment_state == 'VERIFYING' or order.payment_screenshot %}
                     <div class="uploaded">
                         <a href="{{ order.payment_screenshot.url }}" target="_blank"><img src="{{ order.payment_screenshot.url }}" alt="Your payment screenshot" /></a>
-                        <div><b style="color: var(--ink);">Screenshot uploaded</b><br /><span style="font-size: 13px; color: var(--muted);">Wrong one? Upload again below to replace it.</span></div>
+                        <div><b style="color: var(--ink);">Payment Status: VERIFYING</b><br /><span style="font-size: 13px; color: var(--muted);">Screenshot uploaded. Wrong one? Upload again below to replace it.</span></div>
                     </div>
                     {% endif %}
                     <form method="post" enctype="multipart/form-data" class="upload-row">

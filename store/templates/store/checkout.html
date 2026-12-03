@@ -214,8 +214,9 @@
                                 <input type="email" id="email" name="email" value="{{ user.email }}" required autocomplete="email" />
                             </div>
                             <div class="form-group">
-                                <label for="mobile_number">Phone Number</label>
-                                <input type="tel" id="mobile_number" name="mobile_number" value="{{ form_data.mobile_number }}" required autocomplete="tel" />
+                                <label for="mobile_number">Phone Number <span style="color:var(--red)">*</span></label>
+                                <input type="tel" id="mobile_number" name="mobile_number" value="{{ form_data.mobile_number }}" required maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel" />
+                                <small id="phoneErr" style="display:none;color:var(--red);font-size:12px;margin-top:4px;"></small>
                             </div>
                             <div class="form-group full">
                                 <label for="flat_no">Flat / House No. &amp; Building Name <span style="color:var(--red)">*</span></label>
@@ -277,7 +278,8 @@
                             </div>
                             <div class="form-group">
                                 <label for="postal_code">PIN Code <span style="color:var(--red)">*</span></label>
-                                <input type="text" id="postal_code" name="postal_code" value="{{ form_data.postal_code }}" required placeholder="6-digit PIN" maxlength="6" pattern="[0-9]{6}" autocomplete="postal-code" />
+                                <input type="text" id="postal_code" name="postal_code" value="{{ form_data.postal_code }}" required placeholder="6-digit PIN" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="postal-code" />
+                                <small id="pinErr" style="display:none;color:var(--red);font-size:12px;margin-top:4px;"></small>
                             </div>
                         </div>
                     </div>
@@ -337,6 +339,21 @@
                         {% endfor %}
                     </div>
 
+                    <!-- Coupon Code Box -->
+                    <div style="margin: 16px 0; padding: 14px; background: #F8FAFC; border: 1px solid var(--line); border-radius: 14px;">
+                        <label for="couponCodeInput" style="display:block; font-size:12.5px; font-weight:700; color:var(--ink); margin-bottom:8px;">
+                            <i class="fas fa-ticket-alt" style="color:var(--navy);"></i> Have a Coupon Code?
+                        </label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="couponCodeInput" value="{{ coupon_code|default:'' }}" placeholder="Enter coupon code" style="flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:13.5px; text-transform:uppercase; background:#fff;" />
+                            <button type="button" id="applyCouponBtn" onclick="applyCheckoutCoupon('apply')" style="padding:10px 16px; border:none; border-radius:10px; background:var(--navy); color:#fff; font-weight:600; font-size:13px; cursor:pointer; white-space:nowrap;">Apply</button>
+                            <button type="button" id="removeCouponBtn" onclick="applyCheckoutCoupon('remove')" style="{% if not coupon_code %}display:none;{% endif %} padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--red); font-weight:600; font-size:12.5px; cursor:pointer;">Remove</button>
+                        </div>
+                        <div id="couponFeedback" style="{% if not coupon_code %}display:none;{% endif %} margin-top:8px; font-size:12.5px; font-weight:600; color:var(--green);">
+                            {% if coupon_code %}Coupon {{ coupon_code }} applied! You saved ₹{{ coupon_discount }}.{% endif %}
+                        </div>
+                    </div>
+
                     <div class="totals">
                         <div class="summary-line">
                             <span>Subtotal</span>
@@ -348,13 +365,17 @@
                             <span>-₹{{ offer.discount }}</span>
                         </div>
                         {% endfor %}
+                        <div class="summary-line savings" id="couponDiscountRow" style="{% if not coupon_discount or coupon_discount <= 0 %}display:none;{% endif %}">
+                            <span><i class="fas fa-ticket-alt"></i> Coupon (<span id="couponCodeLabel">{{ coupon_code }}</span>)</span>
+                            <span id="couponDiscountAmount">-₹{{ coupon_discount|default:"0.00" }}</span>
+                        </div>
                         <div class="summary-line">
                             <span>Shipping</span>
                             <span>Free</span>
                         </div>
                         <div class="summary-total">
                             <span>Amount to Pay</span>
-                            <span>₹{{ total }}</span>
+                            <span id="checkoutPayableTotal">₹{{ total }}</span>
                         </div>
                         <button type="submit" class="btn-dark">Place Order &amp; Pay</button>
                         <p style="text-align: center; margin: 16px 0 0; font-size: 12px; color: var(--muted);">
@@ -467,5 +488,103 @@ if (h) {
         })();
     </script>
     {% include 'store/includes/floating_whatsapp.html' %}
+    <script>
+        (function () {
+            var form = document.querySelector('form[action*="checkout"]');
+            var phoneInput = document.getElementById('mobile_number');
+            var pinInput = document.getElementById('postal_code');
+            var phoneErr = document.getElementById('phoneErr');
+            var pinErr = document.getElementById('pinErr');
+
+            if (phoneInput) {
+                phoneInput.addEventListener('input', function () {
+                    this.value = this.value.replace(/\D/g, '').slice(0, 10);
+                    if (phoneErr) phoneErr.style.display = 'none';
+                });
+            }
+            if (pinInput) {
+                pinInput.addEventListener('input', function () {
+                    this.value = this.value.replace(/\D/g, '').slice(0, 6);
+                    if (pinErr) pinErr.style.display = 'none';
+                });
+            }
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    var valid = true;
+                    if (phoneInput && !/^\d{10}$/.test(phoneInput.value.trim())) {
+                        if (phoneErr) {
+                            phoneErr.textContent = 'Please enter a valid 10-digit Indian mobile number.';
+                            phoneErr.style.display = 'block';
+                        }
+                        valid = false;
+                    }
+                    if (pinInput && !/^\d{6}$/.test(pinInput.value.trim())) {
+                        if (pinErr) {
+                            pinErr.textContent = 'Please enter a valid 6-digit Indian PIN code.';
+                            pinErr.style.display = 'block';
+                        }
+                        valid = false;
+                    }
+                    if (!valid) {
+                        e.preventDefault();
+                        (phoneErr && phoneErr.style.display === 'block' ? phoneInput : pinInput).focus();
+                    }
+                });
+            }
+        })();
+
+        function applyCheckoutCoupon(action) {
+            var input = document.getElementById('couponCodeInput');
+            var feedback = document.getElementById('couponFeedback');
+            var removeBtn = document.getElementById('removeCouponBtn');
+            var row = document.getElementById('couponDiscountRow');
+            var codeLabel = document.getElementById('couponCodeLabel');
+            var discAmount = document.getElementById('couponDiscountAmount');
+            var totalEl = document.getElementById('checkoutPayableTotal');
+            var expectedEl = document.querySelector('input[name="expected_total"]');
+            var csrfEl = document.querySelector('input[name="csrfmiddlewaretoken"]');
+
+            fetch("{% url 'store:apply_coupon' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfEl ? csrfEl.value : ''
+                },
+                body: JSON.stringify({
+                    code: input ? input.value.trim() : '',
+                    action: action || 'apply'
+                })
+            })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+                if (feedback) {
+                    feedback.style.display = 'block';
+                    feedback.style.color = (res.ok && res.data.ok) ? '#1f9d63' : '#e5484d';
+                    feedback.textContent = res.data.message || res.data.error || '';
+                }
+                if (res.ok && res.data.ok) {
+                    if (res.data.removed) {
+                        if (input) input.value = '';
+                        if (removeBtn) removeBtn.style.display = 'none';
+                        if (row) row.style.display = 'none';
+                    } else {
+                        if (removeBtn) removeBtn.style.display = 'inline-block';
+                        if (row) row.style.display = 'flex';
+                        if (codeLabel) codeLabel.textContent = res.data.coupon_code;
+                        if (discAmount) discAmount.textContent = '-₹' + res.data.coupon_discount;
+                    }
+                    if (totalEl) totalEl.textContent = '₹' + res.data.total;
+                    if (expectedEl) expectedEl.value = res.data.total;
+                }
+            })
+            .catch(function () {
+                if (feedback) {
+                    feedback.style.display = 'block';
+                    feedback.style.color = '#e5484d';
+                    feedback.textContent = 'Could not apply coupon. Please try again.';
+                }
+            });
+        }
+    </script>
 </body>
 </html>

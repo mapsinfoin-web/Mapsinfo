@@ -1341,16 +1341,37 @@ class OrderAdmin(admin.ModelAdmin):
     list_per_page = 25
     list_display = [
         'order_id_badge', 'customer_card', 'items_card', 'address_card',
-        'amount_card', 'payment_badge', 'is_paid', 'status', 'tracking_number',
+        'amount_card', 'payment_badge', 'payment_state', 'is_paid', 'status', 'tracking_number',
         'whatsapp_customer_action',
     ]
     list_display_links = ['order_id_badge']
-    list_editable = ['status', 'is_paid', 'tracking_number']
+    list_editable = ['payment_state', 'status', 'is_paid', 'tracking_number']
     date_hierarchy = 'date_ordered'
-    list_filter = [PaymentStatusFilter, 'status', 'is_paid', 'city']
+    list_filter = [PaymentStatusFilter, 'payment_state', 'status', 'is_paid', 'city']
     search_fields = ['full_name', 'email', 'mobile_number', 'shipping_address', 'id', 'tracking_number']
     inlines = [OrderItemInline]
-    readonly_fields = ['discount_amount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
+    readonly_fields = ['discount_amount', 'coupon_code', 'coupon_discount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
+    actions = ['confirm_payments', 'reject_payments']
+
+    @admin.action(description='Confirm selected payments (CONFIRMED)')
+    def confirm_payments(self, request, queryset):
+        count = 0
+        for o in queryset:
+            o.is_paid = True
+            o.payment_state = 'CONFIRMED'
+            o.save()
+            count += 1
+        self.message_user(request, f"{count} order payment(s) marked CONFIRMED.")
+
+    @admin.action(description='Reject selected payments (REJECTED)')
+    def reject_payments(self, request, queryset):
+        count = 0
+        for o in queryset:
+            o.is_paid = False
+            o.payment_state = 'REJECTED'
+            o.save()
+            count += 1
+        self.message_user(request, f"{count} order payment(s) marked REJECTED.")
     actions = ['mark_payment_verified', 'mark_confirmed', 'mark_shipped', 'mark_delivered', 'cancel_and_restore_stock']
 
     def get_queryset(self, request):
@@ -1417,14 +1438,17 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.display(description='Payment')
     def payment_badge(self, obj):
-        if obj.status == 'CANCELLED':
-            badge = '<span style="background:#334155;color:#cbd5e1;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">Cancelled</span>'
-        elif obj.is_paid:
-            badge = '<span style="background:#166534;color:#dcfce7;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">✅ Paid</span>'
-        elif obj.payment_screenshot:
-            badge = '<span style="background:#92400e;color:#fef3c7;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">🔍 Verify</span>'
+        st = obj.payment_status
+        if st == 'CANCELLED':
+            badge = '<span style="background:#334155;color:#cbd5e1;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">CANCELLED</span>'
+        elif st == 'CONFIRMED':
+            badge = '<span style="background:#166534;color:#dcfce7;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">✅ CONFIRMED</span>'
+        elif st == 'REJECTED':
+            badge = '<span style="background:#991b1b;color:#fee2e2;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">❌ REJECTED</span>'
+        elif st == 'VERIFYING':
+            badge = '<span style="background:#92400e;color:#fef3c7;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">🔍 VERIFYING</span>'
         else:
-            badge = '<span style="background:#7f1d1d;color:#fee2e2;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">⏳ Awaiting</span>'
+            badge = '<span style="background:#7f1d1d;color:#fee2e2;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;">⏳ AWAITING PAYMENT</span>'
         shot = ''
         if obj.payment_screenshot:
             shot = format_html(
@@ -1490,8 +1514,12 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.display(description='Payment')
     def payment_status(self, obj):
-        colour = {'Paid': '#1e8449', 'Payment under verification': '#d68910', 'Cancelled': '#7f8c8d'}.get(
-            obj.payment_status, '#c0392b')
+        colour = {
+            'CONFIRMED': '#1e8449',
+            'VERIFYING': '#d68910',
+            'REJECTED': '#dc2626',
+            'CANCELLED': '#7f8c8d',
+        }.get(obj.payment_status, '#c0392b')
         return format_html('<b style="color:{};">{}</b>', colour, obj.payment_status)
 
     @admin.display(description='Screenshot')
@@ -2021,7 +2049,15 @@ class ProductReviewAdmin(admin.ModelAdmin):
     mark_verified.short_description = "Mark selected reviews as Verified Buyer"
 
 
-from .models import RestockAlert
+from .models import Coupon, RestockAlert
+
+
+@admin.register(Coupon)
+class CouponAdmin(admin.ModelAdmin):
+    list_display = ['code', 'discount_type', 'discount_value', 'min_order_amount', 'times_used', 'usage_limit', 'is_active', 'valid_until']
+    list_filter = ['is_active', 'discount_type']
+    search_fields = ['code']
+    list_editable = ['is_active']
 
 
 @admin.register(RestockAlert)

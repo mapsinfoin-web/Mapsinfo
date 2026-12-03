@@ -172,7 +172,7 @@
                 </div>
                 <div class="badges">
                     <span class="badge b-{{ order.status|lower }}">{{ order.get_status_display }}</span>
-                    <span class="badge {% if order.status == 'CANCELLED' %}p-cancel{% elif order.is_paid %}p-paid{% elif order.payment_screenshot %}p-verify{% else %}p-wait{% endif %}">{{ order.payment_status }}</span>
+                    <span class="badge {% if order.status == 'CANCELLED' %}p-cancel{% elif order.payment_status == 'CONFIRMED' %}p-paid{% elif order.payment_status == 'VERIFYING' %}p-verify{% else %}p-wait{% endif %}">{{ order.payment_status }}</span>
                 </div>
             </div>
 

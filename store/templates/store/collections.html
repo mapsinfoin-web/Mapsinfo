@@ -272,6 +272,10 @@
         .btn-filter-toggle.open .toggle-arrow {
             transform: rotate(180deg);
         }
+        @media (max-width: 768px) {
+            .btn-filter-toggle { min-height: 46px; padding: 11px 20px; font-size: 14.5px; width: 100%; justify-content: center; border-radius: 14px; }
+            .filter-pill { min-height: 38px; padding: 8px 14px; font-size: 13px; }
+        }
         .active-filter-badge {
             background: var(--accent);
             color: var(--navy);
@@ -790,18 +794,30 @@
                         <button type="button" class="filter-pill active" data-price="all" onclick="setPriceFilter('all')">
                             All Prices
                         </button>
-                        <button type="button" class="filter-pill" data-price="under-999" onclick="setPriceFilter('under-999')">
-                            <span>Under ₹999</span>
-                            <span class="pill-count">({{ price_summary.under_999|default:"0" }})</span>
+                        {% if price_summary.under_499 %}
+                        <button type="button" class="filter-pill" data-price="under-499" onclick="setPriceFilter('under-499')">
+                            <span>Under ₹499</span>
+                            <span class="pill-count">({{ price_summary.under_499 }})</span>
                         </button>
+                        {% endif %}
+                        {% if price_summary.mid_499_999 %}
+                        <button type="button" class="filter-pill" data-price="499-999" onclick="setPriceFilter('499-999')">
+                            <span>₹499 – ₹999</span>
+                            <span class="pill-count">({{ price_summary.mid_499_999 }})</span>
+                        </button>
+                        {% endif %}
+                        {% if price_summary.mid_999_1999 %}
                         <button type="button" class="filter-pill" data-price="999-1999" onclick="setPriceFilter('999-1999')">
                             <span>₹999 – ₹1,999</span>
-                            <span class="pill-count">({{ price_summary.mid_999_1999|default:"0" }})</span>
+                            <span class="pill-count">({{ price_summary.mid_999_1999 }})</span>
                         </button>
+                        {% endif %}
+                        {% if price_summary.above_2000 %}
                         <button type="button" class="filter-pill" data-price="above-2000" onclick="setPriceFilter('above-2000')">
                             <span>Luxury Above ₹2,000</span>
-                            <span class="pill-count">({{ price_summary.above_2000|default:"0" }})</span>
+                            <span class="pill-count">({{ price_summary.above_2000 }})</span>
                         </button>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -1109,6 +1125,8 @@
             if (filterState.price && filterState.price !== 'all') {
                 activeFilterCount++;
                 var priceLabels = {
+                    'under-499': 'Under ₹499',
+                    '499-999': '₹499 – ₹999',
                     'under-999': 'Under ₹999',
                     '999-1999': '₹999 – ₹1,999',
                     'above-2000': 'Luxury Above ₹2,000'
@@ -1168,7 +1186,11 @@
                 var matchColor = (filterState.color === 'all') || (cardColors.indexOf(filterState.color) !== -1);
 
                 var matchPrice = true;
-                if (filterState.price === 'under-999') {
+                if (filterState.price === 'under-499') {
+                    matchPrice = (cardPrice < 499);
+                } else if (filterState.price === '499-999') {
+                    matchPrice = (cardPrice >= 499 && cardPrice < 999);
+                } else if (filterState.price === 'under-999') {
                     matchPrice = (cardPrice < 999);
                 } else if (filterState.price === '999-1999') {
                     matchPrice = (cardPrice >= 999 && cardPrice < 2000);

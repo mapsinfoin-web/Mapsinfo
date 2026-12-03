@@ -68,7 +68,12 @@ class Product(models.Model):
     mrp = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True,
                               help_text="Original Retail Price (crossed out)")
     price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Current Sale Price")
-    image = models.ImageField(upload_to='images/', blank=True, null=True)
+    image = models.ImageField(
+        upload_to='images/',
+        blank=True,
+        null=True,
+        help_text="1st Image (Main): Upload the closest, clearest jewellery close-up. Upload the model-wearing photo as the 2nd image in Gallery."
+    )
     video = models.FileField(
         storage=video_storage,
         upload_to='videos/',
@@ -473,10 +478,13 @@ class Product(models.Model):
 
     @property
     def style_tags(self):
-        """Returns list of subcategory / style slugs for this product (from explicit M2M or keyword matching)."""
+        """Returns list of subcategory / style slugs for this product (direct category, M2M, or keyword matching)."""
         if hasattr(self, '_cached_style_tags'):
             return self._cached_style_tags
         tags = set()
+        # 0. Direct category slug itself (crucial when product.category is a subcategory)
+        if self.category and self.category.slug:
+            tags.add(self.category.slug.lower())
         # 1. Explicit M2M subcategories
         if hasattr(self, '_prefetched_objects_cache') and 'sub_categories' in self._prefetched_objects_cache:
             for sc in self.sub_categories.all():
@@ -487,19 +495,20 @@ class Product(models.Model):
                     tags.add(sc.slug.lower())
             except Exception:
                 pass
-        # 2. Check title against subcategories with keywords
+        # 2. Check title against subcategories with keywords (on category or its parent)
         title_lower = (self.title or '').lower()
         if self.category:
-            subcats = getattr(self.category, '_cached_subcategories', None)
+            target_cat = self.category.parent if self.category.parent_id else self.category
+            subcats = getattr(target_cat, '_cached_subcategories', None)
             if subcats is None:
-                if hasattr(self.category, '_prefetched_objects_cache') and 'subcategories' in self.category._prefetched_objects_cache:
-                    subcats = list(self.category.subcategories.all())
+                if hasattr(target_cat, '_prefetched_objects_cache') and 'subcategories' in target_cat._prefetched_objects_cache:
+                    subcats = list(target_cat.subcategories.all())
                 else:
                     try:
-                        subcats = list(self.category.subcategories.all())
+                        subcats = list(target_cat.subcategories.all())
                     except Exception:
                         subcats = []
-                self.category._cached_subcategories = subcats
+                target_cat._cached_subcategories = subcats
             for sc in subcats:
                 if sc.slug.lower() in tags:
                     continue
@@ -667,10 +676,10 @@ class Product(models.Model):
     def average_rating(self):
         reviews = self.approved_reviews
         if not reviews.exists():
-            return 4.9
+            return None
         from django.db.models import Avg
         avg = reviews.aggregate(Avg('rating'))['rating__avg']
-        return round(float(avg), 1) if avg else 4.9
+        return round(float(avg), 1) if avg else None
 
     @property
     def review_count(self):
@@ -1360,6 +1369,58 @@ class ProductColor(models.Model):
 ProductVariant = ProductColor
 
 
+class Coupon(models.Model):
+    """Discount coupon codes usable at checkout."""
+    DISCOUNT_TYPE_CHOICES = [
+        ('PERCENT', 'Percentage (%)'),
+        ('FLAT', 'Flat Amount (₹)'),
+    ]
+    code = models.CharField(max_length=40, unique=True, db_index=True)
+    discount_type = models.CharField(max_length=10, choices=DISCOUNT_TYPE_CHOICES, default='PERCENT')
+    discount_value = models.DecimalField(max_digits=10, decimal_places=2)
+    min_order_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    max_discount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    valid_from = models.DateTimeField(null=True, blank=True)
+    valid_until = models.DateTimeField(null=True, blank=True)
+    usage_limit = models.PositiveIntegerField(null=True, blank=True)
+    times_used = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        self.code = (self.code or '').strip().upper()
+        super().save(*args, **kwargs)
+
+    def calculate_discount(self, subtotal):
+        from decimal import Decimal
+        subtotal = Decimal(subtotal or 0)
+        if not self.is_active:
+            return Decimal('0.00'), 'This coupon is no longer active.'
+        now = timezone.now()
+        if self.valid_from and now < self.valid_from:
+            return Decimal('0.00'), 'This coupon is not active yet.'
+        if self.valid_until and now > self.valid_until:
+            return Decimal('0.00'), 'This coupon has expired.'
+        if self.usage_limit is not None and self.times_used >= self.usage_limit:
+            return Decimal('0.00'), 'This coupon has reached its usage limit.'
+        if subtotal < (self.min_order_amount or Decimal('0')):
+            return Decimal('0.00'), f'Minimum order of ₹{self.min_order_amount} required for this coupon.'
+        if self.discount_type == 'PERCENT':
+            disc = (subtotal * self.discount_value / Decimal('100')).quantize(Decimal('0.01'))
+            if self.max_discount and disc > self.max_discount:
+                disc = self.max_discount
+        else:
+            disc = min(subtotal, self.discount_value)
+        return max(Decimal('0.00'), disc), None
+
+    def __str__(self):
+        unit = '%' if self.discount_type == 'PERCENT' else '₹'
+        return f"{self.code} ({self.discount_value}{unit} off)"
+
+
 class Order(models.Model):
     # New orders are always PAYTM (QR code). COD / PHONEPE stay in the list only so old orders still display.
     PAYMENT_CHOICES = (
@@ -1376,6 +1437,13 @@ class Order(models.Model):
         ('CANCELLED', 'Cancelled'),
     )
 
+    PAYMENT_STATE_CHOICES = (
+        ('AWAITING', 'Awaiting Payment'),
+        ('VERIFYING', 'Verifying'),
+        ('CONFIRMED', 'Confirmed'),
+        ('REJECTED', 'Rejected'),
+    )
+
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     full_name = models.CharField(max_length=250)
     email = models.EmailField(max_length=250)
@@ -1387,10 +1455,19 @@ class Order(models.Model):
     amount_paid = models.DecimalField(max_digits=10, decimal_places=2)
     # Offer details saved at purchase time, so history stays correct even if the offer changes later
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    coupon_code = models.CharField(max_length=40, blank=True, default='')
+    coupon_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     offers_applied = models.JSONField(default=list, blank=True,
                                       help_text="BOGO offers used on this order: offer, main product, free gifts chosen, discount.")
 
     payment_method = models.CharField(max_length=20, choices=PAYMENT_CHOICES, default='PAYTM')
+    payment_state = models.CharField(
+        max_length=20,
+        choices=PAYMENT_STATE_CHOICES,
+        default='AWAITING',
+        help_text="Payment workflow: Awaiting Payment -> Verifying -> Confirmed / Rejected."
+    )
+    payment_rejection_reason = models.CharField(max_length=255, blank=True, default='')
     is_paid = models.BooleanField(default=False,
                                   help_text="Tick this after you have checked the payment screenshot and the money is in your Paytm.")
     payment_screenshot = models.ImageField(upload_to='payments/', blank=True, null=True,
@@ -1402,15 +1479,32 @@ class Order(models.Model):
 
     date_ordered = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        if self.is_paid:
+            self.payment_state = 'CONFIRMED'
+            if self.status == 'PENDING':
+                self.status = 'CONFIRMED'
+        elif self.payment_state == 'CONFIRMED':
+            self.is_paid = True
+            if self.status == 'PENDING':
+                self.status = 'CONFIRMED'
+        elif self.payment_state == 'REJECTED':
+            self.is_paid = False
+        elif self.payment_screenshot and self.payment_state == 'AWAITING':
+            self.payment_state = 'VERIFYING'
+        super().save(*args, **kwargs)
+
     @property
     def payment_status(self):
         if self.status == 'CANCELLED':
-            return 'Cancelled'
-        if self.is_paid:
-            return 'Paid'
-        if self.payment_screenshot:
-            return 'Payment under verification'
-        return 'Awaiting payment'
+            return 'CANCELLED'
+        if self.is_paid or self.payment_state == 'CONFIRMED':
+            return 'CONFIRMED'
+        if self.payment_state == 'REJECTED':
+            return 'REJECTED'
+        if self.payment_state == 'VERIFYING' or self.payment_screenshot:
+            return 'VERIFYING'
+        return 'AWAITING PAYMENT'
 
     def restore_stock(self):
         """Put every item in this order back into stock (used when an order is cancelled)."""

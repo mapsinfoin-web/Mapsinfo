@@ -19,6 +19,7 @@ urlpatterns = [
     path('login/', views.login_user, name='login_user'),
     path('logout/', views.logout_user, name='logout_user'),
     path('checkout/', views.checkout, name='checkout'),
+    path('checkout/apply-coupon/', views.apply_coupon, name='apply_coupon'),
     path('checkout/success/', views.checkout_success, name='checkout_success'),
     # Customer Dashboard
     path('account/', views.account_profile, name='account_profile'),

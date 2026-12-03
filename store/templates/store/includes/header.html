@@ -81,7 +81,7 @@
                                     <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=studs">Studs &amp; Solitaires</a></li>
                                     <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=drops">Drops &amp; Line Dangles</a></li>
                                     <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=halos">Halos &amp; Royal Hoops</a></li>
-                                    <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=jhumke">Traditional Jhumke</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=jhumke">Traditional Jhumka</a></li>
                                     <li><a href="{% url 'store:collection_detail' 'earrings' %}?sub=chandbali">Heritage Chandbalis</a></li>
                                 {% endif %}
                                 <li class="megamenu-all"><a href="{% url 'store:collection_detail' 'earrings' %}"><span>All Earrings</span> <i class="fas fa-arrow-right"></i></a></li>
@@ -299,14 +299,14 @@
 
         <form class="search" id="headerSearchForm" role="search" action="{% url 'store:search' %}" method="GET">
             <i class="fas fa-search search-icon"></i>
-            <input type="search" name="q" id="headerSearchInput" placeholder="Search jewellery, haldi, bridal…" aria-label="Search products" autocomplete="off" required />
+            <input type="search" name="q" id="headerSearchInput" placeholder="Search jewellery, earrings, necklace..." aria-label="Search products" autocomplete="off" required />
             <button type="button" class="search-close-btn" id="searchCloseBtn" aria-label="Close search" title="Close"><i class="fas fa-times"></i></button>
         </form>
 
         <div class="actions">
             {% include 'store/includes/notification_bell.html' %}
 
-            <a href="{% url 'store:wishlist' %}" class="icon-btn" title="Wishlist" aria-label="Wishlist">
+            <a href="{% url 'store:wishlist' %}" class="icon-btn" title="Wishlist" data-tooltip="Wishlist" aria-label="Wishlist">
                 <i class="far fa-heart"></i>
                 <span class="badge" id="wishCount" {% if not user_wishlist %}style="display:none"{% endif %}>{{ user_wishlist|length|default:0 }}</span>
             </a>
