@@ -271,6 +271,26 @@ class Product(models.Model):
         return ''
 
     @property
+    def preview_video_urls(self):
+        """Ordered list of video URLs ticked for live preview on product cards (base product + colour variants)."""
+        urls = []
+        if self.show_preview_video and self.video_url:
+            urls.append(self.video_url)
+        try:
+            for c in self.colors.all():
+                v_url = c.video_url
+                if c.show_preview_video and v_url and v_url not in urls:
+                    urls.append(v_url)
+        except Exception:
+            pass
+        return urls
+
+    @property
+    def preview_videos_json(self):
+        import json
+        return json.dumps(self.preview_video_urls)
+
+    @property
     def video_thumbnail_url(self):
         """
         Returns a thumbnail image URL for the video clip.
@@ -1149,6 +1169,11 @@ class ProductColor(models.Model):
         help_text="Optional video clip for this specific colour variant."
     )
     is_available = models.BooleanField(default=True, help_text="Tick if this color is in stock")
+    show_preview_video = models.BooleanField(
+        default=False,
+        verbose_name='Show Preview Video',
+        help_text="Tick to show this colour variant's video clip as a live preview on product cards on the home screen."
+    )
 
     class Meta:
         ordering = ['order', 'id']

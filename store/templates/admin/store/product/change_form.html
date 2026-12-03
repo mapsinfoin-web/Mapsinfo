@@ -682,6 +682,10 @@
                             '<input type="file" id="vVideoFileInput_' + index + '" accept="video/mp4,video/*" onchange="handleVariantVideoSelect(' + index + ', this)" style="font-size:12px;" />' +
                             '<span id="vVideoUploadStatus_' + index + '" style="font-size:12px; color:#475569;"></span>' +
                         '</div>' +
+                        '<label style="display:inline-flex; align-items:center; gap:7px; margin-top:10px; font-size:12.5px; font-weight:600; color:#1e293b; cursor:pointer;">' +
+                            '<input type="checkbox" id="vShowPreviewVideo_' + index + '"' + (v.show_preview_video ? ' checked' : '') + ' onchange="variantsList[' + index + '].show_preview_video = this.checked;" />' +
+                            '<span>Show Preview Video (live preview on home screen product card)</span>' +
+                        '</label>' +
                         '<div id="vVideoProgressWrap_' + index + '" style="display:none; margin-top:8px;">' +
                             '<div style="background:#e2e8f0; border-radius:999px; height:6px; overflow:hidden;">' +
                                 '<div id="vVideoProgressBar_' + index + '" style="background:#2563eb; width:0%; height:100%; transition:width 0.15s ease;"></div>' +
@@ -1383,6 +1387,7 @@
             special_offer_price: '',
             stock: 10,
             is_available: true,
+            show_preview_video: false,
             video_url: '',
             video_public_id: '',
             video_deleted: false,
@@ -1485,6 +1490,7 @@
                 special_offer_price: specialPrice,
                 stock: stock,
                 is_available: isAvail,
+                show_preview_video: !!(document.getElementById('vShowPreviewVideo_' + idx) ? document.getElementById('vShowPreviewVideo_' + idx).checked : v.show_preview_video),
                 order: idx + 1,
                 primary_image_choice: primaryChoice,
                 gallery_order: galleryOrder,

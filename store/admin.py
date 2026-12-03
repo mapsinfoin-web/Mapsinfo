@@ -71,7 +71,7 @@ class ProductGalleryInline(admin.TabularInline):
 class ProductColorInline(admin.TabularInline):
     model = ProductColor
     extra = 1
-    fields = ['order', 'name', 'sku', 'price', 'mrp', 'stock', 'hex_code', 'image', 'video', 'is_available']
+    fields = ['order', 'name', 'sku', 'price', 'mrp', 'stock', 'hex_code', 'image', 'video', 'is_available', 'show_preview_video']
     ordering = ['order', 'id']
 
 
@@ -85,13 +85,13 @@ class ColorGalleryInline(admin.TabularInline):
 
 @admin.register(ProductColor)
 class ProductColorAdmin(admin.ModelAdmin):
-    list_display = ['product', 'order', 'name', 'color_preview', 'sku', 'price', 'mrp', 'stock', 'stock_status', 'video_preview', 'is_available']
-    list_editable = ['order', 'sku', 'price', 'mrp', 'stock', 'is_available']
-    list_filter = ['is_available', 'product__category']
+    list_display = ['product', 'order', 'name', 'color_preview', 'sku', 'price', 'mrp', 'stock', 'stock_status', 'video_preview', 'is_available', 'show_preview_video']
+    list_editable = ['order', 'sku', 'price', 'mrp', 'stock', 'is_available', 'show_preview_video']
+    list_filter = ['is_available', 'show_preview_video', 'product__category']
     search_fields = ['name', 'sku', 'product__title', 'product__sku']
     ordering = ['product', 'order', 'id']
     inlines = [ColorGalleryInline]
-    fields = ['product', 'order', 'name', 'hex_code', 'sku', 'price', 'mrp', 'special_offer_price', 'stock', 'image', 'video', 'is_available']
+    fields = ['product', 'order', 'name', 'hex_code', 'sku', 'price', 'mrp', 'special_offer_price', 'stock', 'image', 'video', 'is_available', 'show_preview_video']
 
     class Media:
         js = ('store/js/admin_prevent_double_submit.js',)
@@ -868,6 +868,7 @@ class ProductAdmin(admin.ModelAdmin):
                         'special_offer_price': str(c.special_offer_price) if c.special_offer_price is not None else '',
                         'stock': c.stock,
                         'is_available': c.is_available,
+                        'show_preview_video': c.show_preview_video,
                         'video_url': c.video.url if c.video else '',
                         'video_public_id': str(c.video) if c.video else '',
                         'gallery': gallery_items,
@@ -957,6 +958,7 @@ class ProductAdmin(admin.ModelAdmin):
                 stock = 0
 
             is_available = bool(v_data.get('is_available', True))
+            show_preview_video = bool(v_data.get('show_preview_video', False))
             order = int(v_data.get('order', idx + 1))
 
             if color_obj:
@@ -969,6 +971,7 @@ class ProductAdmin(admin.ModelAdmin):
                 color_obj.special_offer_price = special_offer_price
                 color_obj.stock = stock
                 color_obj.is_available = is_available
+                color_obj.show_preview_video = show_preview_video
                 color_obj.order = order
                 color_obj.save()
             else:
@@ -982,6 +985,7 @@ class ProductAdmin(admin.ModelAdmin):
                     special_offer_price=special_offer_price,
                     stock=stock,
                     is_available=is_available,
+                    show_preview_video=show_preview_video,
                     order=order,
                 )
 

@@ -28,12 +28,13 @@
             <i class="{% if product.pk in user_wishlist %}fas{% else %}far{% endif %} fa-heart"></i>
         </button>
 
-        <a class="col-img-link{% if product.secondary_image and not product.show_preview_video %} has-secondary{% endif %}" href="{% url 'store:product_detail' product.pk %}" aria-label="{{ product.title }}">
-            {% if product.show_preview_video and product.video_url %}
+        <a class="col-img-link{% if product.secondary_image and not product.preview_video_urls %} has-secondary{% endif %}" href="{% url 'store:product_detail' product.pk %}" aria-label="{{ product.title }}">
+            {% if product.preview_video_urls %}
             <video class="card-preview-video"
-                   data-src="{{ product.video_url }}"
+                   data-src="{{ product.preview_video_urls.0 }}"
+                   data-playlist='{{ product.preview_videos_json|safe }}'
                    {% if product.image %}poster="{{ product.image.url }}"{% endif %}
-                   muted loop playsinline preload="none"
+                   muted {% if product.preview_video_urls|length == 1 %}loop{% endif %} playsinline preload="none"
                    style="width: 100%; height: 100%; object-fit: cover; display: block;"></video>
             {% elif product.image %}
             <img class="primary-img" src="{{ product.image.url }}" alt="{{ product.title }}" loading="lazy" />
@@ -121,9 +122,26 @@
 if (!window.__cardPreviewVideoObserverInit) {
     window.__cardPreviewVideoObserverInit = true;
     (function () {
+        function attachVideoPlaylist(v) {
+            if (v.dataset.playlistInit) return;
+            v.dataset.playlistInit = '1';
+            var list = [];
+            try { list = JSON.parse(v.getAttribute('data-playlist') || '[]'); } catch (e) {}
+            if (list.length > 1) {
+                v.dataset.playlistIdx = '0';
+                v.addEventListener('ended', function () {
+                    var idx = (parseInt(v.dataset.playlistIdx || '0', 10) + 1) % list.length;
+                    v.dataset.playlistIdx = String(idx);
+                    v.src = list[idx];
+                    v.load();
+                    v.play().catch(function () {});
+                });
+            }
+        }
         function initCardPreviewVideos() {
             var videos = document.querySelectorAll('video.card-preview-video');
             if (!videos.length) return;
+            videos.forEach(attachVideoPlaylist);
             if (!('IntersectionObserver' in window)) {
                 videos.forEach(function (v) {
                     if (!v.src && v.dataset.src) v.src = v.dataset.src;
