@@ -771,7 +771,7 @@
                             </button>
                             {% for col in color_filters %}
                             <button type="button" class="filter-pill" data-color="{{ col.slug }}" onclick="setColorFilter('{{ col.slug }}')">
-                                <span class="pill-dot" style="background-color: {{ col.hex }};"></span>
+                                <span class="pill-dot" style="background: {{ col.hex }};"></span>
                                 <span>{{ col.name }}</span>
                                 <span class="pill-count">({{ col.count }})</span>
                             </button>

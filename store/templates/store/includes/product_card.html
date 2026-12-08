@@ -1,7 +1,8 @@
 {% load static %}
 <article class="col-card card{% if card_class %} {{ card_class }}{% endif %}"
          {% if card_id %}id="{{ card_id }}"{% else %}id="product-card-{{ product.pk }}"{% endif %}
-         data-category="{{ product.category.slug|default:'' }}"
+         data-category="{{ product.category.slug|default:''|lower }}"
+         data-parent-category="{% if product.category.parent %}{{ product.category.parent.slug|lower }}{% else %}{{ product.category.slug|default:''|lower }}{% endif %}"
          data-price="{{ product.price }}"
          data-style="{{ product.style|default:'' }}"
          data-styles="{{ product.style_tags_str|default:'' }}"

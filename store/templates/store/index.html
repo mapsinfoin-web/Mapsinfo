@@ -2326,7 +2326,7 @@
                                     </button>
                                     {% for col in color_filters %}
                                     <button type="button" class="filter-pill" data-color="{{ col.slug }}" onclick="setIndexColorFilter('{{ col.slug }}')">
-                                        <span class="pill-dot" style="background-color: {{ col.hex }};"></span>
+                                        <span class="pill-dot" style="background: {{ col.hex }};"></span>
                                         <span>{{ col.name }}</span>
                                         <span class="pill-count">({{ col.count }})</span>
                                     </button>
@@ -3117,6 +3117,7 @@
 
             colCards.forEach(function (card) {
                 var cardCategory = (card.getAttribute('data-category') || '').toLowerCase();
+                var cardParentCategory = (card.getAttribute('data-parent-category') || '').toLowerCase();
                 var cardPrice = parseFloat(card.getAttribute('data-price') || '0');
                 var isSale = card.getAttribute('data-is-sale') === 'true';
                 var cardColors = (card.getAttribute('data-colors') || '').split(/\s+/).filter(Boolean);
@@ -3137,11 +3138,11 @@
                     card.setAttribute('data-base-url', baseDetailUrl);
                 }
 
-                // 1. Category match
+                // 1. Category match (matches direct category or parent root category)
                 var catMatch = false;
                 if (indexFilterState.category === 'all') catMatch = true;
                 else if (indexFilterState.category === 'sale') catMatch = isSale;
-                else if (cardCategory === indexFilterState.category) catMatch = true;
+                else if (cardCategory === indexFilterState.category || cardParentCategory === indexFilterState.category) catMatch = true;
 
                 // 2. Style match
                 var styleMatch = (indexFilterState.style === 'all') || (cardStyles.indexOf(indexFilterState.style) !== -1);
