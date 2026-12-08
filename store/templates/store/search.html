@@ -496,132 +496,35 @@
                     <div>
                         <span class="eyebrow">Search Results</span>
                         <h2>Showing Results For "<em>{{ query }}</em>"</h2>
-                        <p style="margin-top: 10px; color: var(--muted);">{{ page_obj.paginator.count }} products found</p>
+                        <p style="margin-top: 10px; color: var(--muted);">{{ result_total }} product{{ result_total|pluralize }} found</p>
                     </div>
                 </div>
 
                 <!-- Filter Toolbar with toggle for expandable options -->
                 <div class="filter-section reveal">
-                    <div class="filter-toolbar">
-                        <div class="filter-toolbar-left">
-                            <button type="button" class="btn-filter-toggle" id="searchFilterToggleBtn" onclick="toggleSearchFilterDrawer()" aria-expanded="false" aria-controls="searchFilterDrawer">
-                                <i class="fas fa-sliders-h"></i>
-                                <span>Filters</span>
-                                <span class="active-filter-badge" id="searchActiveFilterBadge" style="display: none;">0</span>
-                                <i class="fas fa-chevron-down toggle-arrow" id="searchFilterToggleArrow"></i>
-                            </button>
-                            <div class="active-chips" id="searchActiveChipsContainer"></div>
-                        </div>
-                        <div class="filter-toolbar-right">
-                            <div class="sort-wrap">
-                                <label for="searchSortSelect"><i class="fas fa-arrow-down-short-wide"></i> Sort:</label>
-                                <select id="searchSortSelect" class="sort-select" onchange="applySearchSorting(this.value)">
-                                    <option value="featured">Featured</option>
-                                    <option value="price-asc">Price: Low to High</option>
-                                    <option value="price-desc">Price: High to Low</option>
-                                    <option value="newest">New Arrivals</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Hidden by default: only shows when user clicks "Filters" -->
-                    <div class="filter-drawer" id="searchFilterDrawer">
-                        <div class="filter-drawer-inner">
-                            <div class="filter-row">
-                                {% if style_filters %}
-                                <div class="filter-group">
-                                    <div class="filter-group-header">
-                                        <h4 class="filter-group-title"><i class="fas fa-gem"></i> Sub-Category / Style:</h4>
-                                    </div>
-                                    <div class="filter-pills" id="searchStylePills">
-                                        <button type="button" class="filter-pill active" data-style="all" onclick="setSearchStyleFilter('all')">
-                                            All Styles
-                                        </button>
-                                        {% for st in style_filters %}
-                                        <button type="button" class="filter-pill" data-style="{{ st.slug }}" onclick="setSearchStyleFilter('{{ st.slug }}')">
-                                            {{ st.name }} <span class="pill-count">({{ st.count }})</span>
-                                        </button>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                                {% endif %}
-
-                                <!-- Price Range -->
-                                <div class="filter-group">
-                                    <div class="filter-group-header">
-                                        <h4 class="filter-group-title"><i class="fas fa-tag"></i> Price Range:</h4>
-                                    </div>
-                                    <div class="filter-pills" id="searchPricePills">
-                                        <button type="button" class="filter-pill active" data-price="all" onclick="setSearchPriceFilter('all')">
-                                            All Prices
-                                        </button>
-                                        <button type="button" class="filter-pill" data-price="under-250" onclick="setSearchPriceFilter('under-250')">
-                                            Under ₹250
-                                        </button>
-                                        <button type="button" class="filter-pill" data-price="250-499" onclick="setSearchPriceFilter('250-499')">
-                                            ₹250 – ₹499
-                                        </button>
-                                        <button type="button" class="filter-pill" data-price="500-999" onclick="setSearchPriceFilter('500-999')">
-                                            ₹500 – ₹999
-                                        </button>
-                                        <button type="button" class="filter-pill" data-price="1000-plus" onclick="setSearchPriceFilter('1000-plus')">
-                                            ₹1,000 &amp; Above
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="filter-row">
-                                {% if color_filters %}
-                                <div class="filter-group" style="grid-column: 1 / -1;">
-                                    <div class="filter-group-header">
-                                        <h4 class="filter-group-title"><i class="fas fa-palette"></i> Colour:</h4>
-                                    </div>
-                                    <div class="filter-pills" id="searchColorPills">
-                                        <button type="button" class="filter-pill active" data-color="all" onclick="setSearchColorFilter('all')">
-                                            <span class="pill-dot pill-dot-all"></span> All Colours
-                                        </button>
-                                        {% for col in color_filters %}
-                                        <button type="button" class="filter-pill" data-color="{{ col.slug }}" onclick="setSearchColorFilter('{{ col.slug }}')">
-                                            <span class="pill-dot" style="background-color: {{ col.hex }};"></span>
-                                            <span>{{ col.name }}</span>
-                                            <span class="pill-count">({{ col.count }})</span>
-                                        </button>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                                {% endif %}
-                            </div>
-
-                            <div class="filter-drawer-footer">
-                                <button type="button" class="btn-clear-all-text" onclick="resetSearchFilters()">
-                                    <i class="fas fa-rotate-left"></i> Reset All Filters
-                                </button>
-                                <button type="button" class="btn-apply-drawer" onclick="toggleSearchFilterDrawer(false)">
-                                    <i class="fas fa-check"></i> Apply &amp; Close
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    {% include 'store/includes/catalog_filters.html' with show_occasion=True show_finish=True show_special=True drawer_inner=True %}
                 </div>
 
-                <div class="grid" id="searchProductsGrid">
-                    <div class="filter-empty" id="filterEmptyMessage">
+                <div class="grid" id="searchProductsGrid" data-filter-grid>
+                    {% if filter_count and not page_obj.object_list %}
+                    <div class="filter-empty" style="display: block;">
                         <i class="fas fa-filter"></i>
                         <p style="margin: 0; font-size: 16px; color: var(--ink); font-weight: 600;">No jewellery found matching these filters.</p>
                         <p style="margin: 6px 0 0; font-size: 14px;">Try selecting another price, style, or colour.</p>
-                        <button type="button" onclick="resetSearchFilters()">Reset Filters</button>
+                        <button type="button" data-filter-reset>Reset Filters</button>
                     </div>
+                    {% endif %}
 
                     {% for product in page_obj %}
                     {% include 'store/includes/product_card.html' with product=product card_class='reveal' %}
                     {% empty %}
+                    {% if not filter_count %}
                     <div class="empty" style="grid-column: 1 / -1; padding: 100px 0;">
                         <i class="fas fa-search" style="font-size: 40px; color: var(--line); margin-bottom: 20px;"></i>
                         <h3>No Results Found</h3>
                         <p>Try checking your spelling or searching for a broader term like "earrings".</p>
                     </div>
+                    {% endif %}
                     {% endfor %}
                 </div>
                 
@@ -629,8 +532,8 @@
                 {% if page_obj.has_other_pages %}
                 <div class="pagination" style="text-align: center; margin-top: 50px; display: flex; justify-content: center; align-items: center; gap: 15px;">
                     {% if page_obj.has_previous %}
-                        <a href="?q={{ query|urlencode }}&page=1" class="btn btn-ghost" style="padding: 10px 20px;">&laquo; First</a>
-                        <a href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}" class="btn btn-ghost" style="padding: 10px 20px;">Previous</a>
+                        <a href="{{ page_prefix }}page=1" class="btn btn-ghost" style="padding: 10px 20px;">&laquo; First</a>
+                        <a href="{{ page_prefix }}page={{ page_obj.previous_page_number }}" class="btn btn-ghost" style="padding: 10px 20px;">Previous</a>
                     {% endif %}
 
                     <span class="current" style="font-weight: 600; color: var(--ink);">
@@ -638,8 +541,8 @@
                     </span>
 
                     {% if page_obj.has_next %}
-                        <a href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}" class="btn btn-dark" style="padding: 10px 20px;">Next</a>
-                        <a href="?q={{ query|urlencode }}&page={{ page_obj.paginator.num_pages }}" class="btn btn-dark" style="padding: 10px 20px;">Last &raquo;</a>
+                        <a href="{{ page_prefix }}page={{ page_obj.next_page_number }}" class="btn btn-dark" style="padding: 10px 20px;">Next</a>
+                        <a href="{{ page_prefix }}page={{ page_obj.paginator.num_pages }}" class="btn btn-dark" style="padding: 10px 20px;">Last &raquo;</a>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -845,206 +748,7 @@ var header = document.getElementById('header');
                 items.forEach(function (el) { io.observe(el); });
             } else { items.forEach(function (el) { el.classList.add('in'); }); }
 
-            var searchUrlParams = new URLSearchParams(window.location.search);
-            var searchColorParam = searchUrlParams.get('color');
-            var searchStyleParam = searchUrlParams.get('style');
-            var searchPriceParam = searchUrlParams.get('price');
-            if (searchColorParam) searchFilterState.color = searchColorParam.toLowerCase();
-            if (searchStyleParam) searchFilterState.style = searchStyleParam.toLowerCase();
-            if (searchPriceParam) searchFilterState.price = searchPriceParam.toLowerCase();
-
-            if (searchColorParam || searchStyleParam || searchPriceParam) {
-                updateSearchPills('#searchStylePills .filter-pill', 'data-style', searchFilterState.style);
-                updateSearchPills('#searchPricePills .filter-pill', 'data-price', searchFilterState.price);
-                updateSearchPills('#searchColorPills .filter-pill', 'data-color', searchFilterState.color);
-                applyAllSearchFilters();
-                toggleSearchFilterDrawer(true);
-            }
         });
-
-        var searchFilterState = {
-            style: 'all',
-            price: 'all',
-            color: 'all',
-            sort: 'featured'
-        };
-
-        window.toggleSearchFilterDrawer = function (forceOpen) {
-            var drawer = document.getElementById('searchFilterDrawer');
-            var btn = document.getElementById('searchFilterToggleBtn');
-            if (!drawer || !btn) return;
-            var shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : !drawer.classList.contains('open');
-            if (shouldOpen) {
-                drawer.classList.add('open');
-                btn.classList.add('open');
-                btn.setAttribute('aria-expanded', 'true');
-            } else {
-                drawer.classList.remove('open');
-                btn.classList.remove('open');
-                btn.setAttribute('aria-expanded', 'false');
-            }
-        };
-
-        window.setSearchStyleFilter = function (styleSlug) {
-            searchFilterState.style = (styleSlug || 'all').toLowerCase();
-            updateSearchPills('#searchStylePills .filter-pill', 'data-style', searchFilterState.style);
-            applyAllSearchFilters();
-        };
-
-        window.setSearchPriceFilter = function (priceKey) {
-            searchFilterState.price = (priceKey || 'all').toLowerCase();
-            updateSearchPills('#searchPricePills .filter-pill', 'data-price', searchFilterState.price);
-            applyAllSearchFilters();
-        };
-
-        window.setSearchColorFilter = function (colorSlug) {
-            searchFilterState.color = (colorSlug || 'all').toLowerCase();
-            updateSearchPills('#searchColorPills .filter-pill', 'data-color', searchFilterState.color);
-            applyAllSearchFilters();
-        };
-        window.applySearchColorFilter = window.setSearchColorFilter;
-
-        function updateSearchPills(selector, attr, activeVal) {
-            var pills = document.querySelectorAll(selector);
-            pills.forEach(function (p) {
-                if (p.getAttribute(attr) === activeVal) p.classList.add('active');
-                else p.classList.remove('active');
-            });
-        }
-
-        window.removeSearchChip = function (type) {
-            if (type === 'style') setSearchStyleFilter('all');
-            else if (type === 'price') setSearchPriceFilter('all');
-            else if (type === 'color') setSearchColorFilter('all');
-        };
-
-        window.applySearchSorting = function (sortKey) {
-            searchFilterState.sort = sortKey;
-            var grid = document.getElementById('searchProductsGrid');
-            if (!grid) return;
-            var cards = Array.from(grid.querySelectorAll('.card'));
-            if (!cards.length) return;
-
-            cards.sort(function (a, b) {
-                var priceA = parseFloat(a.getAttribute('data-price') || '0');
-                var priceB = parseFloat(b.getAttribute('data-price') || '0');
-                var createdA = parseInt(a.getAttribute('data-created') || '0', 10);
-                var createdB = parseInt(b.getAttribute('data-created') || '0', 10);
-
-                if (sortKey === 'price-asc') return priceA - priceB;
-                if (sortKey === 'price-desc') return priceB - priceA;
-                if (sortKey === 'newest') return createdB - createdA;
-                return 0; // featured
-            });
-
-            cards.forEach(function (c) { grid.appendChild(c); });
-        };
-
-        window.resetSearchFilters = function () {
-            searchFilterState.style = 'all';
-            searchFilterState.price = 'all';
-            searchFilterState.color = 'all';
-
-            updateSearchPills('#searchStylePills .filter-pill', 'data-style', 'all');
-            updateSearchPills('#searchPricePills .filter-pill', 'data-price', 'all');
-            updateSearchPills('#searchColorPills .filter-pill', 'data-color', 'all');
-            applyAllSearchFilters();
-        };
-
-        function applyAllSearchFilters() {
-            var cards = document.querySelectorAll('#searchProductsGrid .card');
-            var emptyMessageEl = document.getElementById('filterEmptyMessage');
-            var chipsContainer = document.getElementById('searchActiveChipsContainer');
-            var badge = document.getElementById('searchActiveFilterBadge');
-            var visibleCount = 0;
-            var activeFilterCount = 0;
-            var chipsHtml = '';
-
-            if (searchFilterState.style !== 'all') {
-                activeFilterCount++;
-                var stylePill = document.querySelector('#searchStylePills .filter-pill[data-style="' + searchFilterState.style + '"]');
-                var styleName = stylePill ? stylePill.childNodes[0].textContent.trim() : searchFilterState.style;
-                chipsHtml += '<span class="chip" onclick="removeSearchChip(\'style\')"><i class="fas fa-gem"></i> ' + styleName + ' <i class="fas fa-times"></i></span>';
-            }
-            if (searchFilterState.price !== 'all') {
-                activeFilterCount++;
-                var priceLabels = { 'under-250': 'Under ₹250', '250-499': '₹250–₹499', '500-999': '₹500–₹999', '1000-plus': '₹1,000+' };
-                chipsHtml += '<span class="chip" onclick="removeSearchChip(\'price\')"><i class="fas fa-tag"></i> ' + (priceLabels[searchFilterState.price] || searchFilterState.price) + ' <i class="fas fa-times"></i></span>';
-            }
-            if (searchFilterState.color !== 'all') {
-                activeFilterCount++;
-                var capitalizedCol = searchFilterState.color.charAt(0).toUpperCase() + searchFilterState.color.slice(1);
-                chipsHtml += '<span class="chip" onclick="removeSearchChip(\'color\')"><i class="fas fa-palette"></i> ' + capitalizedCol + ' <i class="fas fa-times"></i></span>';
-            }
-            if (activeFilterCount > 0) {
-                chipsHtml += '<button type="button" class="chip chip-clear-all" onclick="resetSearchFilters()"><i class="fas fa-rotate-left"></i> Clear All</button>';
-            }
-
-            if (chipsContainer) chipsContainer.innerHTML = chipsHtml;
-            if (badge) {
-                if (activeFilterCount > 0) {
-                    badge.textContent = activeFilterCount;
-                    badge.style.display = 'inline-block';
-                } else {
-                    badge.style.display = 'none';
-                }
-            }
-
-            cards.forEach(function (card) {
-                var cardPrice = parseFloat(card.getAttribute('data-price') || '0');
-                var cardColors = (card.getAttribute('data-colors') || '').split(/\s+/).filter(Boolean);
-                var cardStyles = (card.getAttribute('data-styles') || '').split(/\s+/).filter(Boolean);
-                var colorImages = {};
-                try {
-                    colorImages = JSON.parse(card.getAttribute('data-color-images') || '{}');
-                } catch (e) {}
-                var defaultImg = card.getAttribute('data-default-img');
-                var imgEl = card.querySelector('.thumb img');
-                var thumbLink = card.querySelector('a[href*="product"]');
-                var titleLink = card.querySelector('.card-body h3 a');
-                var baseDetailUrl = card.getAttribute('data-base-url');
-                if (!baseDetailUrl && thumbLink) {
-                    baseDetailUrl = thumbLink.getAttribute('href').split('?')[0];
-                    card.setAttribute('data-base-url', baseDetailUrl);
-                }
-
-                var matchStyle = (searchFilterState.style === 'all') || (cardStyles.indexOf(searchFilterState.style) !== -1);
-                var matchPrice = true;
-                if (searchFilterState.price === 'under-250') matchPrice = (cardPrice < 250);
-                else if (searchFilterState.price === '250-499') matchPrice = (cardPrice >= 250 && cardPrice < 500);
-                else if (searchFilterState.price === '500-999') matchPrice = (cardPrice >= 500 && cardPrice < 1000);
-                else if (searchFilterState.price === '1000-plus') matchPrice = (cardPrice >= 1000);
-
-                var matchColor = (searchFilterState.color === 'all') || (cardColors.indexOf(searchFilterState.color) !== -1);
-
-                if (matchStyle && matchPrice && matchColor) {
-                    card.classList.remove('hide');
-                    visibleCount++;
-
-                    if (searchFilterState.color !== 'all' && colorImages[searchFilterState.color] && imgEl) {
-                        imgEl.src = colorImages[searchFilterState.color];
-                    } else if (imgEl && defaultImg) {
-                        imgEl.src = defaultImg;
-                    }
-
-                    var linkSuffix = '';
-                    if (searchFilterState.color !== 'all') {
-                        var capitalized = searchFilterState.color.charAt(0).toUpperCase() + searchFilterState.color.slice(1);
-                        linkSuffix = '?color=' + encodeURIComponent(capitalized);
-                    }
-                    if (baseDetailUrl) {
-                        if (thumbLink) thumbLink.href = baseDetailUrl + linkSuffix;
-                        if (titleLink) titleLink.href = baseDetailUrl + linkSuffix;
-                    }
-                } else {
-                    card.classList.add('hide');
-                }
-            });
-
-            if (emptyMessageEl) {
-                emptyMessageEl.style.display = (visibleCount === 0 && cards.length > 0) ? 'block' : 'none';
-            }
-        }
 
         function previewCardColor(dot) {
             if (window.previewCardColor) {

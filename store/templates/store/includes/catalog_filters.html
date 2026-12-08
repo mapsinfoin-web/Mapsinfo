@@ -1,0 +1,185 @@
+{% load static %}{% comment %}
+Shared filter toolbar + drawer for product listings. Driven by store/static/store/js/catalog_filters.js.
+
+Context (from views._build_listing): sub_filters, color_filters, occasion_filters, finish_filters,
+price_filters, special_filters, sort_options, filter_state, filter_config.
+Include options:
+    show_occasion / show_finish / show_special   (default: off)
+    drawer_inner   wrap the drawer rows in .filter-drawer-inner (pages whose drawer has no padding)
+    toolbar_class  extra class on the toolbar (e.g. "reveal")
+{% endcomment %}
+<style>
+    button.chip { font-family: inherit; line-height: inherit; }
+    .filter-drawer .filter-drawer-footer { border-top: 1px solid var(--line); padding-top: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .filter-drawer .btn-clear-all-text { background: none; border: none; color: var(--red, #DC2626); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
+    .filter-drawer .btn-clear-all-text:hover { background: #FEF2F2; }
+    .filter-drawer .btn-apply-drawer { padding: 9px 24px; border-radius: 999px; background: var(--navy, #1F3A66); color: #fff; font-weight: 700; font-size: 13.5px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-family: inherit; }
+</style>
+<div class="filter-toolbar{% if toolbar_class %} {{ toolbar_class }}{% endif %}">
+    <div class="filter-toolbar-left">
+        <button type="button" class="btn-filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="catalogFilterDrawer">
+            <i class="fas fa-sliders-h"></i>
+            <span>Filters</span>
+            <span class="active-filter-badge" data-filter-badge style="display: none;">0</span>
+            <i class="fas fa-chevron-down toggle-arrow"></i>
+        </button>
+        <div class="active-chips" data-filter-chips aria-live="polite"></div>
+    </div>
+    <div class="filter-toolbar-right">
+        <div class="sort-wrap">
+            <label for="catalogSortSelect"><i class="fas fa-arrow-down-short-wide"></i> Sort:</label>
+            <select id="catalogSortSelect" class="sort-select" data-filter-sort>
+                {% for key, label in sort_options %}
+                <option value="{{ key }}"{% if filter_state.sort == key %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="filter-drawer" id="catalogFilterDrawer" data-filter-drawer>
+    {% if drawer_inner %}<div class="filter-drawer-inner">{% endif %}
+
+    {% if sub_filters %}
+    <div class="filter-row">
+        <div class="filter-group" style="grid-column: 1 / -1;">
+            <div class="filter-group-header">
+                <h4 class="filter-group-title"><i class="fas fa-tags"></i> Sub-categories:</h4>
+            </div>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill" data-group="sub" data-value="all" data-label="All Sub-categories">
+                    <i class="fas fa-shapes"></i> All Sub-categories
+                </button>
+                {% for st in sub_filters %}
+                <button type="button" class="filter-pill" data-group="sub" data-value="{{ st.slug }}" data-label="{{ st.name }}">
+                    {% if 'jhumk' in st.slug %}<i class="fas fa-gem"></i>
+                    {% elif 'stud' in st.slug %}<i class="fas fa-star"></i>
+                    {% elif 'drop' in st.slug %}<i class="fas fa-tint"></i>
+                    {% elif 'halo' in st.slug or 'hoop' in st.slug %}<i class="fas fa-circle-notch"></i>
+                    {% elif 'chandbali' in st.slug %}<i class="fas fa-moon"></i>
+                    {% elif 'layer' in st.slug %}<i class="fas fa-layer-group"></i>
+                    {% elif 'pendant' in st.slug %}<i class="fas fa-certificate"></i>
+                    {% elif 'choker' in st.slug %}<i class="fas fa-crown"></i>
+                    {% elif 'solitaire' in st.slug %}<i class="fas fa-ring"></i>
+                    {% elif 'charm' in st.slug %}<i class="fas fa-heart"></i>
+                    {% else %}<i class="fas fa-tag"></i>{% endif %}
+                    <span>{{ st.name }}</span>
+                    <span class="pill-count">({{ st.count }})</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="filter-row">
+        {% if show_occasion and occasion_filters %}
+        <div class="filter-group">
+            <div class="filter-group-header">
+                <h4 class="filter-group-title"><i class="fas fa-crown"></i> By Occasion:</h4>
+            </div>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill" data-group="occasion" data-value="all" data-label="All Occasions">All Occasions</button>
+                {% for occ in occasion_filters %}{% if occ.count %}
+                <button type="button" class="filter-pill" data-group="occasion" data-value="{{ occ.slug }}" data-label="{{ occ.name }}">
+                    <i class="fas {{ occ.icon }}" style="color: {{ occ.color }};"></i>
+                    <span>{{ occ.name }}</span>
+                    <span class="pill-count">({{ occ.count }})</span>
+                </button>
+                {% endif %}{% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if show_finish and finish_filters %}
+        <div class="filter-group">
+            <div class="filter-group-header">
+                <h4 class="filter-group-title"><i class="fas fa-wand-magic-sparkles"></i> By Metal / Finish:</h4>
+            </div>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill" data-group="finish" data-value="all" data-label="All Finishes">All Finishes</button>
+                {% for fin in finish_filters %}{% if fin.count %}
+                <button type="button" class="filter-pill" data-group="finish" data-value="{{ fin.slug }}" data-label="{{ fin.name }}">
+                    <span class="pill-dot" style="background: {{ fin.swatch }};"></span>
+                    <span>{{ fin.name }}</span>
+                    <span class="pill-count">({{ fin.count }})</span>
+                </button>
+                {% endif %}{% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="filter-row">
+        {% if price_filters %}
+        <div class="filter-group">
+            <div class="filter-group-header">
+                <h4 class="filter-group-title"><i class="fas fa-tag"></i> By Price:</h4>
+            </div>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill" data-group="price" data-value="all" data-label="All Prices">All Prices</button>
+                {% for pr in price_filters %}
+                <button type="button" class="filter-pill" data-group="price" data-value="{{ pr.key }}" data-label="{{ pr.label }}">
+                    <span>{{ pr.label }}</span>
+                    <span class="pill-count">({{ pr.count }})</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if show_special and special_filters %}
+        <div class="filter-group">
+            <div class="filter-group-header">
+                <h4 class="filter-group-title"><i class="fas fa-sliders"></i> Availability &amp; Special:</h4>
+            </div>
+            <div class="filter-pills">
+                {% for sp in special_filters %}
+                <button type="button" class="filter-pill" data-group="special" data-value="{{ sp.key }}" data-label="{{ sp.label }}">
+                    {% if sp.key == 'instock' %}<i class="fas fa-check-circle" style="color: var(--green, #059669);"></i>
+                    {% elif sp.key == 'sale' %}<i class="fas fa-fire" style="color: var(--red, #DC2626);"></i>
+                    {% else %}<i class="fas fa-star" style="color: #eab308;"></i>{% endif %}
+                    <span>{{ sp.label }}</span>
+                    <span class="pill-count">({{ sp.count }})</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if color_filters %}
+    <div class="filter-row">
+        <div class="filter-group" style="grid-column: 1 / -1;">
+            <div class="filter-group-header">
+                <h4 class="filter-group-title"><i class="fas fa-palette"></i> Colour:</h4>
+            </div>
+            <div class="filter-pills">
+                <button type="button" class="filter-pill" data-group="color" data-value="all" data-label="All Colours">
+                    <span class="pill-dot pill-dot-all"></span> All Colours
+                </button>
+                {% for col in color_filters %}
+                <button type="button" class="filter-pill" data-group="color" data-value="{{ col.slug }}" data-label="{{ col.name }}">
+                    <span class="pill-dot" style="background: {{ col.hex }};"></span>
+                    <span>{{ col.name }}</span>
+                    <span class="pill-count">({{ col.count }})</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="filter-drawer-footer">
+        <button type="button" class="btn-clear-all-text" data-filter-reset>
+            <i class="fas fa-rotate-left"></i> Reset All Filters
+        </button>
+        <button type="button" class="btn-apply-drawer" data-filter-close>
+            <i class="fas fa-check"></i> Apply &amp; Close
+        </button>
+    </div>
+
+    {% if drawer_inner %}</div>{% endif %}
+</div>
+{{ filter_config|json_script:"catalog-filter-config" }}
+<script src="{% static 'store/js/catalog_filters.js' %}" defer></script>

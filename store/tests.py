@@ -345,3 +345,112 @@ class Module6And7CheckoutPaymentSecurityTests(TestCase):
                 HTTP_X_FORWARDED_FOR=f'10.0.0.{i}',
             )
         self.assertEqual(r.status_code, 429)
+
+
+class CatalogFilterTests(TestCase):
+    """Shared listing filters (store/catalog.py + catalog_filters.js)."""
+
+    def setUp(self):
+        from store.models import ProductColor
+        cache.clear()
+        self.earrings = Category.objects.create(name='Earrings', slug='earrings')
+        self.studs = Category.objects.create(name='Studs', slug='studs', parent=self.earrings)
+        self.chandelier = Category.objects.create(name='Chandelier', slug='Chandelier', parent=self.earrings)
+        self.rings = Category.objects.create(name='Rings', slug='rings')
+        self.green = Product.objects.create(
+            category=self.studs, title='Verdant Studs', sku='F-1', price=Decimal('399'), stock=5,
+        )
+        ProductColor.objects.create(product=self.green, name='Emerald Green', stock=3)
+        ProductColor.objects.create(product=self.green, name='Blue', stock=0)
+        self.multi = Product.objects.create(
+            category=self.chandelier, title='Festive Chandelier', sku='F-2', price=Decimal('1499'),
+            mrp=Decimal('1999'), stock=2,
+        )
+        ProductColor.objects.create(product=self.multi, name='Multi Colour', stock=2)
+        self.ring = Product.objects.create(
+            category=self.rings, title='Plain Ring', sku='F-3', price=Decimal('2500'), stock=1,
+        )
+        # Enough filler products to push matches onto page 2 of the home "Shop All" grid
+        for i in range(30):
+            Product.objects.create(category=self.rings, title=f'Filler Ring {i}', sku=f'FILL-{i}',
+                                   price=Decimal('2100'), stock=1)
+
+    def test_color_slug_normalises_variants(self):
+        from store.catalog import color_slug
+        self.assertEqual(color_slug('Emerald Green'), 'emerald-green')
+        for name in ('Multi Colour', 'Multi color', 'Multicolor', 'multicolour', 'Multi-Colour'):
+            self.assertEqual(color_slug(name), 'multicolour', name)
+        self.assertEqual(color_slug('Yello'), 'yellow')
+
+    def test_color_tags_use_in_stock_variants_only(self):
+        p = Product.objects.prefetch_related('colors').get(pk=self.green.pk)
+        self.assertEqual(p.color_tags, ['emerald-green'])  # sold-out Blue excluded
+
+    def test_multi_word_colour_filters_on_collections(self):
+        resp = self.client.get(reverse('store:collections') + '?color=Emerald%20Green')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context['filter_state']['color'], 'emerald-green')
+        self.assertContains(resp, 'data-colors="emerald-green"')
+
+    def test_home_filters_apply_before_pagination(self):
+        # Without filters the green studs could sit on any page; with ?color= they must be on page 1
+        resp = self.client.get('/?color=emerald-green')
+        titles = [p.title for p in resp.context['page_obj']]
+        self.assertEqual(titles, ['Verdant Studs'])
+
+    def test_home_pagination_links_keep_filters(self):
+        resp = self.client.get('/?cat=rings&sort=price-asc')
+        self.assertTrue(resp.context['page_obj'].has_next())
+        self.assertContains(resp, 'href="?cat=rings&amp;sort=price-asc&amp;page=2#all-products"')
+
+    def test_category_tab_includes_subcategory_products(self):
+        resp = self.client.get('/?cat=earrings')
+        titles = {p.title for p in resp.context['page_obj']}
+        self.assertEqual(titles, {'Verdant Studs', 'Festive Chandelier'})
+
+    def test_url_values_are_validated_not_echoed(self):
+        evil = '<img src=x onerror=alert(1)>'
+        for url in ('/', reverse('store:collections'), reverse('store:collection_detail', args=['earrings'])):
+            resp = self.client.get(url, {'style': evil, 'color': evil, 'price': evil, 'occasion': evil, 'finish': evil})
+            self.assertEqual(resp.status_code, 200, url)
+            self.assertNotContains(resp, 'onerror=alert', msg_prefix=url)
+            state = resp.context['filter_state']
+            self.assertEqual([state[k] for k in ('sub', 'color', 'price', 'occasion', 'finish')], ['all'] * 5)
+
+    def test_legacy_style_param_and_mixed_case_sub(self):
+        resp = self.client.get(reverse('store:collection_detail', args=['earrings']) + '?style=Chandelier')
+        self.assertEqual(resp.context['filter_state']['sub'], 'chandelier')
+        # sub is applied in the browser, so every product of the collection is still rendered
+        self.assertEqual(len(resp.context['products']), 2)
+        resp = self.client.get(reverse('store:collection_detail', args=['earrings']) + '?sub=xyz')
+        self.assertEqual(resp.context['filter_state']['sub'], 'all')
+        self.assertEqual(len(resp.context['products']), 2)
+
+    def test_price_buckets_and_specials(self):
+        resp = self.client.get('/?price=under-499')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Verdant Studs'])
+        resp = self.client.get('/?special=sale,instock')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Festive Chandelier'])
+        resp = self.client.get('/?price=above-1499&cat=earrings')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Festive Chandelier'])
+
+    def test_search_nul_byte_and_filters(self):
+        self.assertEqual(self.client.get(reverse('store:search'), {'q': 'a\x00b'}).status_code, 200)
+        resp = self.client.get(reverse('store:search'), {'q': 'ring', 'sort': 'price-asc', 'page': '2'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'href="?q=ring&amp;sort=price-asc&amp;page=1"')
+
+    def test_sale_page_parent_category_and_no_fallback(self):
+        resp = self.client.get(reverse('store:sale') + '?category=earrings')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Festive Chandelier'])
+        self.assertEqual([c.slug for c in resp.context['categories']], ['earrings'])
+        Product.objects.filter(pk=self.multi.pk).update(mrp=None)
+        resp = self.client.get(reverse('store:sale'))
+        self.assertEqual(list(resp.context['page_obj']), [])
+
+    def test_filter_option_slug_and_cache(self):
+        from store.models import FilterOption
+        cache.set('store_filter_options_occasion', ['stale'], 60)
+        opt = FilterOption.objects.create(filter_type='occasion', name='Karva Chauth')
+        self.assertEqual(opt.slug, 'karva-chauth')
+        self.assertIsNone(cache.get('store_filter_options_occasion'))

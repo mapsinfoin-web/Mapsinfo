@@ -3,17 +3,19 @@
          {% if card_id %}id="{{ card_id }}"{% else %}id="product-card-{{ product.pk }}"{% endif %}
          data-category="{{ product.category.slug|default:''|lower }}"
          data-parent-category="{% if product.category.parent %}{{ product.category.parent.slug|lower }}{% else %}{{ product.category.slug|default:''|lower }}{% endif %}"
-         data-price="{{ product.price }}"
-         data-style="{{ product.style|default:'' }}"
+         data-price="{{ product.filter_price|stringformat:'s' }}"
+         data-price-buckets="{{ product.price_bucket_str }}"
          data-styles="{{ product.style_tags_str|default:'' }}"
          data-occasions="{{ product.occasion_tags_str|default:'' }}"
          data-finishes="{{ product.metal_finish_tags_str|default:'' }}"
          data-colors="{{ product.color_tags_str|default:'' }}"
          data-created="{{ product.created|date:'U' }}"
-         data-is-sale="{% if product.mrp and product.mrp > product.price %}true{% else %}false{% endif %}"
-         data-in-stock="{% if product.in_stock %}true{% else %}false{% endif %}"
+         data-is-sale="{% if product.is_on_sale %}true{% else %}false{% endif %}"
+         data-is-new="{% if product.is_new_arrival %}true{% else %}false{% endif %}"
+         data-in-stock="{% if product.has_stock %}true{% else %}false{% endif %}"
          data-default-img="{% if product.image %}{{ product.image.url }}{% endif %}"
-         data-color-images='{{ product.color_images_json|default:"{}"|safe }}'>
+         data-color-images="{{ product.color_images_json|default:'{}' }}"
+         data-color-names="{{ product.color_names_json|default:'{}' }}">
     <div class="col-thumb thumb">
         <div class="col-badges">
             {% if not product.in_stock %}

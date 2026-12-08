@@ -1,0 +1,324 @@
+/*
+ * Shared product-listing filters (home "Shop All", collections, collection detail, search).
+ *
+ * The page provides its validated state in <script id="catalog-filter-config" type="application/json">
+ * (built by store/catalog.py: client_state). Markup hooks:
+ *   [data-group][data-value][data-label]  filter pills / category tabs (group: cat, sub, color, price,
+ *                                         occasion, finish, special)
+ *   [data-filter-sort]      <select> with sort keys
+ *   [data-filter-grid]      container of .col-card product cards
+ *   [data-filter-empty]     "no results" message (client mode)
+ *   [data-filter-chips]     active filter chips container
+ *   [data-filter-badge]     active filter count badge
+ *   [data-filter-toggle] / [data-filter-drawer] / [data-filter-close] / [data-filter-reset]
+ *
+ * mode "client": every product is in the page; cards are shown/hidden here.
+ * mode "server": the server filters + paginates; a change reloads the page with the new query string.
+ *
+ * URL values are never inserted as HTML: chips are built with textContent, and only values that
+ * exist on a pill are accepted (the server already validated the initial state).
+ */
+(function () {
+    'use strict';
+
+    var cfgEl = document.getElementById('catalog-filter-config');
+    if (!cfgEl) return;
+    var cfg;
+    try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
+
+    var SINGLE = ['cat', 'sub', 'color', 'price', 'occasion', 'finish'];
+    var ICONS = {
+        cat: 'fa-layer-group', sub: 'fa-tags', color: 'fa-palette', price: 'fa-tag',
+        occasion: 'fa-crown', finish: 'fa-wand-magic-sparkles', special: 'fa-star'
+    };
+    var state = cfg.state || {};
+    SINGLE.forEach(function (k) { if (!state[k]) state[k] = 'all'; });
+    if (!Array.isArray(state.special)) state.special = [];
+    if (!state.sort) state.sort = 'featured';
+
+    function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+    function one(sel) { return document.querySelector(sel); }
+
+    var grid = one('[data-filter-grid]');
+    var cards = grid ? all('.col-card', grid) : [];
+    cards.forEach(function (c, i) { c.setAttribute('data-order', String(i)); });
+
+    function pillsFor(group) {
+        return all('[data-group]').filter(function (p) { return p.getAttribute('data-group') === group; });
+    }
+
+    function pillFor(group, value) {
+        return pillsFor(group).filter(function (p) { return p.getAttribute('data-value') === value; })[0] || null;
+    }
+
+    function labelFor(group, value) {
+        var pill = pillFor(group, value);
+        if (pill) return pill.getAttribute('data-label') || pill.textContent.replace(/\s+/g, ' ').trim();
+        if (group === 'special' && cfg.specialLabels && cfg.specialLabels[value]) return cfg.specialLabels[value];
+        if (group === 'price' && cfg.priceLabels && cfg.priceLabels[value]) return cfg.priceLabels[value];
+        return value;
+    }
+
+    function isKnown(group, value) {
+        return value === 'all' || !!pillFor(group, value);
+    }
+
+    function activeCount() {
+        var n = 0;
+        SINGLE.forEach(function (k) { if (state[k] !== 'all') n++; });
+        return n + state.special.length;
+    }
+
+    /* ---------- painting ---------- */
+
+    function paintPills() {
+        all('[data-group]').forEach(function (p) {
+            var g = p.getAttribute('data-group');
+            var v = p.getAttribute('data-value');
+            var on = (g === 'special') ? state.special.indexOf(v) !== -1 : (state[g] || 'all') === v;
+            p.classList.toggle('active', on);
+            p.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        var sel = one('[data-filter-sort]');
+        if (sel) sel.value = state.sort;
+    }
+
+    function makeChip(group, value) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip';
+        chip.setAttribute('data-chip-group', group);
+        chip.setAttribute('data-chip-value', value);
+        var icon = document.createElement('i');
+        icon.className = 'fas ' + (ICONS[group] || 'fa-tag');
+        chip.appendChild(icon);
+        chip.appendChild(document.createTextNode(' ' + labelFor(group, value) + ' '));
+        var x = document.createElement('i');
+        x.className = 'fas fa-times';
+        chip.appendChild(x);
+        chip.setAttribute('aria-label', 'Remove filter ' + labelFor(group, value));
+        return chip;
+    }
+
+    function renderChips() {
+        var box = one('[data-filter-chips]');
+        var count = activeCount();
+        if (box) {
+            while (box.firstChild) box.removeChild(box.firstChild);
+            SINGLE.forEach(function (k) {
+                if (state[k] !== 'all') box.appendChild(makeChip(k, state[k]));
+            });
+            state.special.forEach(function (v) { box.appendChild(makeChip('special', v)); });
+            if (count > 0) {
+                var clear = document.createElement('button');
+                clear.type = 'button';
+                clear.className = 'chip chip-clear-all';
+                clear.setAttribute('data-filter-reset', '');
+                var ic = document.createElement('i');
+                ic.className = 'fas fa-rotate-left';
+                clear.appendChild(ic);
+                clear.appendChild(document.createTextNode(' Clear All'));
+                box.appendChild(clear);
+            }
+        }
+        all('[data-filter-badge]').forEach(function (badge) {
+            badge.textContent = String(count);
+            badge.style.display = count > 0 ? 'inline-block' : 'none';
+        });
+    }
+
+    /* ---------- URL ---------- */
+
+    function queryString() {
+        var params = new URLSearchParams();
+        var extra = cfg.extraParams || {};
+        Object.keys(extra).forEach(function (k) { if (extra[k]) params.set(k, extra[k]); });
+        SINGLE.forEach(function (k) { if (state[k] !== 'all') params.set(k, state[k]); });
+        if (state.special.length) params.set('special', state.special.join(','));
+        if (state.sort && state.sort !== 'featured') params.set('sort', state.sort);
+        var qs = params.toString();
+        return qs ? '?' + qs : '';
+    }
+
+    function syncUrl() {
+        try {
+            window.history.replaceState(null, '', window.location.pathname + queryString() + window.location.hash);
+        } catch (e) { /* ignore */ }
+    }
+
+    /* ---------- card decoration (image + link follow the chosen colour) ---------- */
+
+    function parseJsonAttr(el, name) {
+        try { return JSON.parse(el.getAttribute(name) || '{}') || {}; } catch (e) { return {}; }
+    }
+
+    function decorateCard(card) {
+        var color = state.color;
+        var imgEl = card.querySelector('.col-img-link img.primary-img') || card.querySelector('.col-img-link img');
+        var defaultImg = card.getAttribute('data-default-img');
+        var images = parseJsonAttr(card, 'data-color-images');
+        var names = parseJsonAttr(card, 'data-color-names');
+        if (imgEl) {
+            if (color !== 'all' && images[color]) imgEl.src = images[color];
+            else if (defaultImg) imgEl.src = defaultImg;
+        }
+        var links = all('.col-img-link, .col-title a, .col-btn-action.detail', card);
+        links.forEach(function (a) {
+            var base = a.getAttribute('data-base-href');
+            if (!base) {
+                base = (a.getAttribute('href') || '').split('?')[0];
+                a.setAttribute('data-base-href', base);
+            }
+            if (!base) return;
+            a.href = (color !== 'all' && names[color]) ? base + '?color=' + encodeURIComponent(names[color]) : base;
+        });
+    }
+
+    /* ---------- client-side filtering ---------- */
+
+    function words(card, attr) {
+        return (card.getAttribute(attr) || '').split(/\s+/).filter(Boolean);
+    }
+
+    function cardMatches(card) {
+        if (state.sub !== 'all' && words(card, 'data-styles').indexOf(state.sub) === -1) return false;
+        if (state.color !== 'all' && words(card, 'data-colors').indexOf(state.color) === -1) return false;
+        if (state.price !== 'all' && words(card, 'data-price-buckets').indexOf(state.price) === -1) return false;
+        if (state.occasion !== 'all' && words(card, 'data-occasions').indexOf(state.occasion) === -1) return false;
+        if (state.finish !== 'all' && words(card, 'data-finishes').indexOf(state.finish) === -1) return false;
+        if (state.cat === 'sale' && card.getAttribute('data-is-sale') !== 'true') return false;
+        if (state.cat !== 'all' && state.cat !== 'sale') {
+            var c = (card.getAttribute('data-category') || '').toLowerCase();
+            var p = (card.getAttribute('data-parent-category') || '').toLowerCase();
+            if (c !== state.cat && p !== state.cat) return false;
+        }
+        for (var i = 0; i < state.special.length; i++) {
+            var sp = state.special[i];
+            if (sp === 'instock' && card.getAttribute('data-in-stock') !== 'true') return false;
+            if (sp === 'sale' && card.getAttribute('data-is-sale') !== 'true') return false;
+            if (sp === 'new' && card.getAttribute('data-is-new') !== 'true') return false;
+        }
+        return true;
+    }
+
+    function sortCards() {
+        if (!grid || !cards.length) return;
+        var num = function (c, a) { return parseFloat(c.getAttribute(a) || '0') || 0; };
+        var sorted = cards.slice().sort(function (a, b) {
+            if (state.sort === 'price-asc') return num(a, 'data-price') - num(b, 'data-price') || num(a, 'data-order') - num(b, 'data-order');
+            if (state.sort === 'price-desc') return num(b, 'data-price') - num(a, 'data-price') || num(a, 'data-order') - num(b, 'data-order');
+            if (state.sort === 'newest') return num(b, 'data-created') - num(a, 'data-created') || num(a, 'data-order') - num(b, 'data-order');
+            return num(a, 'data-order') - num(b, 'data-order'); // featured = original order
+        });
+        sorted.forEach(function (c) { grid.appendChild(c); });
+    }
+
+    function applyClient() {
+        var visible = 0;
+        cards.forEach(function (card) {
+            var ok = cardMatches(card);
+            card.classList.toggle('hide', !ok);
+            if (ok) { visible++; decorateCard(card); }
+        });
+        sortCards();
+        var empty = one('[data-filter-empty]');
+        if (empty) empty.style.display = (cards.length > 0 && visible === 0) ? 'block' : 'none';
+        all('[data-filter-visible-count]').forEach(function (el) { el.textContent = String(visible); });
+    }
+
+    /* ---------- state changes ---------- */
+
+    function commit() {
+        paintPills();
+        renderChips();
+        if (cfg.mode === 'server') {
+            window.location.href = window.location.pathname + queryString() + (cfg.anchor ? '#' + cfg.anchor : '');
+            return;
+        }
+        applyClient();
+        syncUrl();
+    }
+
+    function setFilter(group, value) {
+        if (group === 'special') {
+            var i = state.special.indexOf(value);
+            if (i === -1) state.special.push(value); else state.special.splice(i, 1);
+        } else if (SINGLE.indexOf(group) !== -1) {
+            if (!isKnown(group, value)) return;
+            state[group] = value;
+        } else {
+            return;
+        }
+        commit();
+    }
+
+    function removeFilter(group, value) {
+        if (group === 'special') {
+            state.special = state.special.filter(function (v) { return v !== value; });
+        } else {
+            state[group] = 'all';
+        }
+        commit();
+    }
+
+    function resetFilters() {
+        SINGLE.forEach(function (k) { state[k] = 'all'; });
+        state.special = [];
+        commit();
+    }
+
+    function toggleDrawer(force) {
+        var drawer = one('[data-filter-drawer]');
+        var btn = one('[data-filter-toggle]');
+        if (!drawer) return;
+        var open = (typeof force === 'boolean') ? force : !drawer.classList.contains('open');
+        drawer.classList.toggle('open', open);
+        if (btn) {
+            btn.classList.toggle('open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var chip = t.closest('[data-chip-group]');
+        if (chip) {
+            e.preventDefault();
+            removeFilter(chip.getAttribute('data-chip-group'), chip.getAttribute('data-chip-value'));
+            return;
+        }
+        if (t.closest('[data-filter-reset]')) { e.preventDefault(); resetFilters(); return; }
+        if (t.closest('[data-filter-toggle]')) { e.preventDefault(); toggleDrawer(); return; }
+        if (t.closest('[data-filter-close]')) { e.preventDefault(); toggleDrawer(false); return; }
+        var pill = t.closest('[data-group]');
+        if (pill) {
+            e.preventDefault();
+            setFilter(pill.getAttribute('data-group'), pill.getAttribute('data-value'));
+        }
+    });
+
+    var sortSel = one('[data-filter-sort]');
+    if (sortSel) {
+        sortSel.addEventListener('change', function () {
+            state.sort = sortSel.value;
+            commit();
+        });
+    }
+
+    // Public hooks kept for other scripts (e.g. product_detail "shop this colour" links)
+    window.catalogFilters = { set: setFilter, reset: resetFilters, toggleDrawer: toggleDrawer, state: state };
+    window.applyColorFilter = function (slug) { setFilter('color', slug || 'all'); };
+
+    /* ---------- init ---------- */
+    paintPills();
+    renderChips();
+    if (cfg.mode === 'server') {
+        cards.forEach(decorateCard);
+    } else {
+        applyClient();
+        syncUrl();
+    }
+    var hasDrawerFilter = SINGLE.some(function (k) { return k !== 'cat' && state[k] !== 'all'; }) || state.special.length > 0;
+    if (hasDrawerFilter) toggleDrawer(true);
+})();

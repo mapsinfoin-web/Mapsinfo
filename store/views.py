@@ -21,11 +21,16 @@ from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 from .models import Product
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
+from urllib.parse import urlencode
 
 from .forms import AccountProfileForm, CustomRegistrationForm
 from .models import (
     Cart, CartGift, CartItem, Category, ContactInquiry, Coupon, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, RestockAlert, Wishlist
+)
+from .catalog import (
+    SORT_LABELS, active_filter_count, apply_filters, clean_search_query, client_state, color_facets,
+    parse_filter_state, price_facets, product_matches, sort_products, special_facets, state_querystring,
 )
 from .offers import (
     add_gift, attach_offers, auto_fill_single_gift, calculate as calculate_offers, eligible_gifts,
@@ -43,7 +48,7 @@ class OutOfStock(Exception):
 
 def all_products(request):
     # Only fetch active products with prefetched relations for instant loading
-    all_active = list(Product.objects.filter(is_active=True).select_related('category').prefetch_related('colors', 'sub_categories', 'category__subcategories', 'gallery_images').order_by('-created'))
+    all_active = list(Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').order_by('-created'))
     # 4 newest active products for Latest Arrivals
     recent_products = all_active[:4]
     recent_ids = {p.pk for p in recent_products}
@@ -53,17 +58,22 @@ def all_products(request):
         product_list = [p for p in all_active if p.pk not in recent_ids]
     else:
         product_list = all_active
-    paginator = Paginator(product_list, 20) 
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    
+
     # Root categories for filter tabs (Earrings, Necklaces, Rings, Bracelets)
     categories = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
+
+    # "Shop All" filters run on the server (before pagination) so every page is filtered
+    listing = _build_listing(
+        request, product_list, mode='server',
+        cats=[c.slug.lower() for c in categories],
+        anchor='all-products',
+    )
+    page_obj = Paginator(listing['filtered'], 20).get_page(request.GET.get('page'))
 
     # Offer badges ("Buy 1 Get 1 Free") for every card on the page
     offers = live_offers()
     q_offers = live_quantity_offers()
-    attach_offers(page_obj, offers, q_offers)
+    attach_offers(page_obj.object_list, offers, q_offers)
     attach_offers(recent_products, offers, q_offers)
 
     # Only feature products with a main image in homepage showcases/trending sections
@@ -110,10 +120,6 @@ def all_products(request):
     if request.user.is_authenticated:
         user_wishlist = list(Wishlist.objects.filter(user=request.user).values_list('product_id', flat=True))
 
-    color_filters = _get_collection_color_filters(all_active)
-    style_filters = _get_collection_style_filters(None, all_active)
-    price_summary = _get_price_ranges(all_active)
-
     # 6 diverse/random active products with images for "Styled By You"
     prods_with_img = [p for p in all_active if p.image]
     if len(prods_with_img) >= 6:
@@ -122,7 +128,9 @@ def all_products(request):
         styled_products = prods_with_img
 
     return render(request, 'store/index.html', {
+        **listing['context'],
         'page_obj': page_obj,
+        'catalog_total': len(product_list),
         'categories': categories,
         'recent_products': recent_products,
         'trending_products': trending_products,
@@ -130,9 +138,6 @@ def all_products(request):
         'collection_showcases': collection_showcases,
         'ugc_reviews': ugc_reviews,
         'styled_products': styled_products,
-        'color_filters': color_filters,
-        'style_filters': style_filters,
-        'price_summary': price_summary,
         'user_wishlist': user_wishlist,
     })
 
@@ -219,7 +224,7 @@ def product_detail(request, pk):
     # 2. Match products in same category or matching color/style
     if len(suggested_products) < 4:
         cat_filter = Q(category=product.category) if product.category else Q()
-        color_tags = product.color_tags
+        color_tags = [t.replace('-', ' ') for t in product.color_tags]
         color_filter = Q()
         if color_tags:
             for tag in color_tags:
@@ -1412,39 +1417,9 @@ def subscribe_restock_alert(request, pk):
 # COLOR FILTER UTILITIES
 # ---------------------------------------------------------------------------
 
-COLOR_HEX_MAP = {
-    'blue': {'name': 'Blue', 'hex': '#2563EB'},
-    'pink': {'name': 'Pink', 'hex': '#EC4899'},
-    'green': {'name': 'Green', 'hex': '#059669'},
-    'purple': {'name': 'Purple', 'hex': '#9333EA'},
-    'crystal': {'name': 'Crystal', 'hex': '#CBD5E1'},
-    'white': {'name': 'White', 'hex': '#F1F5F9'},
-    'yellow': {'name': 'Yellow', 'hex': '#EAB308'},
-    'gold': {'name': 'Gold', 'hex': '#D4AF37'},
-    'black': {'name': 'Black', 'hex': '#1E293B'},
-    'multicolour': {'name': 'Multicolour', 'hex': 'linear-gradient(135deg, #FF00E5 0%, #FF2E2E 35%, #FFE600 65%, #00D9FF 100%)'},
-    'ruby': {'name': 'Ruby', 'hex': '#E11D48'},
-    'silver': {'name': 'Silver', 'hex': '#94A3B8'},
-}
-
 def _get_collection_color_filters(products):
-    """Computes distinct colors present in the given products with count and hex."""
-    counts = {}
-    for p in products:
-        for tag in p.color_tags:
-            counts[tag] = counts.get(tag, 0) + 1
-
-    color_filters = []
-    for slug, count in counts.items():
-        info = COLOR_HEX_MAP.get(slug, {'name': slug.capitalize(), 'hex': '#64748B'})
-        color_filters.append({
-            'slug': slug,
-            'name': info['name'],
-            'hex': info['hex'],
-            'count': count,
-        })
-    color_filters.sort(key=lambda x: (-x['count'], x['name']))
-    return color_filters
+    """Distinct colour slugs present in the given products with count and swatch."""
+    return color_facets(products)
 
 
 def _get_collection_style_filters(category, products):
@@ -1551,31 +1526,57 @@ def _get_metal_finish_filters(products):
     return results
 
 
-def _get_price_ranges(products):
-    """Counts how many products fall into the curated price brackets."""
-    counts = {
-        'under_499': 0,
-        'mid_499_999': 0,
-        'under_999': 0,
-        'mid_999_1999': 0,
-        'above_2000': 0,
+def _build_listing(request, products, *, mode, style_category=None, sub_filters=None, cats=(),
+                   extra_params=None, occasion_aliases=None, anchor=''):
+    """Facets + validated filter state for a product listing page.
+
+    mode='client': every product is rendered and catalog_filters.js filters cards in the browser.
+    mode='server': products are filtered and sorted here (before pagination) and filter clicks
+                   reload the page with the new query string.
+    """
+    products = list(products)
+    color_filters = color_facets(products)
+    style_filters = _get_collection_style_filters(style_category, products)
+    occasion_filters = _get_occasion_filters(products)
+    finish_filters = _get_metal_finish_filters(products)
+    if sub_filters is None:
+        sub_filters = style_filters
+    subs = [s['slug'] for s in sub_filters]
+
+    state = parse_filter_state(
+        request.GET,
+        subs=subs,
+        colors=[c['slug'] for c in color_filters],
+        occasions=[o['slug'] for o in occasion_filters if o['count']],
+        finishes=[f['slug'] for f in finish_filters if f['count']],
+        cats=cats,
+        occasion_aliases=occasion_aliases,
+    )
+
+    if mode == 'server':
+        filtered = sort_products(apply_filters(products, state), state['sort'])
+    else:
+        filtered = products
+
+    qs = state_querystring(state, extra_params)
+    return {
+        'filtered': filtered,
+        'state': state,
+        'context': {
+            'color_filters': color_filters,
+            'style_filters': style_filters,
+            'sub_filters': sub_filters,
+            'occasion_filters': occasion_filters,
+            'finish_filters': finish_filters,
+            'price_filters': price_facets(products),
+            'special_filters': special_facets(products),
+            'sort_options': list(SORT_LABELS.items()),
+            'filter_state': state,
+            'filter_count': active_filter_count(state),
+            'filter_config': {**client_state(state, mode, extra_params), 'anchor': anchor},
+            'page_prefix': '?' + qs + '&' if qs else '?',
+        },
     }
-    for p in products:
-        try:
-            price = float(p.price)
-            if price < 499:
-                counts['under_499'] += 1
-            elif price < 999:
-                counts['mid_499_999'] += 1
-            if price < 999:
-                counts['under_999'] += 1
-            elif 999 <= price < 2000:
-                counts['mid_999_1999'] += 1
-            else:
-                counts['above_2000'] += 1
-        except Exception:
-            pass
-    return counts
 
 
 # ---------------------------------------------------------------------------
@@ -1586,29 +1587,21 @@ def collections(request):
     main_categories = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').prefetch_related('subcategories').order_by('order', 'id'))
 
     active_cat_slug = request.GET.get('cat', '').strip().lower()
-    active_sub_slug = request.GET.get('sub', '').strip().lower()
-    raw_occasion = request.GET.get('occasion', '').strip().lower()
-    active_finish = request.GET.get('finish', '').strip().lower()
-    active_price = request.GET.get('price', '').strip().lower()
 
-    # Map legacy occasion query aliases cleanly to the 4 core occasion facets
+    # Legacy/short occasion names used in banner links -> the 4 core occasion facets.
+    # Any other value (e.g. an admin-added FilterOption slug) is validated by parse_filter_state.
     OCCASION_ALIAS = {
         'bridal': 'wedding-bridal',
         'wedding': 'wedding-bridal',
-        'wedding-bridal': 'wedding-bridal',
         'daily': 'daily-office',
         'office': 'daily-office',
-        'daily-office': 'daily-office',
         'cocktail': 'cocktail-party',
         'party': 'cocktail-party',
         'sangeet': 'cocktail-party',
         'reception': 'cocktail-party',
-        'cocktail-party': 'cocktail-party',
         'haldi': 'haldi-mehendi',
         'mehendi': 'haldi-mehendi',
-        'haldi-mehendi': 'haldi-mehendi',
     }
-    active_occasion = OCCASION_ALIAS.get(raw_occasion, '')
 
     # Determine active main category
     active_main_cat = None
@@ -1662,11 +1655,8 @@ def collections(request):
         },
     }
 
-    occasion_data = OCCASION_MAP.get(active_occasion)
-    finish_data = FINISH_MAP.get(active_finish)
-
     # Base products for category context (all products loaded for instant client-side faceted filtering)
-    base_products_qs = Product.objects.filter(is_active=True).select_related('category').prefetch_related('colors', 'sub_categories', 'category__subcategories', 'gallery_images').distinct().order_by('-created')
+    base_products_qs = Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').distinct().order_by('-created')
     if active_main_cat:
         base_products_qs = base_products_qs.filter(Q(category=active_main_cat) | Q(category__parent=active_main_cat) | Q(sub_categories__parent=active_main_cat))
 
@@ -1677,99 +1667,76 @@ def collections(request):
     if active_main_cat:
         subcategories = list(active_main_cat.subcategories.all().order_by('order', 'id'))
     else:
-        subcategories = list(Category.objects.filter(parent__isnull=False).select_related('parent').order_by('parent__order', 'order', 'name'))
+        subcategories = list(Category.objects.filter(parent__isnull=False).exclude(name__icontains='test').exclude(slug__icontains='test').select_related('parent').order_by('parent__order', 'order', 'name'))
 
     for sub in subcategories:
-        sub.product_count = sum(1 for p in base_products if sub.slug.lower() in p.style_tags or (p.category and p.category.slug.lower() == sub.slug.lower()))
+        sub.slug_lower = sub.slug.lower()
+        sub.product_count = sum(1 for p in base_products if sub.slug_lower in p.style_tags)
+    subcategories = [s for s in subcategories if s.product_count > 0]
 
     products = attach_offers(base_products)
-    color_filters = _get_collection_color_filters(products)
-    occasion_filters = _get_occasion_filters(products)
-    finish_filters = _get_metal_finish_filters(products)
-    price_summary = _get_price_ranges(products)
+    listing = _build_listing(
+        request, products, mode='client',
+        sub_filters=[{'slug': s.slug_lower, 'name': s.name, 'count': s.product_count} for s in subcategories],
+        occasion_aliases=OCCASION_ALIAS,
+    )
+    state = listing['state']
+    occasion_data = OCCASION_MAP.get(state['occasion'])
+    finish_data = FINISH_MAP.get(state['finish'])
 
     return render(request, 'store/collections.html', {
+        **listing['context'],
         'categories': main_categories,
         'active_main_cat': active_main_cat,
-        'active_cat_slug': active_cat_slug,
-        'active_sub_slug': active_sub_slug,
-        'active_occasion': active_occasion,
-        'active_finish': active_finish,
-        'active_price': active_price,
+        'active_cat_slug': active_main_cat.slug.lower() if active_main_cat else '',
+        'active_sub_slug': '' if state['sub'] == 'all' else state['sub'],
+        'active_occasion': '' if state['occasion'] == 'all' else state['occasion'],
+        'active_finish': '' if state['finish'] == 'all' else state['finish'],
         'occasion_data': occasion_data,
         'finish_data': finish_data,
         'subcategories': subcategories,
         'total_count': total_count,
         'products': products,
-        'color_filters': color_filters,
-        'occasion_filters': occasion_filters,
-        'finish_filters': finish_filters,
-        'price_summary': price_summary,
     })
 
 
 def collection_detail(request, slug):
-    category = Category.objects.filter(slug__iexact=slug).first() or get_object_or_404(Category, slug=slug)
-    # Filter out hidden products from category pages
+    category = Category.objects.filter(slug__iexact=slug).select_related('parent').first()
+    if category is None:
+        raise Http404("Collection not found")
     is_subcollection = (category.parent is not None or category.slug == 'layered-necklaces')
     parent_category = category.parent if category.parent else (Category.objects.filter(slug='necklaces').first() if is_subcollection else None)
+    if is_subcollection and parent_category is None:
+        # e.g. 'layered-necklaces' exists but 'necklaces' was renamed: treat it as a main collection
+        is_subcollection = False
     main_cat = parent_category if is_subcollection else category
 
-    # Subcategories of this main category
-    subcategories = list(main_cat.subcategories.all().order_by('order', 'id'))
-
-    active_sub = request.GET.get('sub', '').strip().lower()
-    if is_subcollection and not active_sub:
-        active_sub = category.slug
-
     # Fetch all products under main category
-    all_main_products_qs = Product.objects.filter(
+    all_main_products = list(Product.objects.filter(
         Q(category=main_cat) | Q(category__parent=main_cat) | Q(sub_categories__parent=main_cat),
         is_active=True
-    ).select_related('category').prefetch_related('colors', 'sub_categories', 'category__subcategories', 'gallery_images').distinct().order_by('-created')
-    all_main_products = list(all_main_products_qs)
+    ).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').distinct().order_by('-created'))
     total_main_count = len(all_main_products)
 
-    # Compute count for each subcategory
-    for sub in subcategories:
-        sub.product_count = sum(1 for p in all_main_products if sub.slug.lower() in p.style_tags)
-    subcategories = [s for s in subcategories if s.product_count > 0 or s.slug.lower() == active_sub]
-
+    # A sub-collection page (/collections/studs/) shows only that sub-category; every other
+    # filter, including ?sub= on a main collection, is applied in the browser.
     if is_subcollection:
-        products = attach_offers([p for p in all_main_products if (p.category == category or category in p.sub_categories.all() or category.slug.lower() in p.style_tags)])
-    elif active_sub:
-        products = attach_offers([p for p in all_main_products if active_sub in p.style_tags])
+        cat_slug = category.slug.lower()
+        products = [p for p in all_main_products if p.category_id == category.id or cat_slug in p.style_tags]
     else:
-        products = attach_offers(all_main_products)
+        products = all_main_products
+    products = attach_offers(products)
 
-    color_filters = _get_collection_color_filters(products)
-    style_filters = _get_collection_style_filters(category, products)
-    occasion_filters = _get_occasion_filters(products)
-    finish_filters = _get_metal_finish_filters(products)
-    price_summary = _get_price_ranges(products)
-    selected_color = request.GET.get('color', '').strip().lower()
-    active_occasion = request.GET.get('occasion', '').strip().lower()
-    active_finish = request.GET.get('finish', '').strip().lower()
-    active_price = request.GET.get('price', '').strip().lower()
+    listing = _build_listing(request, products, mode='client', style_category=category)
 
     return render(request, 'store/collection_detail.html', {
+        **listing['context'],
         'category': category,
         'main_cat': main_cat,
-        'subcategories': subcategories,
         'is_subcollection': is_subcollection,
         'parent_category': parent_category,
         'total_main_count': total_main_count,
-        'active_sub': active_sub,
         'products': products,
-        'color_filters': color_filters,
-        'style_filters': style_filters,
-        'occasion_filters': occasion_filters,
-        'finish_filters': finish_filters,
-        'price_summary': price_summary,
-        'selected_color': selected_color,
-        'active_occasion': active_occasion,
-        'active_finish': active_finish,
-        'active_price': active_price,
     })
 
 
@@ -1970,7 +1937,7 @@ def contact(request):
     return render(request, 'store/contact.html', {'form_data': form_data})
 
 def search_products(request):
-    query = request.GET.get('q', '').strip()
+    query = clean_search_query(request.GET.get('q', ''))
 
     if query:
         q_lower = query.lower()
@@ -2001,65 +1968,53 @@ def search_products(request):
         product_list = Product.objects.filter(
             base_search,
             is_active=True
-        ).select_related('category').prefetch_related('colors', 'sub_categories', 'category__subcategories', 'gallery_images').distinct().order_by('-id')
+        ).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').distinct().order_by('-id')
     else:
         product_list = Product.objects.none()
 
-    paginator = Paginator(product_list, 20)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    attach_offers(page_obj)
+    listing = _build_listing(request, product_list, mode='server', extra_params={'q': query} if query else None, anchor='search-results')
+    page_obj = Paginator(listing['filtered'], 20).get_page(request.GET.get('page'))
+    attach_offers(page_obj.object_list)
 
     user_wishlist = []
     if request.user.is_authenticated:
         user_wishlist = list(Wishlist.objects.filter(user=request.user).values_list('product_id', flat=True))
 
-    categories = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
-    color_filters = _get_collection_color_filters(product_list)
-    style_filters = _get_collection_style_filters(None, product_list)
-    price_summary = _get_price_ranges(product_list)
     return render(request, 'store/search.html', {
+        **listing['context'],
         'page_obj': page_obj,
-        'categories': categories,
+        'result_total': len(listing['filtered']),
         'query': query,
-        'color_filters': color_filters,
-        'style_filters': style_filters,
-        'price_summary': price_summary,
         'user_wishlist': user_wishlist,
     })
 
 def sale_products(request):
-    all_active = Product.objects.filter(is_active=True).select_related('category')
-    # Filter products where MRP is greater than price (on sale)
-    sale_list = all_active.filter(
-        Q(mrp__isnull=False) & Q(mrp__gt=F('price'))
-    ).order_by('-id')
+    # On sale = base price or any available colour discounted below its MRP
+    all_active = Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'gallery_images').order_by('-id')
+    sale_list = [p for p in all_active if p.is_on_sale]
 
-    if not sale_list.exists():
-        sale_list = all_active.order_by('-id')
+    # Root-category tabs, only for categories that actually have deals
+    root_categories = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
+    categories = [c for c in root_categories if any(product_matches(p, {'cat': c.slug.lower()}) for p in sale_list)]
 
-    # Category filter support
-    category_slug = request.GET.get('category', '').strip()
-    selected_category = None
-    if category_slug:
-        selected_category = Category.objects.filter(slug__iexact=category_slug).first()
-        if selected_category:
-            sale_list = sale_list.filter(category=selected_category)
+    # ?category= matches the category itself plus all of its sub-categories
+    category_slug = request.GET.get('category', '').strip().lower()
+    selected_category = next((c for c in categories if c.slug.lower() == category_slug), None)
+    if selected_category:
+        sale_list = [p for p in sale_list if product_matches(p, {'cat': selected_category.slug.lower()})]
 
-    paginator = Paginator(sale_list, 12)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    attach_offers(page_obj)
+    page_obj = Paginator(sale_list, 12).get_page(request.GET.get('page'))
+    attach_offers(page_obj.object_list)
 
     user_wishlist = []
     if request.user.is_authenticated:
         user_wishlist = list(Wishlist.objects.filter(user=request.user).values_list('product_id', flat=True))
 
-    categories = list(Category.objects.all())
     return render(request, 'store/sale.html', {
         'page_obj': page_obj,
         'categories': categories,
         'selected_category': selected_category,
+        'page_prefix': ('?' + urlencode({'category': selected_category.slug.lower()}) + '&') if selected_category else '?',
         'user_wishlist': user_wishlist,
     })
 

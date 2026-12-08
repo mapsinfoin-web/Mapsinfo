@@ -8,6 +8,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models import F
 from django.utils import timezone
+from django.utils.text import slugify
 from store.storages import video_storage
 
 
@@ -431,29 +432,51 @@ class Product(models.Model):
         return "Secure Handcrafted Fastening"
 
     @property
+    def has_stock(self):
+        """Variant-aware availability: any in-stock colour, or base stock when there are no colours."""
+        variants = self.available_colors
+        if variants:
+            return any(c.in_stock for c in variants)
+        return self.stock > 0
+
+    @property
+    def is_on_sale(self):
+        """True if the base price or any available colour is discounted below its MRP."""
+        if self.mrp and self.mrp > self.price:
+            return True
+        return any(c.discount_percent > 0 for c in self.available_colors)
+
+    @property
     def color_tags(self):
-        """Returns normalized list of lowercase color slugs associated with this product."""
+        """Colour slugs (see catalog.color_slug) a shopper can filter this product by.
+
+        Built from in-stock colour variants; if every variant is sold out, all available
+        variants are used so the product still shows (as sold out) under its colours.
+        Products without variants fall back to colour words in the title.
+        """
         if hasattr(self, '_cached_color_tags'):
             return self._cached_color_tags
-        palette = ['blue', 'pink', 'green', 'purple', 'crystal', 'white', 'yellow', 'gold', 'black', 'multicolour', 'ruby', 'silver']
+        from store.catalog import color_slug
+        variants = self.available_colors
         tags = set()
-        for c in self.available_colors:
-            s = c.name.strip().lower()
-            if s in ['yello', 'yellow']:
-                tags.add('yellow')
-            else:
-                tags.add(s)
-        t = (self.title or '').lower()
-        import re
-        for p in palette:
-            if re.search(r'\b' + p + r'\b', t):
-                tags.add(p)
-        self._cached_color_tags = sorted(list(tags))
+        if variants:
+            in_stock = [c for c in variants if c.in_stock] or variants
+            for c in in_stock:
+                s = color_slug(c.name)
+                if s:
+                    tags.add(s)
+        else:
+            palette = ['blue', 'pink', 'green', 'purple', 'crystal', 'white', 'yellow', 'gold', 'black', 'multicolour', 'ruby', 'silver']
+            t = (self.title or '').lower()
+            for p in palette:
+                if re.search(r'\b' + p + r'\b', t):
+                    tags.add(p)
+        self._cached_color_tags = sorted(tags)
         return self._cached_color_tags
 
     @property
     def color_tags_str(self):
-        """Space-separated list for data-colors attribute."""
+        """Space-separated list for data-colors attribute (slugs never contain spaces)."""
         return " ".join(self.color_tags)
 
     @property
@@ -462,12 +485,11 @@ class Product(models.Model):
         if hasattr(self, '_cached_color_images_json'):
             return self._cached_color_images_json
         import json
+        from store.catalog import color_slug
         cmap = {}
         for c in self.available_colors:
-            s = c.name.strip().lower()
-            if s in ['yello', 'yellow']:
-                s = 'yellow'
-            if c.image:
+            s = color_slug(c.name)
+            if s and c.image and s not in cmap:
                 cmap[s] = c.image.url
         default_img = self.image.url if self.image else ''
         for tag in self.color_tags:
@@ -475,6 +497,35 @@ class Product(models.Model):
                 cmap[tag] = default_img
         self._cached_color_images_json = json.dumps(cmap)
         return self._cached_color_images_json
+
+    @property
+    def color_names_json(self):
+        """JSON mapping of color slug -> real variant name, used to build ?color= product links."""
+        import json
+        from store.catalog import color_slug
+        names = {}
+        for c in self.available_colors:
+            s = color_slug(c.name)
+            if s and s not in names:
+                names[s] = c.name.strip()
+        return json.dumps(names)
+
+    @property
+    def filter_price(self):
+        """Lowest purchasable price, used for price sorting on listing pages."""
+        from store.catalog import product_prices
+        return product_prices(self)[0]
+
+    @property
+    def price_bucket_str(self):
+        """Space-separated price bucket keys for the data-price-buckets attribute."""
+        from store.catalog import price_bucket_keys
+        return " ".join(price_bucket_keys(self))
+
+    @property
+    def is_new_arrival(self):
+        from store.catalog import product_is_new
+        return product_is_new(self)
 
     @property
     def style_tags(self):
@@ -1849,7 +1900,20 @@ class FilterOption(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug and self.name:
             self.slug = slugify(self.name)
+        else:
+            self.slug = (self.slug or '').strip().lower()
         super().save(*args, **kwargs)
+        self.clear_cache()
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        self.clear_cache()
+        return result
+
+    @staticmethod
+    def clear_cache():
+        from django.core.cache import cache
+        cache.delete_many(['store_filter_options_occasion', 'store_filter_options_metal'])
 
     def __str__(self):
         return f"{self.get_filter_type_display()}: {self.name}"

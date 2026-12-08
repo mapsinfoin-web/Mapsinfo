@@ -144,7 +144,7 @@
         .sec-head h2 { font-family: 'Inter', sans-serif; font-size: 34px; color: var(--ink); margin: 6px 0 0; font-weight: 700; letter-spacing: -.6px; }
         
         .filter-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
-        .tab-btn { padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; transition: all .2s; }
+        .tab-btn { padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; transition: all .2s; text-decoration: none; display: inline-block; }
         .tab-btn:hover { border-color: var(--brand); color: var(--brand); }
         .tab-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
 
@@ -354,9 +354,9 @@
 
                     {% if categories %}
                     <div class="filter-tabs">
-                        <button class="tab-btn active" type="button" data-filter="all">All Deals</button>
+                        <a class="tab-btn{% if not selected_category %} active{% endif %}" href="{% url 'store:sale' %}">All Deals</a>
                         {% for cat in categories %}
-                        <button class="tab-btn" type="button" data-filter="{{ cat.slug|lower }}">{{ cat.name }}</button>
+                        <a class="tab-btn{% if selected_category and selected_category.pk == cat.pk %} active{% endif %}" href="{% url 'store:sale' %}?category={{ cat.slug|lower|urlencode }}">{{ cat.name }}</a>
                         {% endfor %}
                     </div>
                     {% endif %}
@@ -379,11 +379,11 @@
                 {% if page_obj.has_other_pages %}
                 <div style="text-align: center; margin-top: 50px; display: flex; justify-content: center; align-items: center; gap: 15px;">
                     {% if page_obj.has_previous %}
-                        <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-ghost" style="padding: 10px 20px;">&laquo; Previous</a>
+                        <a href="{{ page_prefix }}page={{ page_obj.previous_page_number }}" class="btn btn-ghost" style="padding: 10px 20px;">&laquo; Previous</a>
                     {% endif %}
                     <span style="font-size: 14px; font-weight: 600; color: var(--muted);">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
                     {% if page_obj.has_next %}
-                        <a href="?page={{ page_obj.next_page_number }}" class="btn btn-ghost" style="padding: 10px 20px;">Next &raquo;</a>
+                        <a href="{{ page_prefix }}page={{ page_obj.next_page_number }}" class="btn btn-ghost" style="padding: 10px 20px;">Next &raquo;</a>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -485,24 +485,6 @@
             }
             setInterval(updateTimer, 1000);
             updateTimer();
-
-            // Client-side category tabs
-            var tabBtns = document.querySelectorAll('.tab-btn');
-            var saleCards = document.querySelectorAll('#saleGrid .card');
-            tabBtns.forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    tabBtns.forEach(function(b) { b.classList.remove('active'); });
-                    btn.classList.add('active');
-                    var filter = btn.getAttribute('data-filter');
-                    saleCards.forEach(function(card) {
-                        if (filter === 'all' || card.getAttribute('data-category') === filter) {
-                            card.classList.remove('hide');
-                        } else {
-                            card.classList.add('hide');
-                        }
-                    });
-                });
-            });
 
             // Wishlist Toggle
             function getCsrf() {
