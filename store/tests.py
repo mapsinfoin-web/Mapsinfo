@@ -454,3 +454,196 @@ class CatalogFilterTests(TestCase):
         opt = FilterOption.objects.create(filter_type='occasion', name='Karva Chauth')
         self.assertEqual(opt.slug, 'karva-chauth')
         self.assertIsNone(cache.get('store_filter_options_occasion'))
+
+
+class StockAndCheckoutTests(TestCase):
+    """Colour-aware stock, safe checkout, coupons and unpaid-order expiry."""
+
+    def setUp(self):
+        from store.models import ProductColor
+        cache.clear()
+        self.cat = Category.objects.create(name='Earrings', slug='earrings')
+        self.prod = Product.objects.create(category=self.cat, title='Drop Earrings', sku='DE-1',
+                                           price=Decimal('500.00'), stock=3)
+        self.red = ProductColor.objects.create(product=self.prod, name='Red', stock=1, order=1)
+        self.blue = ProductColor.objects.create(product=self.prod, name='Blue', stock=2, order=2)
+        self.plain = Product.objects.create(category=self.cat, title='Plain Studs', sku='PS-1',
+                                            price=Decimal('300.00'), stock=5)
+        self.user = User.objects.create_user(username='buyer', email='buyer@example.com', password='BuyerPass!1')
+        self.c = Client()
+        self.c.force_login(self.user)
+
+    def _payload(self, total, **over):
+        data = {
+            'full_name': 'Buyer One', 'email': 'buyer@example.com', 'mobile_number': '9876543210',
+            'flat_no': '12', 'street_area': 'MG Road', 'landmark': '', 'city': 'Delhi', 'state': 'Delhi',
+            'postal_code': '110001', 'expected_total': total,
+        }
+        data.update(over)
+        return data
+
+    def _refresh(self):
+        for obj in (self.prod, self.red, self.blue, self.plain):
+            obj.refresh_from_db()
+
+    def test_card_add_without_colour_uses_default_colour(self):
+        self.c.post(reverse('store:add_cart', args=[self.prod.pk]))
+        item = CartItem.objects.get(product=self.prod)
+        self.assertEqual(item.variant, self.red)   # first in-stock colour, as on the product page
+
+    def test_buying_a_colour_lowers_colour_and_product_stock_and_cancel_restores(self):
+        self.c.post(reverse('store:add_cart', args=[self.prod.pk]), {'variant_id': self.blue.pk, 'quantity': 2})
+        resp = self.c.post(reverse('store:checkout'), self._payload('1000.00'))
+        self.assertEqual(resp.status_code, 302)
+        self._refresh()
+        self.assertEqual((self.blue.stock, self.prod.stock), (0, 1))
+        order = Order.objects.get()
+        self.assertEqual(order.items.get().variant, self.blue)
+
+        self.assertTrue(order.cancel())
+        self.assertFalse(order.cancel())  # second cancel must not restore twice
+        self._refresh()
+        self.assertEqual((self.blue.stock, self.prod.stock), (2, 3))
+
+    def test_sold_out_colours_cannot_be_bought_without_a_colour(self):
+        from store.models import ProductColor
+        ProductColor.objects.filter(product=self.prod).update(stock=0)   # Product.stock still says 3
+        resp = self.c.post(reverse('store:add_cart', args=[self.prod.pk]))
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(CartItem.objects.filter(product=self.prod).exists())
+        # A legacy colour-less line can't slip through checkout either
+        cart = Cart.objects.create(cart_id='legacy', user=self.user)
+        CartItem.objects.create(cart=cart, product=self.prod, quantity=1)
+        resp = self.c.post(reverse('store:checkout'), self._payload('500.00'))
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_combo_add_uses_default_colour_and_reports_honestly(self):
+        from store.models import ProductColor
+        ProductColor.objects.filter(product=self.prod).update(stock=0)
+        resp = self.c.post(reverse('store:add_combo_cart', args=[self.prod.pk, self.plain.pk]), follow=True)
+        msgs = [str(m) for m in resp.context['messages']]
+        self.assertFalse(any('combo added' in m for m in msgs), msgs)
+        self.assertEqual(list(CartItem.objects.values_list('product_id', flat=True)), [self.plain.pk])
+
+    def test_double_submit_creates_one_order(self):
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        self.assertEqual(Order.objects.count(), 1)
+        self.plain.refresh_from_db()
+        self.assertEqual(self.plain.stock, 4)
+
+    def test_overlong_input_and_bad_email_do_not_crash(self):
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        resp = self.c.post(reverse('store:checkout'), self._payload('300.00', city='x' * 500))
+        self.assertEqual(resp.status_code, 200)
+        resp = self.c.post(reverse('store:checkout'), self._payload('300.00', email='not-an-email'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(Order.objects.count(), 0)
+        resp = self.c.post(reverse('store:save_cart_contact'), {'mobile_number': '9' * 200})
+        self.assertEqual(resp.status_code, 200)
+
+    def test_coupon_claim_respects_usage_limit(self):
+        from store.models import Coupon
+        coupon = Coupon.objects.create(code='ONCE', discount_type='FLAT', discount_value=Decimal('50'), usage_limit=1)
+        self.assertTrue(coupon.claim())
+        self.assertFalse(coupon.claim())
+        coupon.refresh_from_db()
+        self.assertEqual(coupon.times_used, 1)
+
+    def test_coupon_per_user_limit_and_release_on_cancel(self):
+        from store.models import Coupon
+        coupon = Coupon.objects.create(code='WELCOME', discount_type='FLAT', discount_value=Decimal('50'),
+                                       per_user_limit=1)
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        self.c.post(reverse('store:apply_coupon'), {'code': 'welcome'})
+        self.c.post(reverse('store:checkout'), self._payload('250.00'))
+        order = Order.objects.get()
+        self.assertEqual(order.coupon_code, 'WELCOME')
+
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        resp = self.c.post(reverse('store:apply_coupon'), {'code': 'WELCOME'})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('already used', resp.json()['error'])
+
+        order.cancel()
+        coupon.refresh_from_db()
+        self.assertEqual(coupon.times_used, 0)
+        resp = self.c.post(reverse('store:apply_coupon'), {'code': 'WELCOME'})
+        self.assertEqual(resp.status_code, 200)
+
+    def test_percent_coupon_capped(self):
+        from django.core.exceptions import ValidationError
+        from store.models import Coupon
+        coupon = Coupon(code='HUGE', discount_type='PERCENT', discount_value=Decimal('150'))
+        with self.assertRaises(ValidationError):
+            coupon.full_clean()
+        disc, err = coupon.calculate_discount(Decimal('200'))
+        self.assertIsNone(err)
+        self.assertEqual(disc, Decimal('200.00'))
+
+    def test_unpaid_orders_expire_and_are_capped(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        order = Order.objects.get()
+        Order.objects.filter(pk=order.pk).update(date_ordered=timezone.now() - timedelta(hours=49))
+        fresh = Order.objects.create(user=self.user, full_name='x', email='x@example.com', shipping_address='a',
+                                     city='c', postal_code='110001', amount_paid=Decimal('1'))
+        self.assertEqual(Order.expire_unpaid(), 1)
+        order.refresh_from_db(); fresh.refresh_from_db(); self.plain.refresh_from_db()
+        self.assertEqual((order.status, fresh.status, self.plain.stock), ('CANCELLED', 'PENDING', 5))
+
+        for _ in range(2):
+            Order.objects.create(user=self.user, full_name='x', email='x@example.com', shipping_address='a',
+                                 city='c', postal_code='110001', amount_paid=Decimal('1'))
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        resp = self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        self.assertRedirects(resp, reverse('store:my_orders'), fetch_redirect_response=False)
+        self.assertEqual(Order.objects.exclude(status='CANCELLED').count(), 3)
+
+    def test_sync_product_stock_command(self):
+        from django.core.management import call_command
+        Product.objects.filter(pk=self.prod.pk).update(stock=99)
+        call_command('sync_product_stock', stdout=io.StringIO())
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.stock, 3)
+
+
+class OfferMathTests(TestCase):
+    def setUp(self):
+        from store.models import ProductColor
+        self.cat = Category.objects.create(name='Sets', slug='sets')
+        self.a = Product.objects.create(category=self.cat, title='A', sku='A', price=Decimal('100'), stock=10)
+        self.b = Product.objects.create(category=self.cat, title='B', sku='B', price=Decimal('200'), stock=10)
+        self.a_red = ProductColor.objects.create(product=self.a, name='Red', stock=5)
+        self.a_blue = ProductColor.objects.create(product=self.a, name='Blue', stock=5)
+        self.cart = Cart.objects.create(cart_id='offers')
+
+    def test_mutual_combo_partners_discount_each_unit_once(self):
+        Product.objects.filter(pk=self.a.pk).update(offer_type='CROSS_10_OFF', offer_partner_product=self.b)
+        Product.objects.filter(pk=self.b.pk).update(offer_type='CROSS_10_OFF', offer_partner_product=self.a)
+        items = [CartItem.objects.create(cart=self.cart, product=Product.objects.get(pk=self.a.pk), variant=self.a_red, quantity=1),
+                 CartItem.objects.create(cart=self.cart, product=Product.objects.get(pk=self.b.pk), quantity=1)]
+        res = calculate(items, offers=[], quantity_offers=[])
+        self.assertEqual(res['discount'], Decimal('30.00'))   # 10% of 100 + 10% of 200, once
+
+    def test_bundle_discount_not_multiplied_by_colour_lines(self):
+        offer = BogoOffer.objects.create(name='Bundle', main_product=self.a, is_active=True,
+                                         discount_percentage=Decimal('10'), free_per_main=1)
+        offer.free_products.add(self.b)
+        items = [CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_red, quantity=1),
+                 CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_blue, quantity=1),
+                 CartItem.objects.create(cart=self.cart, product=self.b, quantity=1)]
+        res = calculate(items, offers=[offer], quantity_offers=[])
+        self.assertEqual(res['discount'], Decimal('20.00'))   # one B unit, 10% off, once
+
+    def test_gift_entitlement_counts_all_colour_lines(self):
+        gift = Product.objects.create(category=self.cat, title='Pouch', sku='G', price=Decimal('50'), stock=10)
+        offer = BogoOffer.objects.create(name='Gift', main_product=self.a, is_active=True, free_per_main=1)
+        offer.free_products.add(gift)
+        CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_red, quantity=1)
+        CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_blue, quantity=1)
+        from store.offers import gift_slots_left
+        self.assertEqual(gift_slots_left(self.cart, offer), 2)

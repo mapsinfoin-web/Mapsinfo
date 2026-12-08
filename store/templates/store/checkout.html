@@ -528,7 +528,23 @@ if (h) {
                     if (!valid) {
                         e.preventDefault();
                         (phoneErr && phoneErr.style.display === 'block' ? phoneInput : pinInput).focus();
+                        return;
                     }
+                    // Block a second click while the order is being placed (the server also locks the cart)
+                    if (form.dataset.submitting === '1') { e.preventDefault(); return; }
+                    form.dataset.submitting = '1';
+                    var submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.dataset.label = submitBtn.textContent;
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'Placing your order…';
+                    }
+                });
+                // Coming back with the Back button restores the page from cache: re-enable the button
+                window.addEventListener('pageshow', function () {
+                    form.dataset.submitting = '';
+                    var b = form.querySelector('button[type="submit"]');
+                    if (b && b.dataset.label) { b.disabled = false; b.textContent = b.dataset.label; }
                 });
             }
         })();

@@ -1351,7 +1351,6 @@ class OrderAdmin(admin.ModelAdmin):
     search_fields = ['full_name', 'email', 'mobile_number', 'shipping_address', 'id', 'tracking_number']
     inlines = [OrderItemInline]
     readonly_fields = ['discount_amount', 'coupon_code', 'coupon_discount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
-    actions = ['confirm_payments', 'reject_payments']
 
     @admin.action(description='Confirm selected payments (CONFIRMED)')
     def confirm_payments(self, request, queryset):
@@ -1372,7 +1371,10 @@ class OrderAdmin(admin.ModelAdmin):
             o.save()
             count += 1
         self.message_user(request, f"{count} order payment(s) marked REJECTED.")
-    actions = ['mark_payment_verified', 'mark_confirmed', 'mark_shipped', 'mark_delivered', 'cancel_and_restore_stock']
+
+    # One list: a second `actions = [...]` assignment used to silently drop the two actions above
+    actions = ['confirm_payments', 'reject_payments', 'mark_payment_verified', 'mark_confirmed',
+               'mark_shipped', 'mark_delivered', 'cancel_and_restore_stock']
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related('items__product')
@@ -1546,14 +1548,16 @@ class OrderAdmin(admin.ModelAdmin):
             f"{item.product.title} (SKU: {item.product.sku})" + (" [FREE GIFT]" if item.is_free_gift else "")
             for item in obj.items.all())
 
-    # --- Stock is returned automatically whenever an order becomes Cancelled ---
+    # --- Stock (and the coupon use) is returned automatically whenever an order becomes Cancelled ---
     def save_model(self, request, obj, form, change):
-        old_status = Order.objects.filter(pk=obj.pk).values_list('status', flat=True).first() if change else None
         with transaction.atomic():
+            # Lock the row first so two admins (or a double click) can't both restore the stock
+            old_status = (Order.objects.select_for_update().filter(pk=obj.pk)
+                          .values_list('status', flat=True).first()) if change else None
             super().save_model(request, obj, form, change)
             if old_status and old_status != 'CANCELLED' and obj.status == 'CANCELLED':
-                obj.restore_stock()
-                self.message_user(request, f"Order #{obj.pk} cancelled and stock restored.", messages.SUCCESS)
+                obj.release_reservations()
+                self.message_user(request, f"Order #{obj.pk} cancelled; stock and coupon use restored.", messages.SUCCESS)
             elif old_status == 'CANCELLED' and obj.status != 'CANCELLED':
                 self.message_user(
                     request,
@@ -1563,7 +1567,14 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.action(description='Payment verified: mark as Paid and Confirmed')
     def mark_payment_verified(self, request, queryset):
-        count = queryset.exclude(status='CANCELLED').update(is_paid=True, status='CONFIRMED')
+        # save() (not .update()) so payment_state stays in step with is_paid
+        count = 0
+        for order in queryset.exclude(status='CANCELLED'):
+            order.is_paid = True
+            order.payment_state = 'CONFIRMED'
+            order.status = 'CONFIRMED' if order.status == 'PENDING' else order.status
+            order.save()
+            count += 1
         self.message_user(request, f"{count} order(s) marked as paid and confirmed.", messages.SUCCESS)
 
     @admin.action(description='Mark selected orders as Confirmed')
@@ -1580,14 +1591,8 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.action(description='Cancel selected orders and restore stock')
     def cancel_and_restore_stock(self, request, queryset):
-        count = 0
-        with transaction.atomic():
-            for order in queryset.exclude(status='CANCELLED'):
-                order.restore_stock()
-                order.status = 'CANCELLED'
-                order.save(update_fields=['status'])
-                count += 1
-        self.message_user(request, f"{count} order(s) cancelled and stock restored.", messages.SUCCESS)
+        count = sum(1 for order in queryset.exclude(status='CANCELLED') if order.cancel())
+        self.message_user(request, f"{count} order(s) cancelled; stock and coupon uses restored.", messages.SUCCESS)
 
 
 # --- CONTACT INQUIRIES ---
@@ -2054,7 +2059,7 @@ from .models import Coupon, RestockAlert
 
 @admin.register(Coupon)
 class CouponAdmin(admin.ModelAdmin):
-    list_display = ['code', 'discount_type', 'discount_value', 'min_order_amount', 'times_used', 'usage_limit', 'is_active', 'valid_until']
+    list_display = ['code', 'discount_type', 'discount_value', 'min_order_amount', 'times_used', 'usage_limit', 'per_user_limit', 'is_active', 'valid_until']
     list_filter = ['is_active', 'discount_type']
     search_fields = ['code']
     list_editable = ['is_active']

@@ -1433,7 +1433,11 @@ class Coupon(models.Model):
     max_discount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     valid_from = models.DateTimeField(null=True, blank=True)
     valid_until = models.DateTimeField(null=True, blank=True)
-    usage_limit = models.PositiveIntegerField(null=True, blank=True)
+    usage_limit = models.PositiveIntegerField(null=True, blank=True,
+                                              help_text="Total uses across all customers. Blank = unlimited.")
+    per_user_limit = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Uses per customer (e.g. 1 for a first-order code). Blank = unlimited. Cancelled orders don't count.")
     times_used = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1441,11 +1445,23 @@ class Coupon(models.Model):
     class Meta:
         ordering = ['-created_at']
 
+    def clean(self):
+        super().clean()
+        if self.discount_value is not None and self.discount_value <= 0:
+            raise ValidationError({'discount_value': 'The discount must be more than 0.'})
+        if self.discount_type == 'PERCENT' and self.discount_value is not None and self.discount_value > 100:
+            raise ValidationError({'discount_value': 'A percentage discount cannot be more than 100%.'})
+
     def save(self, *args, **kwargs):
         self.code = (self.code or '').strip().upper()
         super().save(*args, **kwargs)
 
-    def calculate_discount(self, subtotal):
+    def uses_by(self, user):
+        if not user or not getattr(user, 'is_authenticated', False):
+            return 0
+        return Order.objects.filter(user=user, coupon_code__iexact=self.code).exclude(status='CANCELLED').count()
+
+    def calculate_discount(self, subtotal, user=None):
         from decimal import Decimal
         subtotal = Decimal(subtotal or 0)
         if not self.is_active:
@@ -1457,15 +1473,26 @@ class Coupon(models.Model):
             return Decimal('0.00'), 'This coupon has expired.'
         if self.usage_limit is not None and self.times_used >= self.usage_limit:
             return Decimal('0.00'), 'This coupon has reached its usage limit.'
+        if self.per_user_limit is not None and user is not None and self.uses_by(user) >= self.per_user_limit:
+            return Decimal('0.00'), 'You have already used this coupon.'
         if subtotal < (self.min_order_amount or Decimal('0')):
             return Decimal('0.00'), f'Minimum order of ₹{self.min_order_amount} required for this coupon.'
         if self.discount_type == 'PERCENT':
-            disc = (subtotal * self.discount_value / Decimal('100')).quantize(Decimal('0.01'))
+            pct = min(Decimal(self.discount_value or 0), Decimal('100'))
+            disc = (subtotal * pct / Decimal('100')).quantize(Decimal('0.01'))
             if self.max_discount and disc > self.max_discount:
                 disc = self.max_discount
         else:
-            disc = min(subtotal, self.discount_value)
-        return max(Decimal('0.00'), disc), None
+            disc = Decimal(self.discount_value or 0)
+        # Never discount more than the order is worth
+        return max(Decimal('0.00'), min(disc, subtotal)), None
+
+    def claim(self):
+        """Count one use, atomically, only if the usage limit still allows it. Returns True on success."""
+        qs = Coupon.objects.filter(pk=self.pk, is_active=True)
+        if self.usage_limit is not None:
+            qs = qs.filter(times_used__lt=F('usage_limit'))
+        return qs.update(times_used=F('times_used') + 1) == 1
 
     def __str__(self):
         unit = '%' if self.discount_type == 'PERCENT' else '₹'
@@ -1558,19 +1585,52 @@ class Order(models.Model):
         return 'AWAITING PAYMENT'
 
     def restore_stock(self):
-        """Put every item in this order back into stock (used when an order is cancelled)."""
+        """Put every item in this order back into stock (colour AND product totals)."""
+        from store.inventory import give_back
         for item in self.items.all():
-            if item.variant_id:
-                ProductColor.objects.filter(pk=item.variant_id).update(stock=F('stock') + item.quantity)
-            elif item.color:
-                updated = ProductColor.objects.filter(
-                    product_id=item.product_id,
-                    name__iexact=item.color
-                ).update(stock=F('stock') + item.quantity)
-                if not updated:
-                    Product.objects.filter(pk=item.product_id).update(stock=F('stock') + item.quantity)
-            else:
-                Product.objects.filter(pk=item.product_id).update(stock=F('stock') + item.quantity)
+            give_back(item.product_id, item.variant_id, item.quantity, color_name=item.color)
+
+    def release_coupon(self):
+        """Give the coupon use back so a cancelled order doesn't count against its limits."""
+        if self.coupon_code:
+            Coupon.objects.filter(code__iexact=self.coupon_code, times_used__gt=0).update(times_used=F('times_used') - 1)
+
+    def release_reservations(self):
+        """Everything an order holds while it is open: stock and its coupon use."""
+        self.restore_stock()
+        self.release_coupon()
+
+    @classmethod
+    def unpaid_open(cls):
+        """Orders still waiting for the customer to pay (no screenshot uploaded yet)."""
+        return cls.objects.filter(status='PENDING', payment_state='AWAITING', is_paid=False).filter(
+            models.Q(payment_screenshot='') | models.Q(payment_screenshot__isnull=True))
+
+    @classmethod
+    def expire_unpaid(cls, now=None, limit=100):
+        """Cancel orders left unpaid longer than settings.UNPAID_ORDER_EXPIRY_HOURS (default 48),
+        so they stop holding stock and coupon uses. Returns how many were cancelled."""
+        from datetime import timedelta
+        from django.conf import settings
+        hours = getattr(settings, 'UNPAID_ORDER_EXPIRY_HOURS', 48)
+        if not hours:
+            return 0
+        cutoff = (now or timezone.now()) - timedelta(hours=hours)
+        stale = list(cls.unpaid_open().filter(date_ordered__lt=cutoff).order_by('date_ordered')[:limit])
+        return sum(1 for order in stale if order.cancel())
+
+    def cancel(self):
+        """Cancel once (safe against double clicks / concurrent admins). Returns True if it was cancelled now."""
+        from django.db import transaction
+        with transaction.atomic():
+            locked = Order.objects.select_for_update().filter(pk=self.pk).first()
+            if locked is None or locked.status == 'CANCELLED':
+                return False
+            locked.release_reservations()
+            locked.status = 'CANCELLED'
+            locked.save(update_fields=['status'])   # save() so the "order cancelled" email still goes out
+        self.status = 'CANCELLED'
+        return True
 
     def __str__(self):
         return f'Order #{self.id} - {self.full_name}'

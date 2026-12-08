@@ -21,6 +21,9 @@ from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 from .models import Product
 from django.db.models import Q
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.http import Http404, JsonResponse
 from urllib.parse import urlencode
 
@@ -38,8 +41,7 @@ from .offers import (
 )
 
 
-class OutOfStock(Exception):
-    """Raised inside checkout when a product can't cover the quantity ordered."""
+from .inventory import OutOfStock, available_quantity, resolve_variant, take as take_stock  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -479,29 +481,37 @@ def _get_cart(request, create=False):
     return cart
 
 
-def _stock_problems(cart_items):
-    """Return a list of human-readable problems (empty list = everything is available)."""
+def _stock_problems(cart_items, pricing=None):
+    """Return human-readable problems (empty list = everything is available).
+
+    Quantities are added up per product colour across paid lines, chosen gifts and automatic
+    free items, because they all leave the same shelf.
+    """
+    needed = {}   # (product_id, variant_id) -> [product, variant, qty]
     problems = []
     for item in cart_items:
         product = item.product
         if not product.is_active:
             problems.append(f"{product.title} is no longer available. Please remove it from your cart.")
             continue
+        variant = resolve_variant(product, item.variant, item.color_name, item.quantity)
+        entry = needed.setdefault((product.pk, variant.pk if variant else None), [product, variant, 0])
+        entry[2] += item.quantity
+    if pricing:
+        free = [(g.product, g.quantity) for g in pricing.get('gifts', [])]
+        free += [(f['product'], f['quantity']) for f in pricing.get('auto_free_items', [])]
+        for product, qty in free:
+            variant = resolve_variant(product, quantity=qty)
+            entry = needed.setdefault((product.pk, variant.pk if variant else None), [product, variant, 0])
+            entry[2] += qty
 
-        variant_obj = getattr(item, 'variant', None)
-        if not variant_obj and getattr(item, 'selected_color', None):
-            variant_obj = product.colors.filter(name__iexact=item.selected_color).first()
-
-        if variant_obj:
-            if not variant_obj.in_stock or variant_obj.stock <= 0:
-                problems.append(f"{product.title} in {variant_obj.name} is out of stock. Please remove it or choose another colour.")
-            elif item.quantity > variant_obj.stock:
-                problems.append(f"Only {variant_obj.stock} of {product.title} in {variant_obj.name} left. Please reduce the quantity.")
-        else:
-            if product.stock <= 0:
-                problems.append(f"{product.title} is out of stock. Please remove it from your cart.")
-            elif item.quantity > product.stock:
-                problems.append(f"Only {product.stock} of {product.title} left. Please reduce the quantity.")
+    for product, variant, qty in needed.values():
+        have = available_quantity(product, variant)
+        label = f"{product.title} in {variant.name}" if variant else product.title
+        if have <= 0:
+            problems.append(f"{label} is out of stock. Please remove it or choose another colour.")
+        elif qty > have:
+            problems.append(f"Only {have} of {label} left. Please reduce the quantity.")
     return problems
 
 
@@ -541,88 +551,74 @@ def _handle_gift_after_add(request, cart, product):
     return True
 
 
+def _requested_variant(request, product):
+    """Colour asked for via variant_id / selected_color, else the default colour (None if the product has none)."""
+    variant_id = request.POST.get('variant_id') or request.GET.get('variant_id')
+    selected_color = (request.POST.get('selected_color') or request.GET.get('selected_color') or '').strip()
+    variant = None
+    if variant_id:
+        try:
+            variant = product.colors.filter(pk=int(variant_id)).first()
+        except (ValueError, TypeError):
+            variant = None
+    return resolve_variant(product, variant, selected_color)
+
+
+def _requested_quantity(request):
+    try:
+        qty = int(request.POST.get('quantity') or request.GET.get('quantity') or 1)
+    except (ValueError, TypeError):
+        qty = 1
+    return min(max(qty, 1), 99)
+
+
 @require_POST
 def add_cart(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json'
 
-    # Support explicit variant_id or color name
-    variant_id = request.POST.get('variant_id') or request.GET.get('variant_id')
-    selected_color = (request.POST.get('selected_color') or request.GET.get('selected_color') or '').strip()
-
-    variant_obj = None
-    if variant_id:
-        try:
-            variant_obj = product.colors.filter(pk=int(variant_id)).first()
-        except (ValueError, TypeError):
-            variant_obj = None
-    if not variant_obj and selected_color:
-        variant_obj = product.colors.filter(name__iexact=selected_color).first()
-
-    if variant_obj:
-        selected_color = variant_obj.name
-
-    if selected_color:
-        cart_colors = request.session.get('cart_colors', {})
-        cart_colors[str(product.id)] = selected_color
-        request.session['cart_colors'] = cart_colors
-        request.session.modified = True
-
-    # Check overall availability
-    if not product.in_stock:
-        msg = f"Sorry, {product.title} is out of stock."
+    def fail(msg):
         if is_ajax:
             return JsonResponse({'status': 'error', 'error': msg}, status=400)
         messages.error(request, msg)
         return redirect('store:product_detail', pk=product.pk)
 
-    # Check variant stock
-    if variant_obj:
-        if not variant_obj.in_stock or variant_obj.stock <= 0:
-            msg = f"Sorry, {product.title} ({variant_obj.name}) is out of stock."
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'error': msg}, status=400)
-            messages.error(request, msg)
-            return redirect('store:product_detail', pk=product.pk)
+    variant_obj = _requested_variant(request, product)
+    var_label = f" ({variant_obj.name})" if variant_obj else ""
+    max_stock = available_quantity(product, variant_obj)
+    if max_stock <= 0:
+        return fail(f"Sorry, {product.title}{var_label} is out of stock.")
 
     cart = _get_cart(request, create=True)
 
-    # Find matching cart item
+    # The +/- buttons on the cart page send item_id: it must be a line of THIS product
     item_id = request.GET.get('item_id') or request.POST.get('item_id')
-    if item_id:
-        cart_item = CartItem.objects.filter(pk=item_id, cart=cart).first()
-    elif variant_obj:
-        cart_item = CartItem.objects.filter(product=product, cart=cart, variant=variant_obj).first()
-    else:
-        cart_item = CartItem.objects.filter(product=product, cart=cart, variant__isnull=True).first()
+    cart_item = None
+    if item_id and str(item_id).isdigit():
+        cart_item = CartItem.objects.filter(pk=item_id, cart=cart, product=product, is_active=True).select_related('variant').first()
+        if cart_item:
+            variant_obj = resolve_variant(product, cart_item.variant, cart_item.color_name)
+            var_label = f" ({variant_obj.name})" if variant_obj else ""
+            max_stock = available_quantity(product, variant_obj)
+    if cart_item is None:
+        cart_item = CartItem.objects.filter(product=product, cart=cart, is_active=True, variant=variant_obj).first()
 
-    try:
-        qty_to_add = int(request.POST.get('quantity') or request.GET.get('quantity') or 1)
-    except (ValueError, TypeError):
-        qty_to_add = 1
-    if qty_to_add < 1:
-        qty_to_add = 1
-
+    qty_to_add = _requested_quantity(request)
     current_qty = cart_item.quantity if cart_item else 0
-    max_stock = variant_obj.stock if variant_obj else product.stock
-
     if current_qty + qty_to_add > max_stock:
-        var_label = f" ({variant_obj.name})" if variant_obj else ""
-        msg = f"Only {max_stock} of {product.title}{var_label} available. You already have {current_qty} in your cart."
-        if is_ajax:
-            return JsonResponse({'status': 'error', 'error': msg}, status=400)
-        messages.error(request, msg)
-        return redirect('store:product_detail', pk=product.pk)
+        return fail(f"Only {max_stock} of {product.title}{var_label} available. You already have {current_qty} in your cart.")
 
     if cart_item:
         cart_item.quantity += qty_to_add
-        cart_item.save(update_fields=['quantity'])
+        cart_item.variant = variant_obj
+        cart_item.color_name = variant_obj.name if variant_obj else ''
+        cart_item.save(update_fields=['quantity', 'variant', 'color_name'])
     else:
         CartItem.objects.create(
             product=product,
             cart=cart,
             variant=variant_obj,
-            color_name=variant_obj.name if variant_obj else selected_color,
+            color_name=variant_obj.name if variant_obj else '',
             quantity=qty_to_add
         )
 
@@ -630,11 +626,10 @@ def add_cart(request, product_id):
 
     if is_ajax:
         total_items = sum(CartItem.objects.filter(cart=cart, is_active=True).values_list('quantity', flat=True))
-        var_str = f" ({variant_obj.name})" if variant_obj else ""
         return JsonResponse({
             'status': 'success',
             'cart_count': total_items,
-            'message': f"{product.title}{var_str} added to cart!"
+            'message': f"{product.title}{var_label} added to cart!"
         })
 
     if went_to_gifts:
@@ -648,35 +643,49 @@ def add_combo_cart(request, product_id, pair_id):
     pair = get_object_or_404(Product, id=pair_id, is_active=True)
     cart = _get_cart(request, create=True)
 
+    added = []
     for prod in (product, pair):
-        if not prod.in_stock or prod.stock <= 0:
-            messages.warning(request, f"Sorry, {prod.title} is out of stock.")
-            continue
-        item = CartItem.objects.filter(product=prod, cart=cart, variant__isnull=True).first()
-        if item:
-            if item.quantity + 1 > prod.stock:
-                messages.warning(request, f"Only {prod.stock} of {prod.title} available in stock.")
-            else:
+        variant = resolve_variant(prod)  # the default colour, as preselected on the product page
+        label = f"{prod.title} ({variant.name})" if variant else prod.title
+        have = available_quantity(prod, variant)
+        item = CartItem.objects.filter(product=prod, cart=cart, is_active=True, variant=variant).first()
+        current = item.quantity if item else 0
+        if have <= 0:
+            messages.warning(request, f"Sorry, {label} is out of stock.")
+        elif current + 1 > have:
+            messages.warning(request, f"Only {have} of {label} available in stock.")
+        else:
+            if item:
                 item.quantity += 1
                 item.save(update_fields=['quantity'])
-        else:
-            CartItem.objects.create(product=prod, cart=cart, quantity=1)
+            else:
+                CartItem.objects.create(product=prod, cart=cart, quantity=1, variant=variant,
+                                        color_name=variant.name if variant else '')
+            added.append(label)
 
-    messages.success(request, f"✨ Complete The Look combo added! Both {product.title} and {pair.title} are in your cart.")
+    if len(added) == 2:
+        messages.success(request, f"✨ Complete The Look combo added! Both {product.title} and {pair.title} are in your cart.")
+    elif added:
+        messages.info(request, f"{added[0]} was added to your cart.")
     return redirect('store:cart_detail')
 
 
 def _priced_cart(cart, request=None):
     """Drop invalid gifts, then price the cart. Returns (cart_items, pricing, notes)."""
     notes = sync_gifts(cart)
-    cart_items = CartItem.objects.filter(cart=cart, is_active=True).select_related('product', 'product__offer_partner_product', 'variant')
-    if request:
-        cart_colors = request.session.get('cart_colors', {})
-        for item in cart_items:
-            item.selected_color = item.effective_color_name or cart_colors.get(str(item.product_id), '')
-    else:
-        for item in cart_items:
-            item.selected_color = item.effective_color_name
+    cart_items = list(CartItem.objects.filter(cart=cart, is_active=True)
+                      .select_related('product', 'product__offer_partner_product', 'variant')
+                      .prefetch_related('product__colors'))
+    for item in cart_items:
+        # Lines added before colours were enforced: pin them to a real colour so price,
+        # stock and the order all agree on what is being sold.
+        if item.variant_id is None:
+            variant = resolve_variant(item.product, None, item.color_name, item.quantity)
+            if variant is not None:
+                item.variant = variant
+                item.color_name = variant.name
+                item.save(update_fields=['variant', 'color_name'])
+        item.selected_color = item.effective_color_name
     gifts = cart.gifts.select_related('product', 'offer__main_product')
     return cart_items, calculate_offers(cart_items, gifts), notes
 
@@ -691,7 +700,7 @@ def cart_detail(request):
         cart_items, pricing, notes = _priced_cart(cart, request)
         for note in notes:
             messages.warning(request, note)
-        for problem in _stock_problems(cart_items):
+        for problem in _stock_problems(cart_items, pricing):
             messages.warning(request, problem)
         with_offer = [i for i in cart_items if i.offer]
         waiting = [i for i in with_offer if i.gift_slots_left > 0 and i.gift_choices]
@@ -750,7 +759,7 @@ def remove_cart(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     if cart:
         item_id = request.GET.get('item_id') or request.POST.get('item_id')
-        if item_id:
+        if item_id and str(item_id).isdigit():
             cart_item = CartItem.objects.filter(pk=item_id, cart=cart).first()
         else:
             cart_item = CartItem.objects.filter(product=product, cart=cart).first()
@@ -769,7 +778,7 @@ def remove_cart_item(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     if cart:
         item_id = request.GET.get('item_id') or request.POST.get('item_id')
-        if item_id:
+        if item_id and str(item_id).isdigit():
             CartItem.objects.filter(pk=item_id, cart=cart).delete()
         else:
             CartItem.objects.filter(product=product, cart=cart).delete()
@@ -780,56 +789,21 @@ def remove_cart_item(request, product_id):
 def buy_now(request, pk):
     """Put the product variant in the cart and go directly to checkout."""
     product = get_object_or_404(Product, pk=pk, is_active=True)
+    variant_obj = _requested_variant(request, product)
+    var_label = f" ({variant_obj.name})" if variant_obj else ""
 
-    variant_id = request.POST.get('variant_id') or request.GET.get('variant_id')
-    selected_color = (request.POST.get('selected_color') or request.GET.get('selected_color') or '').strip()
-
-    variant_obj = None
-    if variant_id:
-        try:
-            variant_obj = product.colors.filter(pk=int(variant_id)).first()
-        except (ValueError, TypeError):
-            variant_obj = None
-    if not variant_obj and selected_color:
-        variant_obj = product.colors.filter(name__iexact=selected_color).first()
-
-    if variant_obj:
-        selected_color = variant_obj.name
-
-    if selected_color:
-        cart_colors = request.session.get('cart_colors', {})
-        cart_colors[str(product.id)] = selected_color
-        request.session['cart_colors'] = cart_colors
-        request.session.modified = True
-
-    if not product.in_stock:
-        messages.error(request, f"Sorry, {product.title} is out of stock.")
+    max_stock = available_quantity(product, variant_obj)
+    if max_stock <= 0:
+        messages.error(request, f"Sorry, {product.title}{var_label} is out of stock.")
         return redirect('store:product_detail', pk=product.pk)
 
-    if variant_obj and (not variant_obj.in_stock or variant_obj.stock <= 0):
-        messages.error(request, f"Sorry, {product.title} ({variant_obj.name}) is out of stock.")
-        return redirect('store:product_detail', pk=product.pk)
-
-    cart = _get_cart(request, create=True)
-    if variant_obj:
-        cart_item = CartItem.objects.filter(product=product, cart=cart, variant=variant_obj).first()
-    else:
-        cart_item = CartItem.objects.filter(product=product, cart=cart, variant__isnull=True).first()
-
-    try:
-        qty_to_buy = int(request.POST.get('quantity') or request.GET.get('quantity') or 1)
-    except (ValueError, TypeError):
-        qty_to_buy = 1
-    if qty_to_buy < 1:
-        qty_to_buy = 1
-
-    max_stock = variant_obj.stock if variant_obj else product.stock
-    current_qty = cart_item.quantity if cart_item else 0
+    qty_to_buy = _requested_quantity(request)
     if qty_to_buy > max_stock:
-        var_label = f" ({variant_obj.name})" if variant_obj else ""
         messages.error(request, f"Only {max_stock} of {product.title}{var_label} available in stock.")
         return redirect('store:product_detail', pk=product.pk)
 
+    cart = _get_cart(request, create=True)
+    cart_item = CartItem.objects.filter(product=product, cart=cart, is_active=True, variant=variant_obj).first()
     if cart_item:
         cart_item.quantity = max(cart_item.quantity, qty_to_buy)
         cart_item.save(update_fields=['quantity'])
@@ -838,7 +812,7 @@ def buy_now(request, pk):
             product=product,
             cart=cart,
             variant=variant_obj,
-            color_name=variant_obj.name if variant_obj else selected_color,
+            color_name=variant_obj.name if variant_obj else '',
             quantity=qty_to_buy
         )
 
@@ -921,8 +895,37 @@ def logout_user(request):
 # CHECKOUT VIEWS
 # ---------------------------------------------------------------------------
 
+# Checkout field limits (match the Order / Cart columns so long input can't crash the save)
+CHECKOUT_FIELD_LIMITS = {
+    'full_name': ('Full name', 120),
+    'email': ('Email', 200),
+    'flat_no': ('Flat / House no.', 120),
+    'street_area': ('Street / Area', 250),
+    'landmark': ('Landmark', 120),
+    'city': ('City', 60),
+    'state': ('State', 35),
+}
+MAX_OPEN_UNPAID_ORDERS = 3
+
+
+class CouponUnavailable(Exception):
+    """The coupon ran out between showing the page and placing the order."""
+
+
+def _expire_unpaid_orders():
+    """Cancel stale unpaid orders at most every 10 minutes per server instance (no cron needed)."""
+    from django.core.cache import cache
+    if cache.add('store_expire_unpaid_orders', 1, 600):
+        try:
+            Order.expire_unpaid()
+        except Exception:  # never block a checkout because housekeeping failed
+            pass
+
+
 @login_required(login_url='store:login_user')
 def checkout(request):
+    _expire_unpaid_orders()
+
     cart = _get_cart(request)
     if not cart or not CartItem.objects.filter(cart=cart, is_active=True).exists():
         messages.info(request, "Your cart is empty.")
@@ -930,9 +933,6 @@ def checkout(request):
 
     # Re-validate offers and gifts on the server on EVERY request (dates, switches, stock, quantities)
     cart_items, pricing, notes = _priced_cart(cart, request)
-    cart_colors = request.session.get('cart_colors', {})
-    for item in cart_items:
-        item.selected_color = cart_colors.get(str(item.product_id), '')
     for note in notes:
         messages.warning(request, note)
 
@@ -943,10 +943,12 @@ def checkout(request):
     if applied_coupon_code:
         coupon_obj = Coupon.objects.filter(code__iexact=applied_coupon_code).first()
         if coupon_obj:
-            disc, err = coupon_obj.calculate_discount(pricing['total'])
+            disc, err = coupon_obj.calculate_discount(pricing['total'], user=request.user)
             if not err and disc > 0:
                 coupon_discount = disc
             else:
+                if err:
+                    messages.warning(request, f"Coupon {coupon_obj.code} was removed: {err}")
                 coupon_obj = None
                 request.session.pop('applied_coupon_code', None)
         else:
@@ -966,40 +968,39 @@ def checkout(request):
     }
 
     if request.method == 'POST':
-        full_name = (request.POST.get('full_name') or '').strip()
-        email = (request.POST.get('email') or '').strip()
-        mobile_number = (request.POST.get('mobile_number') or '').strip()
-        # Build structured shipping address from individual fields
-        flat_no     = (request.POST.get('flat_no') or '').strip()
-        street_area = (request.POST.get('street_area') or '').strip()
-        landmark    = (request.POST.get('landmark') or '').strip()
-        state       = (request.POST.get('state') or '').strip()
-        # Combine into one address string (stored in existing TextField)
-        addr_parts = [p for p in [flat_no, street_area, landmark] if p]
-        shipping_address = ', '.join(addr_parts) if addr_parts else (request.POST.get('shipping_address') or '').strip()
-        city = (request.POST.get('city') or '').strip()
-        postal_code = (request.POST.get('postal_code') or '').strip()
-        # Append state to city for display
-        if state and state not in city:
-            city = f"{city}, {state}"
+        fields = {name: (request.POST.get(name) or '').strip() for name in
+                  ('full_name', 'email', 'mobile_number', 'flat_no', 'street_area', 'landmark', 'city', 'state', 'postal_code')}
+        full_name, email, mobile_number = fields['full_name'], fields['email'], fields['mobile_number']
+        flat_no, street_area, landmark = fields['flat_no'], fields['street_area'], fields['landmark']
+        city, state, postal_code = fields['city'], fields['state'], fields['postal_code']
         payment_method = 'PAYTM'   # the only payment method: Paytm QR (never trust the browser for this)
 
         context['form_data'] = request.POST
 
-        # Save customer contact info immediately to cart for admin follow-up
-        if cart:
-            if full_name:
-                cart.customer_name = full_name
-            if email:
-                cart.customer_email = email
-            if mobile_number:
-                cart.customer_phone = mobile_number
-            cart.save(update_fields=['customer_name', 'customer_email', 'customer_phone', 'updated_at'])
+        # Save customer contact info immediately to cart for admin follow-up (trimmed to the column sizes)
+        if full_name:
+            cart.customer_name = full_name[:200]
+        if email:
+            cart.customer_email = email[:200]
+        if mobile_number:
+            cart.customer_phone = mobile_number[:30]
+        cart.save(update_fields=['customer_name', 'customer_email', 'customer_phone', 'updated_at'])
 
-        # 1. Validate the form (including 10-digit Indian phone & 6-digit PIN code)
+        # 1. Validate the form (required fields, lengths, email, 10-digit Indian phone, 6-digit PIN)
         required = [full_name, email, mobile_number, flat_no, street_area, city, state, postal_code]
         if not all(required):
             messages.error(request, "Please fill in all required delivery fields (marked with *).")
+            return render(request, 'store/checkout.html', context)
+
+        too_long = [label for name, (label, limit) in CHECKOUT_FIELD_LIMITS.items() if len(fields[name]) > limit]
+        if too_long:
+            messages.error(request, f"Please shorten: {', '.join(too_long)}.")
+            return render(request, 'store/checkout.html', context)
+
+        try:
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, "Please enter a valid email address.")
             return render(request, 'store/checkout.html', context)
 
         phone_digits = re.sub(r'\D', '', mobile_number)
@@ -1018,8 +1019,19 @@ def checkout(request):
             return render(request, 'store/checkout.html', context)
         postal_code = pin_clean
 
+        shipping_address = ', '.join(p for p in [flat_no, street_area, landmark] if p)
+        if state and state.lower() not in city.lower():
+            city = f"{city}, {state}"
+
+        # Unpaid orders hold stock: don't let one account lock up the catalogue
+        if Order.unpaid_open().filter(user=request.user).count() >= MAX_OPEN_UNPAID_ORDERS:
+            messages.error(request, f"You already have {MAX_OPEN_UNPAID_ORDERS} unpaid orders waiting. Please complete "
+                                    "payment for one of them below (unpaid orders are cancelled automatically "
+                                    f"after {getattr(settings, 'UNPAID_ORDER_EXPIRY_HOURS', 48)} hours) before placing another.")
+            return redirect('store:my_orders')
+
         # 2. Quick stock check so the customer gets a clear message
-        problems = _stock_problems(cart_items)
+        problems = _stock_problems(cart_items, pricing)
         if problems:
             for problem in problems:
                 messages.error(request, problem)
@@ -1036,16 +1048,28 @@ def checkout(request):
                                       "Please review it and place the order again.")
             return render(request, 'store/checkout.html', context)
 
-        # 4. Create the order and take the stock (paid items AND free gifts) in ONE transaction.
+        # 4. ONE transaction: lock the cart (a double click can't create two orders), claim the coupon,
+        #    create the order and take the stock for paid items, chosen gifts and automatic free items.
         try:
             with transaction.atomic():
+                locked_cart = Cart.objects.select_for_update().filter(pk=cart.pk, is_purchased=False).first()
+                if locked_cart is None:
+                    existing = Order.objects.filter(source_carts__pk=cart.pk, user=request.user).first()
+                    if existing:
+                        return redirect('store:order_payment', order_id=existing.pk)
+                    messages.info(request, "This order was already placed.")
+                    return redirect('store:my_orders')
+
+                if coupon_obj and not coupon_obj.claim():
+                    raise CouponUnavailable(coupon_obj.code)
+
                 order = Order.objects.create(
                     user=request.user,
                     full_name=full_name,
                     email=email,
                     mobile_number=mobile_number,
                     shipping_address=shipping_address,
-                    city=city,
+                    city=city[:100],
                     postal_code=postal_code,
                     amount_paid=final_total,
                     discount_amount=pricing['discount'] + coupon_discount,
@@ -1055,78 +1079,58 @@ def checkout(request):
                     payment_method=payment_method,
                     payment_state='AWAITING',
                 )
-                if coupon_obj:
-                    Coupon.objects.filter(pk=coupon_obj.pk).update(times_used=F('times_used') + 1)
 
                 for item in cart_items:
-                    variant_obj = getattr(item, 'variant', None)
-                    if not variant_obj and getattr(item, 'selected_color', None):
-                        variant_obj = item.product.colors.filter(name__iexact=item.selected_color).first()
-
-                    if variant_obj:
-                        updated = ProductColor.objects.filter(
-                            pk=variant_obj.pk, stock__gte=item.quantity
-                        ).update(stock=F('stock') - item.quantity)
-                        if not updated:
-                            raise OutOfStock(f"{item.product.title} ({variant_obj.name})")
-                    else:
-                        updated = Product.objects.filter(
-                            pk=item.product_id, stock__gte=item.quantity
-                        ).update(stock=F('stock') - item.quantity)
-                        if not updated:
-                            raise OutOfStock(item.product.title)
-
-                    item_color = (variant_obj.name if variant_obj else getattr(item, 'selected_color', '')) or ''
-                    item_sku = (variant_obj.sku if variant_obj and variant_obj.sku else item.product.sku) or ''
+                    variant_obj = resolve_variant(item.product, item.variant, item.color_name, item.quantity)
+                    take_stock(item.product, variant_obj, item.quantity)
                     OrderItem.objects.create(
                         order=order,
                         product=item.product,
                         variant=variant_obj,
-                        sku=item_sku,
-                        color=item_color,
+                        sku=((variant_obj.sku if variant_obj and variant_obj.sku else item.product.sku) or ''),
+                        color=variant_obj.name if variant_obj else '',
                         price=getattr(item, 'unit_price', item.product.price),
                         quantity=item.quantity
                     )
 
                 # Free gifts: a separate line at Rs.0, linked to the offer, and they leave the shelf too
                 for gift in pricing['gifts']:
-                    updated = Product.objects.filter(
-                        pk=gift.product_id, stock__gte=gift.quantity
-                    ).update(stock=F('stock') - gift.quantity)
-                    if not updated:
-                        raise OutOfStock(gift.product.title)
-                    OrderItem.objects.create(order=order, product=gift.product, price=0, quantity=gift.quantity,
+                    gift_variant = resolve_variant(gift.product, quantity=gift.quantity)
+                    take_stock(gift.product, gift_variant, gift.quantity)
+                    OrderItem.objects.create(order=order, product=gift.product, variant=gift_variant,
+                                             color=gift_variant.name if gift_variant else '',
+                                             price=0, quantity=gift.quantity,
                                              is_free_gift=True, bogo_offer_id=gift.offer_id)
 
                 for auto_free in pricing.get('auto_free_items', []):
-                    free_p = auto_free['product']
-                    free_q = auto_free['quantity']
-                    updated = Product.objects.filter(
-                        pk=free_p.pk, stock__gte=free_q
-                    ).update(stock=F('stock') - free_q)
-                    if not updated:
-                        raise OutOfStock(free_p.title)
-                    OrderItem.objects.create(order=order, product=free_p, price=0, quantity=free_q, is_free_gift=True)
+                    free_p, free_q = auto_free['product'], auto_free['quantity']
+                    free_variant = resolve_variant(free_p, quantity=free_q)
+                    take_stock(free_p, free_variant, free_q)
+                    OrderItem.objects.create(order=order, product=free_p, variant=free_variant,
+                                             color=free_variant.name if free_variant else '',
+                                             price=0, quantity=free_q, is_free_gift=True)
+
+                # Mark the cart purchased inside the same transaction
+                locked_cart.is_purchased = True
+                locked_cart.order = order
+                locked_cart.customer_name = full_name[:200]
+                locked_cart.customer_email = email[:200]
+                locked_cart.customer_phone = mobile_number[:30]
+                locked_cart.save()
+                CartItem.objects.filter(cart=locked_cart, is_active=True).update(is_active=False)
         except OutOfStock as exc:
             messages.error(request, f"Sorry, {exc} just sold out. Please update your cart.")
             return redirect('store:cart_detail')
+        except CouponUnavailable as exc:
+            request.session.pop('applied_coupon_code', None)
+            messages.error(request, f"Sorry, coupon {exc} has just run out. Please review your total and place the order again.")
+            return redirect('store:checkout')
 
-        # Mark cart as purchased and link to order for complete history
-        cart.is_purchased = True
-        cart.order = order
-        if full_name:
-            cart.customer_name = full_name
-        if email:
-            cart.customer_email = email
-        if mobile_number:
-            cart.customer_phone = mobile_number
-        cart.save()
-        cart_items.update(is_active=False)
         request.session.pop('cart_id', None)
         request.session.pop('applied_coupon_code', None)
         request.session['last_order_id'] = order.id
 
-        # Send Resend order placed email (non-blocking / fails safely if key missing)
+        # Send the order-placed email only after the order is safely saved
         from .emails import send_order_placed_email
         send_order_placed_email(order)
 
@@ -1134,7 +1138,7 @@ def checkout(request):
         return redirect('store:order_payment', order_id=order.id)
 
     # GET: warn early if something in the cart is no longer available
-    for problem in _stock_problems(cart_items):
+    for problem in _stock_problems(cart_items, pricing):
         messages.warning(request, problem)
 
     if request.user.is_authenticated and 'form_data' not in context:
@@ -1178,9 +1182,8 @@ def _whatsapp_link(request, order, settings_obj=None):
         "",
         "*Products purchased:*",
     ]
-    cart_colors = request.session.get('cart_colors', {}) if request else {}
     for item in order.items.select_related('product'):
-        color_val = getattr(item, 'color', '') or cart_colors.get(str(item.product_id), '')
+        color_val = item.color
         color_tag = f" [Colour: {color_val}]" if color_val else ""
         sku_val = getattr(item, 'sku', '')
         sku_tag = f" (SKU: {sku_val})" if sku_val else ""
@@ -1237,7 +1240,7 @@ def apply_coupon(request):
     if not coupon:
         return JsonResponse({'ok': False, 'error': 'Invalid coupon code.'}, status=400)
 
-    discount, err = coupon.calculate_discount(base_total)
+    discount, err = coupon.calculate_discount(base_total, user=request.user)
     if err:
         return JsonResponse({'ok': False, 'error': err}, status=400)
 
@@ -2091,9 +2094,9 @@ def save_cart_contact(request):
     if not cart:
         return JsonResponse({'status': 'no_cart'})
 
-    full_name = (request.POST.get('full_name') or '').strip()
-    email = (request.POST.get('email') or '').strip()
-    mobile_number = (request.POST.get('mobile_number') or '').strip()
+    full_name = (request.POST.get('full_name') or '').strip()[:200]
+    email = (request.POST.get('email') or '').strip()[:200]
+    mobile_number = (request.POST.get('mobile_number') or '').strip()[:30]
 
     changed = False
     if full_name and cart.customer_name != full_name:

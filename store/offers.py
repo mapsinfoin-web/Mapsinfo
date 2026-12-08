@@ -87,13 +87,19 @@ def eligible_gifts(offer):
     return [p for p in offer.free_products.all() if p.is_active and p.stock > 0]
 
 
+def _paid_quantity(cart, product_id):
+    """Units of a product in the cart across ALL its lines (one line per colour)."""
+    return sum(CartItem.objects.filter(cart=cart, product_id=product_id, is_active=True)
+               .values_list('quantity', flat=True))
+
+
 def gift_slots_left(cart, offer):
     """How many more free gifts the customer may still pick for this offer."""
-    main = CartItem.objects.filter(cart=cart, product_id=offer.main_product_id, is_active=True).first()
-    if main is None:
+    main_qty = _paid_quantity(cart, offer.main_product_id)
+    if main_qty <= 0:
         return 0
     used = sum(g.quantity for g in CartGift.objects.filter(cart=cart, offer=offer))
-    return max(entitlement(offer, main.quantity) - used, 0)
+    return max(entitlement(offer, main_qty) - used, 0)
 
 
 def add_gift(cart, offer, gift_product_id):
@@ -101,8 +107,8 @@ def add_gift(cart, offer, gift_product_id):
     Validate and add ONE free gift. Returns (ok, message).
     Used by the cart page buttons and by "Add to cart" on the product page.
     """
-    main_item = CartItem.objects.filter(cart=cart, product_id=offer.main_product_id, is_active=True).first()
-    if main_item is None:
+    main_qty = _paid_quantity(cart, offer.main_product_id)
+    if main_qty <= 0:
         return False, "Add the main product to your cart first."
 
     product = next((p for p in offer.free_products.all() if p.pk == gift_product_id), None)
@@ -110,7 +116,7 @@ def add_gift(cart, offer, gift_product_id):
         return False, "That product is not one of the free gifts for this offer."
 
     gifts = list(CartGift.objects.filter(cart=cart, offer=offer))
-    allowed = entitlement(offer, main_item.quantity)
+    allowed = entitlement(offer, main_qty)
     if sum(g.quantity for g in gifts) >= allowed:
         if allowed == 1 and gifts:
             # Only one gift allowed: choosing another one swaps it
@@ -119,8 +125,7 @@ def add_gift(cart, offer, gift_product_id):
         else:
             return False, "You have already chosen all your free gifts. Remove one to pick another."
 
-    paid_same = (CartItem.objects.filter(cart=cart, product_id=product.pk)
-                 .values_list('quantity', flat=True).first() or 0)
+    paid_same = _paid_quantity(cart, product.pk)
     other_gifts = sum(g.quantity for g in CartGift.objects.filter(cart=cart, product_id=product.pk))
     if paid_same + other_gifts + 1 > product.stock:
         return False, f"Sorry, {product.title} is out of stock."
@@ -146,15 +151,14 @@ def auto_fill_single_gift(cart, offer):
     if len(choices) != 1:
         return None
     product = choices[0]
-    main_item = CartItem.objects.filter(cart=cart, product_id=offer.main_product_id, is_active=True).first()
-    if main_item is None:
+    main_qty = _paid_quantity(cart, offer.main_product_id)
+    if main_qty <= 0:
         return None
 
-    allowed = entitlement(offer, main_item.quantity)
+    allowed = entitlement(offer, main_qty)
     gift = CartGift.objects.filter(cart=cart, offer=offer, product=product).first()
     have = gift.quantity if gift else 0
-    paid_same = (CartItem.objects.filter(cart=cart, product_id=product.pk)
-                 .values_list('quantity', flat=True).first() or 0)
+    paid_same = _paid_quantity(cart, product.pk)
     target = min(allowed, max(product.stock - paid_same, 0))
     if target <= have:
         return None
@@ -179,7 +183,9 @@ def sync_gifts(cart, offers=None):
 
     offers = live_offers() if offers is None else offers
     live_by_id = {offer.pk: offer for offer in offers}
-    paid = {i.product_id: i.quantity for i in CartItem.objects.filter(cart=cart, is_active=True)}
+    paid = defaultdict(int)
+    for product_id, qty in CartItem.objects.filter(cart=cart, is_active=True).values_list('product_id', 'quantity'):
+        paid[product_id] += qty
     allocated = defaultdict(int)  # offer_id -> gift units kept
     reserved = defaultdict(int)   # product_id -> gift units kept (for the stock check)
 
@@ -302,58 +308,89 @@ def calculate(cart_items, gifts=None, offers=None, quantity_offers=None):
         item.offer = offer
         item.my_gifts, item.gift_entitled, item.gift_slots_left, item.gift_choices = [], 0, 0, []
         if offer and (not offer.discount_percentage or offer.discount_percentage >= 100):
-            entitled = entitlement(offer, item.quantity)
+            entitled = entitlement(offer, paid_qty_by_product[item.product_id])
             mine = chosen.get(offer.pk, [])
             item.my_gifts = mine
             item.gift_entitled = entitled
             item.gift_slots_left = max(entitled - sum(g.quantity for g in mine), 0)
             item.gift_choices = [p for p in offer.free_products.all() if p.is_active and p.stock > 0]
 
-    # Cross-product percentage bundle discounts (e.g. Buy Testing1, get ABC at 10% off)
+    # Cross-product percentage bundle discounts (e.g. Buy Testing1, get ABC at 10% off).
+    # Worked out once per offer from the main product's TOTAL quantity (all colours), and each
+    # target unit can only be discounted once even if several offers point at it.
+    bundle_discounted = defaultdict(int)   # target cart line id(item) -> units already discounted
+    seen_offers = set()
     for main_item in items:
         offer = by_main.get(main_item.product_id)
-        if not offer or not offer.discount_percentage or offer.discount_percentage >= 100:
+        if not offer or offer.pk in seen_offers or not offer.discount_percentage or offer.discount_percentage >= 100:
             continue
+        seen_offers.add(offer.pk)
 
         bundle_target_ids = set(offer.free_products.values_list('pk', flat=True))
         if not bundle_target_ids:
             continue
 
-        allowed_bundle_units = entitlement(offer, main_item.quantity)
+        allowed_bundle_units = entitlement(offer, paid_qty_by_product[main_item.product_id])
         for target_item in items:
-            if target_item.product_id in bundle_target_ids and target_item.product_id != main_item.product_id:
-                eligible_qty = min(target_item.quantity, allowed_bundle_units)
-                if eligible_qty > 0:
-                    unit_p = getattr(target_item, 'unit_price', getattr(target_item.product, 'price', Decimal('0')))
-                    pct = offer.discount_percentage / Decimal('100')
-                    bundle_saving = (unit_p * pct * eligible_qty).quantize(Decimal('0.01'))
-                    target_item.bundle_discount += bundle_saving
-                    target_item.bundle_offer = offer
-                    target_item.line_total = max(target_item.line_total - bundle_saving, Decimal('0'))
-                    discount += bundle_saving
+            if allowed_bundle_units <= 0:
+                break
+            if target_item.product_id not in bundle_target_ids or target_item.product_id == main_item.product_id:
+                continue
+            eligible_qty = min(target_item.quantity - bundle_discounted[id(target_item)], allowed_bundle_units)
+            if eligible_qty <= 0:
+                continue
+            unit_p = getattr(target_item, 'unit_price', getattr(target_item.product, 'price', Decimal('0')))
+            pct = offer.discount_percentage / Decimal('100')
+            bundle_saving = (unit_p * pct * eligible_qty).quantize(Decimal('0.01'))
+            bundle_discounted[id(target_item)] += eligible_qty
+            allowed_bundle_units -= eligible_qty
+            if bundle_saving <= 0:
+                continue
+            target_item.bundle_discount += bundle_saving
+            target_item.bundle_offer = offer
+            target_item.line_total = max(target_item.line_total - bundle_saving, Decimal('0'))
+            discount += bundle_saving
 
-                    entry_key = f"bundle_{offer.pk}_{target_item.product_id}"
-                    if entry_key not in applied:
-                        applied[entry_key] = {
-                            'id': entry_key,
-                            'name': offer.name or f"Bundle Deal: Buy {main_item.product.title} & Get {int(offer.discount_percentage)}% Off {target_item.product.title}",
-                            'type': 'bundle',
-                            'badge': f"Bundle: {int(offer.discount_percentage)}% Off",
-                            'discount': Decimal('0'),
-                            'items': []
-                        }
-                    applied[entry_key]['discount'] += bundle_saving
-                    applied[entry_key]['items'].append({
-                        'product': target_item.product.title,
-                        'quantity': eligible_qty,
-                        'discount': str(bundle_saving)
-                    })
-                    allowed_bundle_units -= eligible_qty
-                    if allowed_bundle_units <= 0:
-                        break
+            entry_key = f"bundle_{offer.pk}_{target_item.product_id}"
+            if entry_key not in applied:
+                applied[entry_key] = {
+                    'id': entry_key,
+                    'name': offer.name or f"Bundle Deal: Buy {main_item.product.title} & Get {int(offer.discount_percentage)}% Off {target_item.product.title}",
+                    'type': 'bundle',
+                    'badge': f"Bundle: {int(offer.discount_percentage)}% Off",
+                    'discount': Decimal('0'),
+                    'items': []
+                }
+            applied[entry_key]['discount'] += bundle_saving
+            applied[entry_key]['items'].append({
+                'product': target_item.product.title,
+                'quantity': eligible_qty,
+                'discount': str(bundle_saving)
+            })
 
     # Product-level Offers (Offers 1-4 configured directly on Product in Admin)
     reserved_free = defaultdict(int)
+    combo_used = defaultdict(int)   # product_id -> units already given the combo 10% (counted once)
+
+    def _combo_discount(product_id, units, label):
+        """Take 10% off `units` units of a product, spread over its cart lines. Returns the saving."""
+        saving_total = Decimal('0')
+        for line in items_by_product.get(product_id, []):
+            if units <= 0:
+                break
+            free_in_line = line.quantity - getattr(line, '_combo_units', 0)
+            n = min(free_in_line, units)
+            if n <= 0:
+                continue
+            line_unit = getattr(line, 'unit_price', getattr(line.product, 'price', Decimal('0')))
+            saving = (line_unit * Decimal('0.10') * n).quantize(Decimal('0.01'))
+            line._combo_units = getattr(line, '_combo_units', 0) + n
+            line.product_offer_discount += saving
+            line.product_offer_label = label
+            line.line_total = max(line.line_total - saving, Decimal('0'))
+            saving_total += saving
+            units -= n
+        return saving_total
     for item in items:
         prod = item.product
         otype = getattr(prod, 'offer_type', 'NONE')
@@ -432,32 +469,28 @@ def calculate(cart_items, gifts=None, offers=None, quantity_offers=None):
 
         elif otype == 'CROSS_10_OFF' and prod.offer_partner_product_id:
             partner = prod.offer_partner_product
-            partner_items = items_by_product.get(partner.pk, [])
-            if partner_items:
-                partner_item = partner_items[0]
-                pair_qty = min(item.quantity, partner_item.quantity)
+            if partner.pk in items_by_product and partner.pk != prod.pk:
+                pair_qty = min(
+                    paid_qty_by_product[prod.pk] - combo_used[prod.pk],
+                    paid_qty_by_product[partner.pk] - combo_used[partner.pk],
+                )
                 if pair_qty > 0:
-                    p_unit_price = getattr(partner_item, 'unit_price', getattr(partner, 'price', Decimal('0')))
-                    saving_x = (unit_price * Decimal('0.10') * pair_qty).quantize(Decimal('0.01'))
-                    saving_y = (p_unit_price * Decimal('0.10') * pair_qty).quantize(Decimal('0.01'))
-                    total_pair_saving = saving_x + saving_y
-                    if saving_x > 0:
-                        item.product_offer_discount += saving_x
-                        item.product_offer_label = f"Combo 10% Off (with {partner.title})"
-                        item.line_total = max(item.line_total - saving_x, Decimal('0'))
-                    if saving_y > 0:
-                        partner_item.product_offer_discount += saving_y
-                        partner_item.product_offer_label = f"Combo 10% Off (with {prod.title})"
-                        partner_item.line_total = max(partner_item.line_total - saving_y, Decimal('0'))
+                    combo_used[prod.pk] += pair_qty
+                    combo_used[partner.pk] += pair_qty
+                    total_pair_saving = (
+                        _combo_discount(prod.pk, pair_qty, f"Combo 10% Off (with {partner.title})")
+                        + _combo_discount(partner.pk, pair_qty, f"Combo 10% Off (with {prod.title})")
+                    )
                     discount += total_pair_saving
-                    key = f"prod_cross_{prod.pk}_{partner.pk}"
-                    applied[key] = {
+                    key = f"prod_cross_{min(prod.pk, partner.pk)}_{max(prod.pk, partner.pk)}"
+                    entry = applied.setdefault(key, {
                         'id': key,
                         'name': f"Buy {prod.title} + {partner.title} — 10% Off Both",
                         'type': 'product_offer',
                         'badge': "Combo Deal: 10% Off Both",
-                        'discount': total_pair_saving,
-                    }
+                        'discount': Decimal('0'),
+                    })
+                    entry['discount'] += total_pair_saving
             else:
                 item.product_offer_nudge = f"Add {partner.title} to get 10% OFF on BOTH products!"
                 item.product_offer_partner_cta = partner
