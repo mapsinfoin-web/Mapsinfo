@@ -24,6 +24,7 @@ urlpatterns = [
     # Customer Dashboard
     path('account/', views.account_profile, name='account_profile'),
     path('my-orders/', views.my_orders, name='my_orders'),
+    path('my-orders/<int:order_id>/cancel/', views.cancel_order, name='cancel_order'),
     # Collections paths
     path('collections/', views.collections, name='collections'),
     path('collections/<slug:slug>/', views.collection_detail, name='collection_detail'),

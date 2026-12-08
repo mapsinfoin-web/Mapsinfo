@@ -1315,6 +1315,27 @@ def my_orders(request):
 
 
 @login_required(login_url='store:login_user')
+@require_POST
+def cancel_order(request, order_id):
+    """Allow customers to cancel their own pending/confirmed (unshipped) orders and restore stock."""
+    with transaction.atomic():
+        order = get_object_or_404(Order.objects.select_for_update(), pk=order_id, user=request.user)
+        if order.status == 'CANCELLED':
+            messages.info(request, f"Order #{order.pk} is already cancelled.")
+            return redirect('store:my_orders')
+        if order.status not in ('PENDING', 'CONFIRMED'):
+            messages.error(request, f"Order #{order.pk} cannot be cancelled because it is already {order.get_status_display()}.")
+            return redirect('store:my_orders')
+
+        order.status = 'CANCELLED'
+        order.save(update_fields=['status'])
+        order.release_reservations()
+
+    messages.success(request, f"Order #{order.pk} has been cancelled.")
+    return redirect('store:my_orders')
+
+
+@login_required(login_url='store:login_user')
 def account_profile(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
     if request.method == 'POST':

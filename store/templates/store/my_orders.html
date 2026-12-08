@@ -163,6 +163,12 @@
             <a href="{% url 'store:logout_user' %}" style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: #ffffff; border: 1.5px solid #FCA5A5; color: #DC2626; font-size: 13.5px; font-weight: 600; text-decoration: none; transition: all .2s; box-shadow: 0 2px 6px rgba(220,38,38,0.06);"><i class="fas fa-sign-out-alt"></i> Logout</a>
         </div>
 
+        {% for message in messages %}
+        <div style="padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 14px; font-weight: 600; background: {% if 'error' in message.tags %}#fef2f2; color: #991b1b; border: 1px solid #fecaca;{% elif 'success' in message.tags %}#ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% else %}#eff6ff; color: #1e40af; border: 1px solid #bfdbfe;{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+
         {% for order in orders %}
         <section class="order">
             <div class="order-top">
@@ -205,6 +211,12 @@
                     <div class="grand">₹{{ order.amount_paid }}</div>
                     {% if not order.is_paid and order.status != 'CANCELLED' %}
                     <a href="{% url 'store:order_payment' order.id %}" class="btn"><i class="fas fa-qrcode"></i> {% if order.payment_screenshot %}View payment{% else %}Pay now / upload screenshot{% endif %}</a>
+                    {% endif %}
+                    {% if order.status == 'PENDING' or order.status == 'CONFIRMED' %}
+                    <form method="POST" action="{% url 'store:cancel_order' order.id %}" onsubmit="return confirm('Cancel Order #{{ order.id }}? This cannot be undone.');" style="display:inline-block; margin-left:8px;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn" style="background:#fff; color:#dc2626; border:1.5px solid #fca5a5; cursor:pointer;"><i class="fas fa-times-circle"></i> Cancel Order</button>
+                    </form>
                     {% endif %}
                 </div>
             </div>
