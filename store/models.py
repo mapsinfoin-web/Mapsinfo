@@ -1573,6 +1573,13 @@ class Order(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def can_customer_cancel(self):
+        """Customers can cancel PENDING/CONFIRMED orders only within 5 hours of placing them."""
+        if self.status not in ('PENDING', 'CONFIRMED') or not self.date_ordered:
+            return False
+        return (timezone.now() - self.date_ordered) <= timezone.timedelta(hours=5)
+
+    @property
     def payment_status(self):
         if self.status == 'CANCELLED':
             return 'CANCELLED'

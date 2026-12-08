@@ -1326,6 +1326,9 @@ def cancel_order(request, order_id):
         if order.status not in ('PENDING', 'CONFIRMED'):
             messages.error(request, f"Order #{order.pk} cannot be cancelled because it is already {order.get_status_display()}.")
             return redirect('store:my_orders')
+        if not order.can_customer_cancel:
+            messages.error(request, f"Order #{order.pk} can only be cancelled within 5 hours of placing the order.")
+            return redirect('store:my_orders')
 
         order.status = 'CANCELLED'
         order.save(update_fields=['status'])
