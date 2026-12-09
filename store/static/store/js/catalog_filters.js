@@ -319,6 +319,4 @@
         applyClient();
         syncUrl();
     }
-    var hasDrawerFilter = SINGLE.some(function (k) { return k !== 'cat' && state[k] !== 'all'; }) || state.special.length > 0;
-    if (hasDrawerFilter) toggleDrawer(true);
 })();
