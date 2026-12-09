@@ -678,7 +678,7 @@ class Product(models.Model):
             # 2. Oxidised Silver
             if (
                 has_word(title_l, ['oxidised', 'oxidized', 'silver', 'boho', 'antique', 'tribal', 'black', 'mehrunissa', 'talisman', 'jhumk', 'chandbali'])
-                or has_word(desc_l, ['oxidised', 'oxidized', 'silver'])
+                or has_word(desc_l, ['oxidised', 'oxidized'])
                 or bool(styles & {'jhumke', 'chandbali', 'bangles-cuffs'})
                 or bool(colors & {'silver', 'black'})
             ):
