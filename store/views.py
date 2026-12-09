@@ -32,8 +32,8 @@ from .models import (
     Cart, CartGift, CartItem, Category, ContactInquiry, Coupon, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, RestockAlert, Wishlist
 )
 from .catalog import (
-    SORT_LABELS, active_filter_count, apply_filters, clean_search_query, client_state, color_facets,
-    parse_filter_state, price_facets, product_matches, sort_products, special_facets, state_querystring,
+    SORT_LABELS, active_filter_count, apply_filters, attach_review_stats, clean_search_query, client_state,
+    color_facets, parse_filter_state, price_facets, product_matches, sort_products, special_facets, state_querystring,
 )
 from .offers import (
     add_gift, attach_offers, auto_fill_single_gift, calculate as calculate_offers, eligible_gifts,
@@ -50,7 +50,8 @@ from .inventory import OutOfStock, available_quantity, resolve_variant, take as 
 
 def all_products(request):
     # Only fetch active products with prefetched relations for instant loading
-    all_active = list(Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').order_by('-created'))
+    all_active = list(Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').order_by('-created'))
+    attach_review_stats(all_active)
     # 4 newest active products for Latest Arrivals
     recent_products = all_active[:4]
     recent_ids = {p.pk for p in recent_products}
@@ -1683,7 +1684,7 @@ def collections(request):
     }
 
     # Base products for category context (all products loaded for instant client-side faceted filtering)
-    base_products_qs = Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').distinct().order_by('-created')
+    base_products_qs = Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').distinct().order_by('-created')
     if active_main_cat:
         base_products_qs = base_products_qs.filter(Q(category=active_main_cat) | Q(category__parent=active_main_cat) | Q(sub_categories__parent=active_main_cat))
 
@@ -1702,6 +1703,7 @@ def collections(request):
     subcategories = [s for s in subcategories if s.product_count > 0]
 
     products = attach_offers(base_products)
+    attach_review_stats(products)
     listing = _build_listing(
         request, products, mode='client',
         sub_filters=[{'slug': s.slug_lower, 'name': s.name, 'count': s.product_count} for s in subcategories],
@@ -1742,7 +1744,7 @@ def collection_detail(request, slug):
     all_main_products = list(Product.objects.filter(
         Q(category=main_cat) | Q(category__parent=main_cat) | Q(sub_categories__parent=main_cat),
         is_active=True
-    ).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').distinct().order_by('-created'))
+    ).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').distinct().order_by('-created'))
     total_main_count = len(all_main_products)
 
     # A sub-collection page (/collections/studs/) shows only that sub-category; every other
@@ -1753,6 +1755,7 @@ def collection_detail(request, slug):
     else:
         products = all_main_products
     products = attach_offers(products)
+    attach_review_stats(products)
 
     listing = _build_listing(request, products, mode='client', style_category=category)
 
@@ -1995,13 +1998,14 @@ def search_products(request):
         product_list = Product.objects.filter(
             base_search,
             is_active=True
-        ).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'gallery_images').distinct().order_by('-id')
+        ).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').distinct().order_by('-id')
     else:
         product_list = Product.objects.none()
 
     listing = _build_listing(request, product_list, mode='server', extra_params={'q': query} if query else None, anchor='search-results')
     page_obj = Paginator(listing['filtered'], 20).get_page(request.GET.get('page'))
     attach_offers(page_obj.object_list)
+    attach_review_stats(page_obj.object_list)
 
     user_wishlist = []
     if request.user.is_authenticated:
@@ -2017,7 +2021,7 @@ def search_products(request):
 
 def sale_products(request):
     # On sale = base price or any available colour discounted below its MRP
-    all_active = Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'gallery_images').order_by('-id')
+    all_active = Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').order_by('-id')
     sale_list = [p for p in all_active if p.is_on_sale]
 
     # Root-category tabs, only for categories that actually have deals
@@ -2032,6 +2036,7 @@ def sale_products(request):
 
     page_obj = Paginator(sale_list, 12).get_page(request.GET.get('page'))
     attach_offers(page_obj.object_list)
+    attach_review_stats(page_obj.object_list)
 
     user_wishlist = []
     if request.user.is_authenticated:

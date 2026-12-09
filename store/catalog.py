@@ -334,3 +334,28 @@ def client_state(state, mode, extra_params=None):
         'priceLabels': {k: v[0] for k, v in PRICE_BUCKET_MAP.items()},
         'specialLabels': SPECIAL_LABELS,
     }
+
+
+def attach_review_stats(products):
+    """Populate _cached_review_count and _cached_average_rating on products in 1 SQL query."""
+    prods = list(products)
+    if not prods:
+        return prods
+    from django.db.models import Avg, Count
+    from .models import ProductReview
+
+    ids = {p.pk for p in prods}
+    rows = (
+        ProductReview.objects.filter(product_id__in=ids, is_approved=True)
+        .values('product_id')
+        .annotate(cnt=Count('id'), avg=Avg('rating'))
+    )
+    stats = {
+        r['product_id']: (r['cnt'], round(float(r['avg']), 1) if r['avg'] else None)
+        for r in rows
+    }
+    for p in prods:
+        cnt, avg = stats.get(p.pk, (0, None))
+        p._cached_review_count = cnt
+        p._cached_average_rating = avg
+    return prods

@@ -725,6 +725,8 @@ class Product(models.Model):
 
     @property
     def average_rating(self):
+        if hasattr(self, '_cached_average_rating'):
+            return self._cached_average_rating
         reviews = self.approved_reviews
         if not reviews.exists():
             return None
@@ -734,6 +736,8 @@ class Product(models.Model):
 
     @property
     def review_count(self):
+        if hasattr(self, '_cached_review_count'):
+            return self._cached_review_count
         return self.approved_reviews.count()
 
     def save(self, *args, **kwargs):
