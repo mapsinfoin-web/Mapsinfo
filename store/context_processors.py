@@ -69,16 +69,31 @@ def cart_item_count(request):
     except Exception:
         user_wishlist = []
 
-    # Active Store Notifications & Announcements (cached 60s)
+    # Active Store Notifications & Announcements (global cached 60s, plus private per-user notifications)
     notifications = []
     announcements = []
     try:
-        notifications = cache.get_or_set(
-            'store_active_notifications',
-            lambda: list(Notification.objects.filter(is_active=True).select_related('product', 'category')[:10]),
+        global_notifications = cache.get_or_set(
+            'store_global_notifications',
+            lambda: list(
+                Notification.objects.filter(is_active=True, user__isnull=True)
+                .select_related('product', 'category')[:10]
+            ),
             60,
         )
-        announcements = [n for n in notifications if n.show_in_announcement_bar]
+        announcements = [n for n in global_notifications if n.show_in_announcement_bar]
+        if hasattr(request, 'user') and request.user.is_authenticated:
+            user_notifications = list(
+                Notification.objects.filter(is_active=True, user=request.user)
+                .select_related('product', 'category')[:10]
+            )
+            notifications = sorted(
+                user_notifications + global_notifications,
+                key=lambda n: n.created_at,
+                reverse=True,
+            )[:10]
+        else:
+            notifications = global_notifications
     except Exception:
         notifications = []
         announcements = []

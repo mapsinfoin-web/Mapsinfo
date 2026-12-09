@@ -1134,6 +1134,19 @@ def checkout(request):
         # Send the order-placed email only after the order is safely saved
         from .emails import send_order_placed_email
         send_order_placed_email(order)
+        messages.success(request, "You have successfully placed an order!")
+        if order.user_id:
+            from .models import Notification
+            Notification.objects.create(
+                user=order.user,
+                title=f"Order #{order.id} Placed",
+                message="You have successfully placed an order.",
+                notification_type='info',
+                badge_text='ORDER PLACED',
+                link_url=f"/order/{order.id}/pay/",
+                link_text="View Order",
+                show_in_announcement_bar=False,
+            )
 
         # Next: the Paytm QR page, where the customer pays and uploads the screenshot
         return redirect('store:order_payment', order_id=order.id)

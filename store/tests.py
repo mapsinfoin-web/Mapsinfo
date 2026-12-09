@@ -647,3 +647,93 @@ class OfferMathTests(TestCase):
         CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_blue, quantity=1)
         from store.offers import gift_slots_left
         self.assertEqual(gift_slots_left(self.cart, offer), 2)
+
+
+class PrivateNotificationsAndRestockTests(TestCase):
+    def setUp(self):
+        from store.models import Notification
+        self.Notification = Notification
+        self.user_a = User.objects.create_user(username='notif_a', password='pw', email='a@example.com')
+        self.user_b = User.objects.create_user(username='notif_b', password='pw', email='b@example.com')
+        self.cat = Category.objects.create(name='Earrings', slug='earrings')
+        self.prod = Product.objects.create(category=self.cat, title='Halo Stud', sku='HS-1', price=Decimal('1000'), stock=2)
+        self.oos_prod = Product.objects.create(category=self.cat, title='OOS Drop', sku='OD-1', price=Decimal('700'), stock=0)
+
+    def test_order_placed_and_cancelled_create_private_notifications_only_for_buyer(self):
+        from unittest.mock import patch
+        c = Client()
+        c.force_login(self.user_a)
+        c.post(reverse('store:add_cart', args=[self.prod.pk]), {'quantity': 1})
+
+        with patch('store.emails.send_resend_email', return_value=True) as mock_mail:
+            resp = c.post(reverse('store:checkout'), {
+                'full_name': 'Alice',
+                'email': 'a@example.com',
+                'mobile_number': '9876543210',
+                'flat_no': '101',
+                'street_area': 'MG Road',
+                'landmark': 'Near Metro',
+                'city': 'Mumbai',
+                'state': 'Maharashtra',
+                'postal_code': '400001',
+                'payment_method': 'COD',
+                'expected_total': '1000.00',
+            })
+        self.assertEqual(resp.status_code, 302)
+        order = Order.objects.get(user=self.user_a)
+
+        # Confirmation email includes exact phrase
+        self.assertTrue(any('You have successfully placed an order' in call.args[2] for call in mock_mail.call_args_list))
+
+        # Private notification created only for user_a
+        placed_notif = self.Notification.objects.filter(user=self.user_a, badge_text='ORDER PLACED').first()
+        self.assertIsNotNone(placed_notif)
+        self.assertIn('You have successfully placed an order', placed_notif.message)
+        self.assertFalse(placed_notif.show_in_announcement_bar)
+
+        # user_b cannot see user_a's notification
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        r_b = c_b.get(reverse('store:all_products'))
+        self.assertNotIn(placed_notif, r_b.context['store_notifications'])
+
+        # Cancelling order notifies user_a by email and private bell notification
+        with patch('store.emails.send_resend_email', return_value=True) as mock_cancel_mail:
+            r_cancel = c.post(reverse('store:cancel_order', args=[order.pk]))
+        self.assertEqual(r_cancel.status_code, 302)
+        self.assertTrue(any('Cancelled' in call.args[1] for call in mock_cancel_mail.call_args_list))
+        cancel_notif = self.Notification.objects.filter(user=self.user_a, badge_text='CANCELLED').first()
+        self.assertIsNotNone(cancel_notif)
+        r_b2 = c_b.get(reverse('store:all_products'))
+        self.assertNotIn(cancel_notif, r_b2.context['store_notifications'])
+
+    def test_restock_notifies_only_subscribed_user_not_everyone(self):
+        from unittest.mock import patch
+        from store.models import RestockAlert
+        c_a = Client()
+        c_a.force_login(self.user_a)
+
+        # Subscribing does NOT immediately trigger any restock email or notification
+        with patch('store.emails.send_resend_email', return_value=True) as mock_sub_mail:
+            resp = c_a.post(reverse('store:subscribe_restock_alert', args=[self.oos_prod.pk]), {'email': 'a@example.com'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(mock_sub_mail.call_count, 0)
+        self.assertEqual(self.Notification.objects.filter(notification_type='restock').count(), 0)
+        self.assertEqual(RestockAlert.objects.filter(product=self.oos_prod, user=self.user_a).count(), 1)
+
+        # When restocked, ONLY user_a receives email and private bell notification
+        with patch('store.emails.send_resend_email', return_value=True) as mock_restock_mail:
+            self.oos_prod.stock = 5
+            self.oos_prod.save()
+
+        self.assertEqual(mock_restock_mail.call_count, 1)
+        self.assertEqual(mock_restock_mail.call_args[0][0], 'a@example.com')
+
+        restock_notif = self.Notification.objects.filter(user=self.user_a, notification_type='restock').first()
+        self.assertIsNotNone(restock_notif)
+        self.assertFalse(restock_notif.show_in_announcement_bar)
+
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        r_b = c_b.get(reverse('store:all_products'))
+        self.assertNotIn(restock_notif, r_b.context['store_notifications'])

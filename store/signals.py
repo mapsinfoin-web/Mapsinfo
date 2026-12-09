@@ -224,6 +224,18 @@ def send_order_update_emails(sender, instance, created, **kwargs):
 
     if prev_status and instance.status != prev_status and instance.status in ('PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'):
         send_order_status_email(instance)
+        if instance.status == 'CANCELLED' and instance.user_id:
+            from store.models import Notification
+            Notification.objects.create(
+                user=instance.user,
+                title=f"Order #{instance.id} Cancelled",
+                message=f"Your Order #{instance.id} has been cancelled.",
+                notification_type='info',
+                badge_text='CANCELLED',
+                link_url="/my-orders/",
+                link_text="View My Orders",
+                show_in_announcement_bar=False,
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -232,6 +244,7 @@ def send_order_update_emails(sender, instance, created, **kwargs):
 def _notify_pending_restock_alerts(alerts_qs):
     from django.utils import timezone
     from store.emails import send_restock_alert_email
+    from store.models import Notification
 
     now = timezone.now()
     for alert in alerts_qs:
@@ -240,6 +253,18 @@ def _notify_pending_restock_alerts(alerts_qs):
                 alert.is_notified = True
                 alert.notified_at = now
                 alert.save(update_fields=['is_notified', 'notified_at'])
+                if alert.user_id:
+                    variant_label = f" ({alert.color.name})" if alert.color else ""
+                    Notification.objects.create(
+                        user=alert.user,
+                        title=f"{alert.product.title}{variant_label} is Back in Stock!",
+                        message="Good news! The item you asked to be notified about is back in stock.",
+                        notification_type='restock',
+                        badge_text='RESTOCKED',
+                        product=alert.product,
+                        link_text="Shop Restock",
+                        show_in_announcement_bar=False,
+                    )
         except Exception as exc:
             logger.warning("Failed sending restock alert %s: %s", alert.pk, exc)
 
@@ -272,3 +297,11 @@ def trigger_color_restock_alerts(sender, instance, created, **kwargs):
             color=instance, is_notified=False
         ).select_related('product', 'color')
         _notify_pending_restock_alerts(pending)
+
+
+@receiver(post_save, sender='store.Notification')
+@receiver(post_delete, sender='store.Notification')
+def invalidate_global_notification_cache(sender, instance, **kwargs):
+    if instance.user_id is None:
+        from django.core.cache import cache
+        cache.delete('store_global_notifications')

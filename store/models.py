@@ -1747,6 +1747,14 @@ class Notification(models.Model):
         ('info', 'Announcement / Update'),
     ]
 
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='notifications',
+        help_text="Leave empty for all visitors, or select a user for a private notification."
+    )
     title = models.CharField(
         max_length=150,
         help_text="Headline (e.g. 'Emerald Studs Restocked!', 'New Noor Bridal Collection Live!')"

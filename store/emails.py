@@ -137,11 +137,14 @@ def send_order_placed_email(order):
     site_url = getattr(settings, 'SITE_BASE_URL', 'https://mapscart.com').rstrip('/')
     pay_url = f"{site_url}/order/{order.id}/pay/"
     body = f"""
+        <div style="background:#DCFCE7;color:#166534;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;margin-bottom:16px;">
+            &#10004; You have successfully placed an order!
+        </div>
         <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-            Hi <strong>{escape(order.full_name)}</strong>, thank you for placing Order ID <strong>{order.id}</strong> with MAPSCART!
+            Hi <strong>{escape(order.full_name)}</strong>, thank you for placing Order ID <strong>{order.id}</strong> with MAPSCART.
         </p>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 14px;color:#2B3F57;">
-            Please complete your UPI / Paytm QR payment of <strong>&#8377;{order.amount_paid}</strong> and upload your payment screenshot if you haven't already.
+            Amount due: <strong>&#8377;{order.amount_paid}</strong>. Please upload your payment screenshot if you haven't already.
         </p>
         {_order_items_table(order)}
         <div style="background:#F8FAFC;border:1px solid #E1E9F0;border-radius:12px;padding:14px 16px;font-size:13.5px;color:#2B3F57;margin-bottom:20px;">
@@ -158,7 +161,7 @@ def send_order_placed_email(order):
     """
     html = _wrap_html(
         f"Order ID {order.id} Placed — MAPSCART",
-        f"Your MAPSCART Order ID {order.id} for Rs.{order.amount_paid} has been placed.",
+        f"You have successfully placed an order (Order ID {order.id}, Rs.{order.amount_paid}).",
         body,
     )
     send_resend_email(order.email, f"MAPSCART Order ID {order.id} Placed (₹{order.amount_paid})", html)
