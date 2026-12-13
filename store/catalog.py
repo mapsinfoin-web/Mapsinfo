@@ -296,14 +296,16 @@ def apply_filters(products, state):
 
 
 def sort_products(products, key):
-    """Stable sort; 'featured' keeps the incoming order."""
+    """Stable sort; always keeps in-stock items before sold-out items."""
     if key == 'price-asc':
-        return sorted(products, key=lambda p: product_prices(p)[0])
-    if key == 'price-desc':
-        return sorted(products, key=lambda p: product_prices(p)[0], reverse=True)
-    if key == 'newest':
-        return sorted(products, key=lambda p: p.created, reverse=True)
-    return list(products)
+        ordered = sorted(products, key=lambda p: product_prices(p)[0])
+    elif key == 'price-desc':
+        ordered = sorted(products, key=lambda p: product_prices(p)[0], reverse=True)
+    elif key == 'newest':
+        ordered = sorted(products, key=lambda p: p.created, reverse=True)
+    else:
+        ordered = list(products)
+    return sorted(ordered, key=lambda p: 0 if p.in_stock else 1)
 
 
 def state_querystring(state, extra=None):

@@ -205,6 +205,8 @@
         if (!grid || !cards.length) return;
         var num = function (c, a) { return parseFloat(c.getAttribute(a) || '0') || 0; };
         var sorted = cards.slice().sort(function (a, b) {
+            var stockDiff = (b.getAttribute('data-in-stock') === 'true' ? 1 : 0) - (a.getAttribute('data-in-stock') === 'true' ? 1 : 0);
+            if (stockDiff !== 0) return stockDiff;
             if (state.sort === 'price-asc') return num(a, 'data-price') - num(b, 'data-price') || num(a, 'data-order') - num(b, 'data-order');
             if (state.sort === 'price-desc') return num(b, 'data-price') - num(a, 'data-price') || num(a, 'data-order') - num(b, 'data-order');
             if (state.sort === 'newest') return num(b, 'data-created') - num(a, 'data-created') || num(a, 'data-order') - num(b, 'data-order');
