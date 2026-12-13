@@ -1,7 +1,7 @@
 # store/context_processors.py
 from django.core.cache import cache
 from django.db.models import Prefetch, Sum
-from .models import Cart, CartItem, Wishlist, Notification, Category
+from .models import Cart, CartGift, CartItem, Category, Notification, Product, Wishlist
 from .views import _cart_id
 
 WEDDING_OCCASIONS = [
@@ -120,10 +120,23 @@ def cart_item_count(request):
     bracelets_cat = nav_by_slug.get('bracelets')
 
     other_sub_items = []
+    try:
+        nonempty_cat_ids = cache.get_or_set(
+            'store_nonempty_cat_ids',
+            lambda: (
+                set(Product.objects.filter(is_active=True, category__isnull=False).values_list('category_id', flat=True))
+                | set(Product.objects.filter(is_active=True, sub_categories__isnull=False).values_list('sub_categories__id', flat=True))
+            ),
+            60,
+        )
+    except Exception:
+        nonempty_cat_ids = set()
+
     for c in nav_categories:
         if c.slug.lower() not in {'earrings', 'necklaces'}:
             for sub in c.subcategories.all():
-                other_sub_items.append({'parent_slug': c.slug, 'sub': sub})
+                if not nonempty_cat_ids or sub.id in nonempty_cat_ids:
+                    other_sub_items.append({'parent_slug': c.slug, 'sub': sub})
 
     return {
         'cart_count': count,

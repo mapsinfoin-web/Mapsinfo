@@ -1,0 +1,45 @@
+{% load static %}
+<!-- ===== FOOTER ===== -->
+<footer class="footer" id="footer">
+    <div class="container">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <div class="brand-logo">
+                    <img src="{% static 'new-logo.png' %}" alt="MAPSCART" class="brand-logo-text" />
+                </div>
+                <p>Handcrafted anti-tarnish plated jewellery designed for effortless everyday and festive wear, curated in Delhi.</p>
+                <div class="socials">
+                    <a href="https://www.instagram.com/mapscart_official" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                    <a href="https://www.facebook.com/profile.php?id=61593981695975" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="https://wa.me/919953595557" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                </div>
+            </div>
+            <div class="fcol">
+                <h4>Shop</h4>
+                <a href="{% url 'store:collection_detail' 'earrings' %}">Earrings</a>
+                <a href="{% url 'store:collection_detail' 'necklaces' %}">Necklaces</a>
+                <a href="{% url 'store:collection_detail' 'bracelets' %}">Bracelets</a>
+                <a href="{% url 'store:collections' %}">All Collections</a>
+            </div>
+            <div class="fcol">
+                <h4>Help</h4>
+                <a href="{% url 'store:my_orders' %}">Track Order</a>
+                <a href="{% url 'store:faq' %}">FAQs</a>
+                <a href="{% url 'store:contact' %}">Contact Support</a>
+                <a href="https://wa.me/919953595557" target="_blank" rel="noopener noreferrer">WhatsApp Concierge</a>
+            </div>
+            <div class="fcol">
+                <h4>Company</h4>
+                <a href="{% url 'store:about' %}">Our Story</a>
+                <a href="{% url 'store:collections' %}">Full Directory</a>
+                <a href="{% url 'store:sale' %}">Curated Sale</a>
+                <a href="{% url 'store:contact' %}">Store Support</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p style="margin:0">&copy; 2026 MAPSCART. All rights reserved.</p>
+            {% include 'store/includes/footer_payment_strip.html' %}
+            <div class="legal"><a href="{% url 'store:privacy' %}">Privacy</a><a href="{% url 'store:terms' %}">Terms</a><a href="{% url 'store:faq' %}">FAQ</a></div>
+        </div>
+    </div>
+</footer>
