@@ -109,10 +109,10 @@
                             </ul>
                         </div>
 
-                        <!-- Column 3: Bracelets & Cuffs -->
+                        <!-- Column 3: Rings & Bracelets -->
                         <div class="megamenu-col">
                             <h4 class="megamenu-heading">
-                                <a href="{% url 'store:collection_detail' 'bracelets' %}"><i class="fas fa-circle-notch"></i> Bracelets &amp; Cuffs</a>
+                                <a href="{% url 'store:collection_detail' 'bracelets' %}"><i class="fas fa-circle-notch"></i> Rings &amp; Cuffs</a>
                             </h4>
                             <ul class="megamenu-list">
                                 {% if nav_other_sub_items %}
@@ -120,7 +120,11 @@
                                     <li><a href="{% url 'store:collection_detail' item.parent_slug %}?sub={{ item.sub.slug }}">{{ item.sub.name }}</a></li>
                                     {% endfor %}
                                 {% else %}
-                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}">All Bracelets</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=solitaire-rings">Solitaire Rings</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=statement-rings">Statement Rings</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=adjustable-rings">Adjustable Rings</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=tennis-bracelets">Tennis Bracelets</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=bangles-cuffs">Cuffs &amp; Bangles</a></li>
                                 {% endif %}
                                 <li class="megamenu-all"><a href="{% url 'store:collections' %}"><span>Full Directory</span> <i class="fas fa-arrow-right"></i></a></li>
                             </ul>
