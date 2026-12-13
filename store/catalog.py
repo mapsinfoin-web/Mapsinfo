@@ -107,7 +107,7 @@ SORT_LABELS = {
 SORT_KEYS = tuple(SORT_LABELS)
 
 # "New Drop" = added to the catalogue within this many days.
-NEW_ARRIVAL_DAYS = 30
+NEW_ARRIVAL_DAYS = 7
 
 FILTER_PARAMS = ('cat', 'sub', 'color', 'price', 'occasion', 'finish', 'special', 'sort')
 
