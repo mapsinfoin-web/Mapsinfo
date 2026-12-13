@@ -2038,6 +2038,7 @@
                 .trending-carousel-wrap { position: relative; }
                 .trending-carousel-track {
                     display: flex;
+                    align-items: stretch;
                     gap: 20px;
                     overflow-x: auto;
                     scroll-behavior: smooth;
@@ -2051,6 +2052,8 @@
                     flex: 0 0 calc(25% - 15px);
                     min-width: 240px;
                     scroll-snap-align: start;
+                    height: auto !important;
+                    align-self: stretch;
                 }
                 .tc-nav-btn {
                     position: absolute;
