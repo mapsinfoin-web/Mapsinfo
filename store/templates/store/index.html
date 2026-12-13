@@ -1,4 +1,4 @@
-{% load static %}
+{% load static store_extras %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1758,99 +1758,117 @@
             <div class="container">
                 <div class="story-bubbles-scroll" role="navigation" aria-label="Quick Category Stories">
                     <!-- 1. Earrings -->
+                    {% if story_bubbles.earrings %}
                     <a href="{% url 'store:collection_detail' 'earrings' %}" class="story-bubble-item">
                         <div class="story-bubble-ring">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=260&auto=format&fit=crop" alt="Earrings" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.earrings.image.url|cld_thumb:260 }}" alt="Earrings" class="story-bubble-img" loading="lazy" />
                             </div>
                         </div>
                         <span class="story-bubble-label">Earrings</span>
                     </a>
+                    {% endif %}
 
                     <!-- 2. Necklaces -->
+                    {% if story_bubbles.necklaces %}
                     <a href="{% url 'store:collection_detail' 'necklaces' %}" class="story-bubble-item">
                         <div class="story-bubble-ring">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1599643477877-530eb83abc8e?q=80&w=260&auto=format&fit=crop" alt="Necklaces" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.necklaces.image.url|cld_thumb:260 }}" alt="Necklaces" class="story-bubble-img" loading="lazy" />
                             </div>
                         </div>
                         <span class="story-bubble-label">Necklaces</span>
                     </a>
+                    {% endif %}
 
                     <!-- 3. Chokers -->
+                    {% if story_bubbles.chokers %}
                     <a href="{% url 'store:collections' %}?sub=chokers-sets" class="story-bubble-item">
                         <div class="story-bubble-ring hot">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1544441893-675973e31985?q=80&w=260&auto=format&fit=crop" alt="Chokers" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.chokers.image.url|cld_thumb:260 }}" alt="Chokers" class="story-bubble-img" loading="lazy" />
                             </div>
                             <span class="story-bubble-badge">HOT</span>
                         </div>
                         <span class="story-bubble-label">Chokers</span>
                     </a>
+                    {% endif %}
 
                     <!-- 4. Rings -->
+                    {% if story_bubbles.rings %}
                     <a href="{% url 'store:collection_detail' 'rings' %}" class="story-bubble-item">
                         <div class="story-bubble-ring">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=260&auto=format&fit=crop" alt="Rings" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.rings.image.url|cld_thumb:260 }}" alt="Rings" class="story-bubble-img" loading="lazy" />
                             </div>
                         </div>
                         <span class="story-bubble-label">Rings</span>
                     </a>
+                    {% endif %}
 
                     <!-- 5. Bracelets -->
+                    {% if story_bubbles.bracelets %}
                     <a href="{% url 'store:collection_detail' 'bracelets' %}" class="story-bubble-item">
                         <div class="story-bubble-ring">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=260&auto=format&fit=crop" alt="Bracelets" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.bracelets.image.url|cld_thumb:260 }}" alt="Bracelets" class="story-bubble-img" loading="lazy" />
                             </div>
                         </div>
                         <span class="story-bubble-label">Bracelets</span>
                     </a>
+                    {% endif %}
 
                     <!-- 6. Wedding Edit -->
+                    {% if story_bubbles.wedding %}
                     <a href="{% url 'store:collections' %}?occasion=wedding-bridal" class="story-bubble-item">
                         <div class="story-bubble-ring">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1596944924616-7b38e7cfac36?q=80&w=260&auto=format&fit=crop" alt="Wedding Edit" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.wedding.image.url|cld_thumb:260 }}" alt="Wedding Edit" class="story-bubble-img" loading="lazy" />
                             </div>
                             <span class="story-bubble-badge gold">BRIDAL</span>
                         </div>
                         <span class="story-bubble-label">Wedding Edit</span>
                     </a>
+                    {% endif %}
 
                     <!-- 7. Anti-Tarnish -->
-                    <a href="{% url 'store:collections' %}?metal=anti-tarnish" class="story-bubble-item">
+                    {% if story_bubbles.antitarnish %}
+                    <a href="{% url 'store:collections' %}?finish=anti-tarnish-gold" class="story-bubble-item">
                         <div class="story-bubble-ring">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=260&auto=format&fit=crop" alt="Anti-Tarnish Gold" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.antitarnish.image.url|cld_thumb:260 }}" alt="Anti-Tarnish Gold" class="story-bubble-img" loading="lazy" />
                             </div>
                             <span class="story-bubble-badge gold">PURE</span>
                         </div>
                         <span class="story-bubble-label">Anti-Tarnish</span>
                     </a>
+                    {% endif %}
 
                     <!-- 8. Under 499 -->
+                    {% if story_bubbles.under499 %}
                     <a href="{% url 'store:collections' %}?price=under-499" class="story-bubble-item">
                         <div class="story-bubble-ring">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=260&auto=format&fit=crop" alt="Under 499" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.under499.image.url|cld_thumb:260 }}" alt="Under 499" class="story-bubble-img" loading="lazy" />
                             </div>
                             <span class="story-bubble-badge">₹499</span>
                         </div>
                         <span class="story-bubble-label">Under ₹499</span>
                     </a>
+                    {% endif %}
 
                     <!-- 9. Sale 50% -->
+                    {% if story_bubbles.sale %}
                     <a href="{% url 'store:sale' %}" class="story-bubble-item">
                         <div class="story-bubble-ring hot">
                             <div class="story-bubble-inner">
-                                <img src="https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?q=80&w=260&auto=format&fit=crop" alt="Sale Deals" class="story-bubble-img" loading="lazy" />
+                                <img src="{{ story_bubbles.sale.image.url|cld_thumb:260 }}" alt="Sale Deals" class="story-bubble-img" loading="lazy" />
                             </div>
                             <span class="story-bubble-badge">50% OFF</span>
                         </div>
                         <span class="story-bubble-label" style="color:#DC2626; font-weight:700;">Sale 50%</span>
                     </a>
+                    {% endif %}
                 </div>
             </div>
         </section>

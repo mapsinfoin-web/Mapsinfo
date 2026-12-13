@@ -130,6 +130,28 @@ def all_products(request):
     else:
         styled_products = prods_with_img
 
+    # Distinct real product photos for homepage story bubbles
+    used_bubble_ids = set()
+
+    def _pick_bubble(pred):
+        for p in active_with_img:
+            if p.pk not in used_bubble_ids and pred(p):
+                used_bubble_ids.add(p.pk)
+                return p
+        return next((p for p in active_with_img if pred(p)), None)
+
+    story_bubbles = {
+        'earrings': _pick_bubble(lambda p: product_matches(p, {'cat': 'earrings'})),
+        'necklaces': _pick_bubble(lambda p: product_matches(p, {'cat': 'necklaces'})),
+        'chokers': _pick_bubble(lambda p: 'choker' in p.title.lower() or 'chokers-sets' in p.style_tags or 'chokers-sets-1' in p.style_tags),
+        'rings': _pick_bubble(lambda p: product_matches(p, {'cat': 'rings'})),
+        'bracelets': _pick_bubble(lambda p: product_matches(p, {'cat': 'bracelets'})),
+        'wedding': _pick_bubble(lambda p: 'wedding-bridal' in p.occasion_tags),
+        'antitarnish': _pick_bubble(lambda p: 'anti-tarnish-gold' in p.metal_finish_tags),
+        'under499': _pick_bubble(lambda p: product_matches(p, {'price': 'under-499'})),
+        'sale': _pick_bubble(lambda p: p.is_on_sale),
+    }
+
     return render(request, 'store/index.html', {
         **listing['context'],
         'page_obj': page_obj,
@@ -141,6 +163,7 @@ def all_products(request):
         'collection_showcases': collection_showcases,
         'ugc_reviews': ugc_reviews,
         'styled_products': styled_products,
+        'story_bubbles': story_bubbles,
         'user_wishlist': user_wishlist,
     })
 
