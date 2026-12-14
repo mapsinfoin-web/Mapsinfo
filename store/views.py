@@ -1435,6 +1435,22 @@ def api_verify_payment(request):
     order_meta = cache.get(f"rzp_order:{razorpay_order_id}") or rzp_map.get(razorpay_order_id)
 
     req_django_order_id = payload.get('django_order_id')
+    if not order_meta and req_django_order_id is not None and str(req_django_order_id).strip() != '' and request.user.is_authenticated:
+        try:
+            fallback_pk = int(req_django_order_id)
+            fallback_order = Order.objects.filter(pk=fallback_pk, user=request.user).first()
+            if fallback_order:
+                from .razorpay_service import fetch_razorpay_order
+                rz_remote = fetch_razorpay_order(razorpay_order_id)
+                if rz_remote and rz_remote.get('receipt') == f"order_{fallback_order.pk}":
+                    order_meta = {
+                        'django_order_id': fallback_order.pk,
+                        'user_id': request.user.pk,
+                        'amount': rz_remote.get('amount'),
+                    }
+        except (TypeError, ValueError):
+            pass
+
     if order_meta and req_django_order_id is not None and str(req_django_order_id).strip() != '':
         try:
             if int(req_django_order_id) != int(order_meta['django_order_id']):

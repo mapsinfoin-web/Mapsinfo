@@ -74,6 +74,16 @@ def create_razorpay_order(amount_paise, currency='INR', receipt=''):
     }
 
 
+def fetch_razorpay_order(order_id):
+    """Fetch a Razorpay order by ID from Razorpay API."""
+    client = get_razorpay_client()
+    try:
+        return client.order.fetch(order_id)
+    except Exception as exc:
+        logger.warning("Failed to fetch Razorpay order %s: %s", order_id, exc)
+        return None
+
+
 def verify_razorpay_signature(order_id, payment_id, signature):
     """Verify Razorpay payment signature using HMAC-SHA256(order_id + '|' + payment_id, KEY_SECRET)."""
     _, key_secret = get_razorpay_credentials()
