@@ -144,7 +144,7 @@ def send_order_placed_email(order):
             Hi <strong>{escape(order.full_name)}</strong>, thank you for placing Order ID <strong>{order.id}</strong> with MAPSCART.
         </p>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 14px;color:#2B3F57;">
-            Amount due: <strong>&#8377;{order.amount_paid}</strong>. Please upload your payment screenshot if you haven't already.
+            Amount due: <strong>&#8377;{order.amount_paid}</strong>. Complete your online payment via Razorpay if you haven't already.
         </p>
         {_order_items_table(order)}
         <div style="background:#F8FAFC;border:1px solid #E1E9F0;border-radius:12px;padding:14px 16px;font-size:13.5px;color:#2B3F57;margin-bottom:20px;">

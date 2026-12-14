@@ -173,10 +173,10 @@
                 {% if notif.get_target_url %}<a href="{{ notif.get_target_url }}" style="color:var(--accent); text-decoration:underline; margin-left:6px;">{{ notif.link_text|default:"Explore" }}</a>{% endif %}
             </span>
             {% endfor %}
-            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free shipping above ₹999</span>
+            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free delivery on all products</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
             <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Skin safe</span>
-            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free shipping above ₹999</span>
+            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free delivery on all products</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
         </div>
     </div>
@@ -284,7 +284,24 @@
                         </div>
                     </div>
 
-                    <input type="hidden" name="payment_method" value="PAYTM" />
+                    <div class="form-section">
+                        <h2>Payment Method</h2>
+                        <div class="payment-methods">
+                            <div class="pay-option" style="border-color: var(--brand); background: #f8fbff; cursor: default;">
+                                <div style="display:flex; align-items:center;">
+                                    <input type="radio" name="payment_method_display" checked readonly />
+                                    <span class="pay-label">Razorpay Secure Checkout <span style="display:block;font-size:12.5px;font-weight:400;color:var(--muted);margin-top:2px;">UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, NetBanking &amp; Wallets</span></span>
+                                </div>
+                                <div class="pay-icons">
+                                    <i class="fas fa-shield-halved" title="256-bit SSL"></i>
+                                    <i class="fas fa-credit-card" title="Cards"></i>
+                                    <i class="fas fa-mobile-screen" title="UPI"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="payment_method" value="RAZORPAY" />
                 </div>
 
                 <!-- Right Column: Order Summary -->
@@ -377,9 +394,12 @@
                             <span>Amount to Pay</span>
                             <span id="checkoutPayableTotal">₹{{ total }}</span>
                         </div>
-                        <button type="submit" class="btn-dark">Place Order &amp; Pay</button>
+                        <div id="razorpayErrorBox" class="alert" style="display:none; margin-bottom:14px; font-size:13.5px;" role="alert">
+                            <i class="fas fa-circle-exclamation"></i> <span id="razorpayErrorText"></span>
+                        </div>
+                        <button type="submit" id="rzpCheckoutBtn" class="btn-dark">Place Order &amp; Pay</button>
                         <p style="text-align: center; margin: 16px 0 0; font-size: 12px; color: var(--muted);">
-                            <i class="fas fa-lock"></i> Your order is confirmed after we verify your payment.
+                            <i class="fas fa-lock"></i> Secured by Razorpay. Your order is confirmed instantly after payment verification.
                         </p>
                     </div>
                 </div>
@@ -445,6 +465,7 @@ if (h) {
         })();
     </script>
     {% include 'store/includes/floating_whatsapp.html' %}
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
         (function () {
             var form = document.querySelector('form[action*="checkout"]');
@@ -452,6 +473,33 @@ if (h) {
             var pinInput = document.getElementById('postal_code');
             var phoneErr = document.getElementById('phoneErr');
             var pinErr = document.getElementById('pinErr');
+            var errBox = document.getElementById('razorpayErrorBox');
+            var errText = document.getElementById('razorpayErrorText');
+            var submitBtn = document.getElementById('rzpCheckoutBtn');
+            var csrfEl = document.querySelector('input[name="csrfmiddlewaretoken"]');
+
+            var createdOrder = null;
+
+            function showError(msg) {
+                if (errBox && errText) {
+                    errText.textContent = msg;
+                    errBox.style.display = 'flex';
+                } else {
+                    alert(msg);
+                }
+            }
+
+            function clearError() {
+                if (errBox) errBox.style.display = 'none';
+            }
+
+            function resetButton(label) {
+                if (form) form.dataset.submitting = '';
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = label || (createdOrder ? 'Retry Payment with Razorpay' : 'Place Order & Pay');
+                }
+            }
 
             if (phoneInput) {
                 phoneInput.addEventListener('input', function () {
@@ -465,8 +513,120 @@ if (h) {
                     if (pinErr) pinErr.style.display = 'none';
                 });
             }
+
+            function openRazorpayForOrder(orderData) {
+                var csrf = csrfEl ? csrfEl.value : '';
+                if (typeof Razorpay === 'undefined') {
+                    showError('Unable to load Razorpay Checkout script. Please check your internet connection and try again.');
+                    resetButton();
+                    return;
+                }
+
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Opening Razorpay…';
+                }
+
+                fetch("{% url 'store:api_create_order' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrf
+                    },
+                    body: JSON.stringify({
+                        django_order_id: orderData.order_id,
+                        amount: orderData.amount_paise,
+                        currency: orderData.currency || 'INR',
+                        receipt: 'order_' + orderData.order_id
+                    })
+                })
+                .then(function (r) {
+                    return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+                })
+                .then(function (res) {
+                    if (!res.ok || !res.data.order_id) {
+                        throw new Error((res.data && res.data.error) || 'Could not initialize payment order.');
+                    }
+
+                    var options = {
+                        key: res.data.key_id || "{{ razorpay_key_id|escapejs }}",
+                        amount: res.data.amount,
+                        currency: res.data.currency || 'INR',
+                        name: 'MAPSCART',
+                        description: 'Order #' + orderData.order_id,
+                        order_id: res.data.order_id,
+                        prefill: orderData.customer || {},
+                        theme: { color: '#1F3A66' },
+                        handler: function (response) {
+                            if (submitBtn) {
+                                submitBtn.disabled = true;
+                                submitBtn.textContent = 'Verifying payment…';
+                            }
+                            fetch("{% url 'store:api_verify_payment' %}", {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': csrf
+                                },
+                                body: JSON.stringify({
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                    django_order_id: orderData.order_id
+                                })
+                            })
+                            .then(function (vr) {
+                                return vr.json().then(function (vd) { return { ok: vr.ok, data: vd }; });
+                            })
+                            .then(function (vres) {
+                                if (vres.ok && vres.data.success) {
+                                    window.location.href = vres.data.redirect_url || "{% url 'store:checkout_success' %}";
+                                } else {
+                                    showError((vres.data && vres.data.error) || 'Payment verification failed. Please contact support or retry.');
+                                    resetButton('Retry Payment with Razorpay');
+                                }
+                            })
+                            .catch(function () {
+                                showError('Network error while verifying payment. Please check My Orders before retrying.');
+                                resetButton('Retry Payment with Razorpay');
+                            });
+                        },
+                        modal: {
+                            ondismiss: function () {
+                                showError('Payment cancelled. Your Order #' + orderData.order_id + ' is saved — click "Retry Payment with Razorpay" to complete it.');
+                                resetButton('Retry Payment with Razorpay');
+                            }
+                        }
+                    };
+
+                    var rzp = new Razorpay(options);
+                    rzp.on('payment.failed', function (response) {
+                        var desc = (response && response.error && response.error.description)
+                            ? response.error.description
+                            : 'Payment failed. Please try another payment method.';
+                        showError(desc);
+                        resetButton('Retry Payment with Razorpay');
+                    });
+                    rzp.open();
+                })
+                .catch(function (err) {
+                    showError(err.message || 'Could not start Razorpay checkout. Please try again.');
+                    resetButton();
+                });
+            }
+
             if (form) {
                 form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    clearError();
+
+                    if (createdOrder) {
+                        if (form.dataset.submitting === '1') return;
+                        form.dataset.submitting = '1';
+                        openRazorpayForOrder(createdOrder);
+                        return;
+                    }
+
                     var valid = true;
                     if (phoneInput && !/^\d{10}$/.test(phoneInput.value.trim())) {
                         if (phoneErr) {
@@ -483,25 +643,56 @@ if (h) {
                         valid = false;
                     }
                     if (!valid) {
-                        e.preventDefault();
                         (phoneErr && phoneErr.style.display === 'block' ? phoneInput : pinInput).focus();
                         return;
                     }
-                    // Block a second click while the order is being placed (the server also locks the cart)
-                    if (form.dataset.submitting === '1') { e.preventDefault(); return; }
+                    if (form.dataset.submitting === '1') return;
                     form.dataset.submitting = '1';
-                    var submitBtn = form.querySelector('button[type="submit"]');
                     if (submitBtn) {
-                        submitBtn.dataset.label = submitBtn.textContent;
                         submitBtn.disabled = true;
-                        submitBtn.textContent = 'Placing your order…';
+                        submitBtn.textContent = 'Creating your order…';
                     }
+
+                    var csrf = csrfEl ? csrfEl.value : '';
+                    fetch(form.getAttribute('action') || "{% url 'store:checkout' %}", {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRFToken': csrf
+                        },
+                        body: new FormData(form)
+                    })
+                    .then(function (r) {
+                        return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+                    })
+                    .then(function (res) {
+                        if (!res.ok || !res.data.ok) {
+                            if (res.data && res.data.updated_total) {
+                                var totalEl = document.getElementById('checkoutPayableTotal');
+                                var expectedEl = document.querySelector('input[name="expected_total"]');
+                                if (totalEl) totalEl.textContent = '₹' + res.data.updated_total;
+                                if (expectedEl) expectedEl.value = res.data.updated_total;
+                            }
+                            if (res.data && res.data.redirect_url) {
+                                window.location.href = res.data.redirect_url;
+                                return;
+                            }
+                            showError((res.data && res.data.error) || 'Could not place order. Please check your details.');
+                            resetButton('Place Order & Pay');
+                            return;
+                        }
+                        createdOrder = res.data;
+                        openRazorpayForOrder(createdOrder);
+                    })
+                    .catch(function () {
+                        showError('Network error while creating your order. Please try again.');
+                        resetButton('Place Order & Pay');
+                    });
                 });
-                // Coming back with the Back button restores the page from cache: re-enable the button
+
                 window.addEventListener('pageshow', function () {
                     form.dataset.submitting = '';
-                    var b = form.querySelector('button[type="submit"]');
-                    if (b && b.dataset.label) { b.disabled = false; b.textContent = b.dataset.label; }
+                    resetButton();
                 });
             }
         })();

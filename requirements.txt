@@ -17,4 +17,5 @@ tzdata==2026.3
 urllib3==2.7.0
 whitenoise==6.11.0
 django-allauth[socialaccount]>=65.0
+razorpay==2.0.1
 

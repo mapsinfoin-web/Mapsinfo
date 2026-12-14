@@ -181,10 +181,10 @@
                 {% if notif.get_target_url %}<a href="{{ notif.get_target_url }}" style="color:var(--accent); text-decoration:underline; margin-left:6px;">{{ notif.link_text|default:"Explore" }}</a>{% endif %}
             </span>
             {% endfor %}
-            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free shipping above ₹999</span>
+            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free delivery on all products</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
             <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Skin safe</span>
-            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free shipping above ₹999</span>
+            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free delivery on all products</span>
             <span><i class="fas fa-certificate"></i>100% Anti-Tarnish &amp; Skin Safe · Signature Velvet Packaging</span>
             <span><i class="fas fa-bolt"></i>Delhi NCR Atelier · Orders Before 1 PM Dispatched Same Day</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
@@ -401,29 +401,12 @@
                 
                 <div class="summary-line">
                     <span>Shipping</span>
-                    <span>Free</span>
+                    <span style="color:var(--green); font-weight:600;">Free Delivery</span>
                 </div>
-
-                <div id="freeShipBox" data-total="{{ total|stringformat:'s' }}" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;margin:14px 0 18px;">
-                    <div id="freeShipText" style="font-size:12.5px;font-weight:600;color:#1E293B;margin-bottom:8px;"></div>
-                    <div style="height:7px;background:#E2E8F0;border-radius:999px;overflow:hidden;">
-                        <div id="freeShipFill" style="height:100%;width:0%;background:#16A34A;border-radius:999px;transition:width .3s ease;"></div>
-                    </div>
+                <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:11px 14px;margin:14px 0 18px;font-size:12.5px;font-weight:600;color:#166534;display:flex;align-items:center;gap:8px;">
+                    <i class="fas fa-truck-fast" style="color:#16A34A;"></i>
+                    <span><strong>Free Delivery</strong> on all products across India!</span>
                 </div>
-                <script>
-                (function () {
-                    var box = document.getElementById('freeShipBox');
-                    if (!box) return;
-                    var total = parseFloat(box.getAttribute('data-total') || '0') || 0;
-                    var threshold = 999;
-                    var pct = Math.min(100, Math.max(0, Math.round((total / threshold) * 100)));
-                    var rem = Math.max(0, Math.ceil(threshold - total));
-                    document.getElementById('freeShipFill').style.width = pct + '%';
-                    document.getElementById('freeShipText').innerHTML = rem === 0
-                        ? '<i class="fas fa-circle-check" style="color:#16A34A;"></i> You unlocked <strong>Free Express Shipping!</strong>'
-                        : '<i class="fas fa-truck-fast" style="color:#1F3A66;"></i> Add <strong>&#8377;' + rem + '</strong> more for Free Express Shipping (above &#8377;999)';
-                })();
-                </script>
                 
                 <div class="summary-total">
                     <span>Total</span>

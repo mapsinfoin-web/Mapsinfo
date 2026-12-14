@@ -1311,24 +1311,20 @@ class OrderItemInline(admin.TabularInline):
 
 
 class PaymentStatusFilter(admin.SimpleListFilter):
-    """Sidebar filter to find the orders whose payment screenshot you still have to check."""
+    """Sidebar filter to find unpaid vs paid orders."""
     title = 'payment'
     parameter_name = 'pay'
 
     def lookups(self, request, model_admin):
         return [
-            ('verify', 'Screenshot uploaded - CHECK NOW'),
-            ('await', 'Awaiting payment (no screenshot)'),
+            ('await', 'Awaiting payment'),
             ('paid', 'Paid'),
         ]
 
     def queryset(self, request, queryset):
-        has_shot = ~Q(payment_screenshot='') & Q(payment_screenshot__isnull=False)
         open_orders = queryset.exclude(status='CANCELLED').filter(is_paid=False)
-        if self.value() == 'verify':
-            return open_orders.filter(has_shot)
         if self.value() == 'await':
-            return open_orders.exclude(has_shot)
+            return open_orders
         if self.value() == 'paid':
             return queryset.filter(is_paid=True)
         return queryset
@@ -1496,7 +1492,7 @@ class OrderAdmin(admin.ModelAdmin):
         else:
             msg = (
                 f"Hi {obj.full_name}, this is MAPSCART regarding your order #{obj.pk} (Total: Rs.{obj.amount_paid}).\n"
-                f"Please let us know if you need any assistance completing your payment screenshot upload."
+                f"Please let us know if you need any assistance completing your Razorpay payment."
             )
             btn_text = "💬 WhatsApp"
             bg = "#25D366"

@@ -1504,9 +1504,10 @@ class Coupon(models.Model):
 
 
 class Order(models.Model):
-    # New orders are always PAYTM (QR code). COD / PHONEPE stay in the list only so old orders still display.
+    # New orders use RAZORPAY. Older payment choices stay in the list so historical orders still display cleanly.
     PAYMENT_CHOICES = (
-        ('PAYTM', 'Paytm QR'),
+        ('RAZORPAY', 'Razorpay'),
+        ('PAYTM', 'Paytm QR (old orders)'),
         ('COD', 'Cash on Delivery (old orders)'),
         ('PHONEPE', 'PhonePe UPI (old orders)'),
     )
@@ -1542,7 +1543,7 @@ class Order(models.Model):
     offers_applied = models.JSONField(default=list, blank=True,
                                       help_text="BOGO offers used on this order: offer, main product, free gifts chosen, discount.")
 
-    payment_method = models.CharField(max_length=20, choices=PAYMENT_CHOICES, default='PAYTM')
+    payment_method = models.CharField(max_length=20, choices=PAYMENT_CHOICES, default='RAZORPAY')
     payment_state = models.CharField(
         max_length=20,
         choices=PAYMENT_STATE_CHOICES,
@@ -1551,7 +1552,7 @@ class Order(models.Model):
     )
     payment_rejection_reason = models.CharField(max_length=255, blank=True, default='')
     is_paid = models.BooleanField(default=False,
-                                  help_text="Tick this after you have checked the payment screenshot and the money is in your Paytm.")
+                                  help_text="Automatically set when Razorpay payment signature is verified (or manually by admin).")
     payment_screenshot = models.ImageField(upload_to='payments/', blank=True, null=True,
                                            help_text="Uploaded by the customer after paying on Paytm.")
     payment_submitted_at = models.DateTimeField(null=True, blank=True)

@@ -43,5 +43,9 @@ urlpatterns = [
     path('cart/gift/choose/', views.choose_gift, name='choose_gift'),
     path('cart/gift/remove/<int:gift_id>/', views.remove_gift, name='remove_gift'),
     path('order/<int:order_id>/pay/', views.order_payment, name='order_payment'),
+    path('api/create-order', views.api_create_order, name='api_create_order'),
+    path('api/create-order/', views.api_create_order, name='api_create_order_slash'),
+    path('api/verify-payment', views.api_verify_payment, name='api_verify_payment'),
+    path('api/verify-payment/', views.api_verify_payment, name='api_verify_payment_slash'),
     path('404/', views.page_not_found, name='404'),
 ]

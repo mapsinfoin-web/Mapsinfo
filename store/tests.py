@@ -273,7 +273,7 @@ class Module6And7CheckoutPaymentSecurityTests(TestCase):
         self.assertEqual(resp2.status_code, 302)
         order = Order.objects.get()
         self.assertEqual(order.amount_paid, Decimal('1000.00'))
-        self.assertEqual(order.payment_method, 'PAYTM')
+        self.assertEqual(order.payment_method, 'RAZORPAY')
         self.prod.refresh_from_db()
         self.assertEqual(self.prod.stock, 0)
 
@@ -737,3 +737,188 @@ class PrivateNotificationsAndRestockTests(TestCase):
         c_b.force_login(self.user_b)
         r_b = c_b.get(reverse('store:all_products'))
         self.assertNotIn(restock_notif, r_b.context['store_notifications'])
+
+
+class RazorpayCheckoutIntegrationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.cat = Category.objects.create(name='Bracelets', slug='bracelets')
+        self.prod = Product.objects.create(
+            category=self.cat, title='Tennis Bracelet', sku='TB-01',
+            price=Decimal('1500.00'), stock=3, is_active=True,
+            image=_make_test_image('bracelet.png'),
+        )
+        self.user_a = User.objects.create_user(username='rzp_a', email='rzpa@example.com', password='PassUserA!1')
+        self.user_b = User.objects.create_user(username='rzp_b', email='rzpb@example.com', password='PassUserB!1')
+
+    def _checkout_payload(self, expected_total='1500.00'):
+        return {
+            'full_name': 'Riya Sharma',
+            'email': 'rzpa@example.com',
+            'mobile_number': '9876543210',
+            'flat_no': '22B',
+            'street_area': 'Connaught Place',
+            'landmark': 'Near Gate 2',
+            'city': 'New Delhi',
+            'state': 'Delhi',
+            'postal_code': '110001',
+            'expected_total': expected_total,
+        }
+
+    @override_settings(RAZORPAY_KEY_ID='rzp_test_key', RAZORPAY_KEY_SECRET='rzp_test_secret')
+    def test_create_order_validates_minimum_amount_and_handles_errors(self):
+        from unittest.mock import patch
+        from razorpay.errors import BadRequestError, ServerError
+
+        c = Client()
+        # Below 100 paise -> 400
+        r_low = c.post(
+            '/api/create-order',
+            data={'amount': 99, 'currency': 'INR', 'receipt': 'rcpt_low'},
+            content_type='application/json',
+        )
+        self.assertEqual(r_low.status_code, 400)
+
+        # Auth failure from Razorpay -> 401
+        with patch('razorpay.resources.Order.create', side_effect=BadRequestError('Authentication failed')):
+            r_auth = c.post(
+                '/api/create-order',
+                data={'amount': 50000, 'currency': 'INR', 'receipt': 'rcpt_auth'},
+                content_type='application/json',
+            )
+        self.assertEqual(r_auth.status_code, 401)
+
+        # Upstream Razorpay error -> 500
+        with patch('razorpay.resources.Order.create', side_effect=ServerError('Upstream down')):
+            r_err = c.post(
+                '/api/create-order',
+                data={'amount': 50000, 'currency': 'INR', 'receipt': 'rcpt_err'},
+                content_type='application/json',
+            )
+        self.assertEqual(r_err.status_code, 500)
+
+        # Valid create-order -> 200
+        with patch('razorpay.resources.Order.create', return_value={
+            'id': 'order_Test123456',
+            'amount': 50000,
+            'currency': 'INR',
+        }):
+            r_ok = c.post(
+                '/api/create-order',
+                data={'amount': 50000, 'currency': 'INR', 'receipt': 'rcpt_ok'},
+                content_type='application/json',
+            )
+        self.assertEqual(r_ok.status_code, 200)
+        body = r_ok.json()
+        self.assertEqual(body['order_id'], 'order_Test123456')
+        self.assertEqual(body['amount'], 50000)
+        self.assertEqual(body['currency'], 'INR')
+        self.assertEqual(body['key_id'], 'rzp_test_key')
+        self.assertNotIn('rzp_test_secret', r_ok.content.decode('utf-8'))
+
+    @override_settings(RAZORPAY_KEY_ID='rzp_test_key', RAZORPAY_KEY_SECRET='rzp_test_secret')
+    def test_full_checkout_create_order_and_verify_signature_flow(self):
+        import hashlib
+        import hmac
+        from unittest.mock import patch
+
+        c = Client()
+        c.force_login(self.user_a)
+        c.post(reverse('store:add_cart', args=[self.prod.pk]), {'quantity': 1})
+
+        # Checkout page includes Razorpay script and key_id, never key_secret
+        r_page = c.get(reverse('store:checkout'))
+        self.assertEqual(r_page.status_code, 200)
+        html = r_page.content.decode('utf-8')
+        self.assertIn('https://checkout.razorpay.com/v1/checkout.js', html)
+        self.assertIn('rzp_test_key', html)
+        self.assertNotIn('rzp_test_secret', html)
+
+        # AJAX checkout creates unpaid Order and returns JSON
+        with patch('store.emails.send_resend_email', return_value=True):
+            r_chk = c.post(
+                reverse('store:checkout'),
+                self._checkout_payload('1500.00'),
+                HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            )
+        self.assertEqual(r_chk.status_code, 200)
+        chk_data = r_chk.json()
+        self.assertTrue(chk_data['ok'])
+        self.assertEqual(chk_data['amount_paise'], 150000)
+        order = Order.objects.get(pk=chk_data['order_id'])
+        self.assertFalse(order.is_paid)
+        self.assertEqual(order.payment_method, 'RAZORPAY')
+
+        # Other user cannot create Razorpay order for user_a's order
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        r_idor = c_b.post(
+            '/api/create-order',
+            data={'django_order_id': order.pk},
+            content_type='application/json',
+        )
+        self.assertEqual(r_idor.status_code, 404)
+
+        # Create Razorpay order using server-authoritative amount
+        with patch('razorpay.resources.Order.create', return_value={
+            'id': 'order_RzpMap999',
+            'amount': 150000,
+            'currency': 'INR',
+        }) as mock_create:
+            r_create = c.post(
+                '/api/create-order',
+                data={'django_order_id': order.pk, 'amount': 100},
+                content_type='application/json',
+            )
+        self.assertEqual(r_create.status_code, 200)
+        self.assertEqual(mock_create.call_args.kwargs['data']['amount'], 150000)
+
+        # Missing fields -> 400
+        r_missing = c.post(
+            '/api/verify-payment',
+            data={'razorpay_order_id': 'order_RzpMap999'},
+            content_type='application/json',
+        )
+        self.assertEqual(r_missing.status_code, 400)
+
+        # Bad signature -> 400 and order stays unpaid
+        r_bad = c.post(
+            '/api/verify-payment',
+            data={
+                'razorpay_order_id': 'order_RzpMap999',
+                'razorpay_payment_id': 'pay_Test999',
+                'razorpay_signature': 'invalid_sig',
+                'django_order_id': order.pk,
+            },
+            content_type='application/json',
+        )
+        self.assertEqual(r_bad.status_code, 400)
+        order.refresh_from_db()
+        self.assertFalse(order.is_paid)
+        self.assertEqual(order.payment_state, 'AWAITING')
+
+        # Valid HMAC-SHA256 signature -> 200 and order marked PAID & CONFIRMED
+        valid_sig = hmac.new(
+            b'rzp_test_secret',
+            b'order_RzpMap999|pay_Test999',
+            hashlib.sha256,
+        ).hexdigest()
+        with patch('store.emails.send_resend_email', return_value=True):
+            r_good = c.post(
+                '/api/verify-payment',
+                data={
+                    'razorpay_order_id': 'order_RzpMap999',
+                    'razorpay_payment_id': 'pay_Test999',
+                    'razorpay_signature': valid_sig,
+                    'django_order_id': order.pk,
+                },
+                content_type='application/json',
+            )
+        self.assertEqual(r_good.status_code, 200)
+        self.assertTrue(r_good.json()['success'])
+        order.refresh_from_db()
+        self.assertTrue(order.is_paid)
+        self.assertEqual(order.payment_state, 'CONFIRMED')
+        self.assertEqual(order.status, 'CONFIRMED')
+        self.assertEqual(order.payment_method, 'RAZORPAY')
+

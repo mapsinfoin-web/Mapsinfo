@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from urllib.parse import quote
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 from .models import Product
@@ -949,16 +950,20 @@ def _expire_unpaid_orders():
 @login_required(login_url='store:login_user')
 def checkout(request):
     _expire_unpaid_orders()
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
 
     cart = _get_cart(request)
     if not cart or not CartItem.objects.filter(cart=cart, is_active=True).exists():
+        if is_ajax:
+            return JsonResponse({'ok': False, 'error': 'Your cart is empty.', 'redirect_url': reverse('store:all_products')}, status=400)
         messages.info(request, "Your cart is empty.")
         return redirect('store:all_products')
 
     # Re-validate offers and gifts on the server on EVERY request (dates, switches, stock, quantities)
     cart_items, pricing, notes = _priced_cart(cart, request)
-    for note in notes:
-        messages.warning(request, note)
+    if not is_ajax:
+        for note in notes:
+            messages.warning(request, note)
 
     # Coupon calculation (stored in session and re-validated on every request)
     coupon_obj = None
@@ -971,7 +976,7 @@ def checkout(request):
             if not err and disc > 0:
                 coupon_discount = disc
             else:
-                if err:
+                if err and not is_ajax:
                     messages.warning(request, f"Coupon {coupon_obj.code} was removed: {err}")
                 coupon_obj = None
                 request.session.pop('applied_coupon_code', None)
@@ -989,6 +994,7 @@ def checkout(request):
         'coupon_discount': coupon_discount,
         'total': final_total,
         'applied_offers': pricing['applied'],
+        'razorpay_key_id': getattr(settings, 'RAZORPAY_KEY_ID', ''),
     }
 
     if request.method == 'POST':
@@ -997,9 +1003,22 @@ def checkout(request):
         full_name, email, mobile_number = fields['full_name'], fields['email'], fields['mobile_number']
         flat_no, street_area, landmark = fields['flat_no'], fields['street_area'], fields['landmark']
         city, state, postal_code = fields['city'], fields['state'], fields['postal_code']
-        payment_method = 'PAYTM'   # the only payment method: Paytm QR (never trust the browser for this)
+        payment_method = 'RAZORPAY'   # Razorpay Standard Checkout (never trust the browser for this)
 
         context['form_data'] = request.POST
+
+        def _err_resp(msg, redirect_name=None, extra=None):
+            if is_ajax:
+                payload = {'ok': False, 'error': msg}
+                if redirect_name:
+                    payload['redirect_url'] = reverse(redirect_name)
+                if extra:
+                    payload.update(extra)
+                return JsonResponse(payload, status=400)
+            messages.error(request, msg)
+            if redirect_name:
+                return redirect(redirect_name)
+            return render(request, 'store/checkout.html', context)
 
         # Save customer contact info immediately to cart for admin follow-up (trimmed to the column sizes)
         if full_name:
@@ -1013,19 +1032,16 @@ def checkout(request):
         # 1. Validate the form (required fields, lengths, email, 10-digit Indian phone, 6-digit PIN)
         required = [full_name, email, mobile_number, flat_no, street_area, city, state, postal_code]
         if not all(required):
-            messages.error(request, "Please fill in all required delivery fields (marked with *).")
-            return render(request, 'store/checkout.html', context)
+            return _err_resp("Please fill in all required delivery fields (marked with *).")
 
         too_long = [label for name, (label, limit) in CHECKOUT_FIELD_LIMITS.items() if len(fields[name]) > limit]
         if too_long:
-            messages.error(request, f"Please shorten: {', '.join(too_long)}.")
-            return render(request, 'store/checkout.html', context)
+            return _err_resp(f"Please shorten: {', '.join(too_long)}.")
 
         try:
             validate_email(email)
         except ValidationError:
-            messages.error(request, "Please enter a valid email address.")
-            return render(request, 'store/checkout.html', context)
+            return _err_resp("Please enter a valid email address.")
 
         phone_digits = re.sub(r'\D', '', mobile_number)
         if len(phone_digits) == 12 and phone_digits.startswith('91'):
@@ -1033,14 +1049,12 @@ def checkout(request):
         elif len(phone_digits) == 11 and phone_digits.startswith('0'):
             phone_digits = phone_digits[1:]
         if len(phone_digits) != 10:
-            messages.error(request, "Please enter a valid 10-digit Indian mobile number.")
-            return render(request, 'store/checkout.html', context)
+            return _err_resp("Please enter a valid 10-digit Indian mobile number.")
         mobile_number = phone_digits
 
         pin_clean = re.sub(r'\s+', '', postal_code)
         if not re.fullmatch(r'\d{6}', pin_clean):
-            messages.error(request, "Please enter a valid 6-digit Indian PIN code.")
-            return render(request, 'store/checkout.html', context)
+            return _err_resp("Please enter a valid 6-digit Indian PIN code.")
         postal_code = pin_clean
 
         shipping_address = ', '.join(p for p in [flat_no, street_area, landmark] if p)
@@ -1049,14 +1063,18 @@ def checkout(request):
 
         # Unpaid orders hold stock: don't let one account lock up the catalogue
         if Order.unpaid_open().filter(user=request.user).count() >= MAX_OPEN_UNPAID_ORDERS:
-            messages.error(request, f"You already have {MAX_OPEN_UNPAID_ORDERS} unpaid orders waiting. Please complete "
-                                    "payment for one of them below (unpaid orders are cancelled automatically "
-                                    f"after {getattr(settings, 'UNPAID_ORDER_EXPIRY_HOURS', 48)} hours) before placing another.")
-            return redirect('store:my_orders')
+            return _err_resp(
+                f"You already have {MAX_OPEN_UNPAID_ORDERS} unpaid orders waiting. Please complete "
+                "payment for one of them below (unpaid orders are cancelled automatically "
+                f"after {getattr(settings, 'UNPAID_ORDER_EXPIRY_HOURS', 48)} hours) before placing another.",
+                redirect_name='store:my_orders',
+            )
 
         # 2. Quick stock check so the customer gets a clear message
         problems = _stock_problems(cart_items, pricing)
         if problems:
+            if is_ajax:
+                return _err_resp(" ".join(problems), redirect_name='store:cart_detail')
             for problem in problems:
                 messages.error(request, problem)
             return redirect('store:cart_detail')
@@ -1068,8 +1086,11 @@ def checkout(request):
         except InvalidOperation:
             expected_total = None
         if expected_total is not None and expected_total != final_total:
-            messages.warning(request, "An offer, coupon, or price changed, so your total was updated. "
-                                      "Please review it and place the order again.")
+            msg = ("An offer, coupon, or price changed, so your total was updated. "
+                   "Please review it and place the order again.")
+            if is_ajax:
+                return _err_resp(msg, extra={'updated_total': f"{final_total:.2f}"})
+            messages.warning(request, msg)
             return render(request, 'store/checkout.html', context)
 
         # 4. ONE transaction: lock the cart (a double click can't create two orders), claim the coupon,
@@ -1080,7 +1101,22 @@ def checkout(request):
                 if locked_cart is None:
                     existing = Order.objects.filter(source_carts__pk=cart.pk, user=request.user).first()
                     if existing:
+                        if is_ajax:
+                            return JsonResponse({
+                                'ok': True,
+                                'order_id': existing.id,
+                                'amount_paise': int((existing.amount_paid * Decimal('100')).quantize(Decimal('1'))),
+                                'currency': 'INR',
+                                'pay_url': reverse('store:order_payment', args=[existing.id]),
+                                'customer': {
+                                    'name': existing.full_name,
+                                    'email': existing.email,
+                                    'contact': existing.mobile_number,
+                                },
+                            })
                         return redirect('store:order_payment', order_id=existing.pk)
+                    if is_ajax:
+                        return JsonResponse({'ok': False, 'error': 'This order was already placed.', 'redirect_url': reverse('store:my_orders')}, status=400)
                     messages.info(request, "This order was already placed.")
                     return redirect('store:my_orders')
 
@@ -1143,12 +1179,10 @@ def checkout(request):
                 locked_cart.save()
                 CartItem.objects.filter(cart=locked_cart, is_active=True).update(is_active=False)
         except OutOfStock as exc:
-            messages.error(request, f"Sorry, {exc} just sold out. Please update your cart.")
-            return redirect('store:cart_detail')
+            return _err_resp(f"Sorry, {exc} just sold out. Please update your cart.", redirect_name='store:cart_detail')
         except CouponUnavailable as exc:
             request.session.pop('applied_coupon_code', None)
-            messages.error(request, f"Sorry, coupon {exc} has just run out. Please review your total and place the order again.")
-            return redirect('store:checkout')
+            return _err_resp(f"Sorry, coupon {exc} has just run out. Please review your total and place the order again.", redirect_name='store:checkout')
 
         request.session.pop('cart_id', None)
         request.session.pop('applied_coupon_code', None)
@@ -1157,7 +1191,8 @@ def checkout(request):
         # Send the order-placed email only after the order is safely saved
         from .emails import send_order_placed_email
         send_order_placed_email(order)
-        messages.success(request, "You have successfully placed an order!")
+        if not is_ajax:
+            messages.success(request, "You have successfully placed an order!")
         if order.user_id:
             from .models import Notification
             Notification.objects.create(
@@ -1167,11 +1202,25 @@ def checkout(request):
                 notification_type='info',
                 badge_text='ORDER PLACED',
                 link_url=f"/order/{order.id}/pay/",
-                link_text="View Order",
+                link_text="Pay Now",
                 show_in_announcement_bar=False,
             )
 
-        # Next: the Paytm QR page, where the customer pays and uploads the screenshot
+        if is_ajax:
+            return JsonResponse({
+                'ok': True,
+                'order_id': order.id,
+                'amount_paise': int((order.amount_paid * Decimal('100')).quantize(Decimal('1'))),
+                'currency': 'INR',
+                'pay_url': reverse('store:order_payment', args=[order.id]),
+                'customer': {
+                    'name': order.full_name,
+                    'email': order.email,
+                    'contact': order.mobile_number,
+                },
+            })
+
+        # Next: the Razorpay payment page
         return redirect('store:order_payment', order_id=order.id)
 
     # GET: warn early if something in the cart is no longer available
@@ -1193,45 +1242,6 @@ def checkout(request):
         }
 
     return render(request, 'store/checkout.html', context)
-
-
-class PaymentScreenshotForm(forms.Form):
-    screenshot = forms.ImageField(error_messages={
-        'invalid_image': 'Please upload a photo or screenshot (JPG, PNG or WEBP).',
-        'required': 'Please choose your payment screenshot first.'})
-
-    def clean_screenshot(self):
-        image = self.cleaned_data['screenshot']
-        # Vercel refuses request bodies over ~4.5 MB before Django even sees them, so stay below that
-        if image.size > 4 * 1024 * 1024:
-            raise forms.ValidationError('The screenshot is too big. Please upload an image under 4 MB.')
-        return image
-
-
-def _whatsapp_link(request, order, settings_obj=None):
-    """wa.me link that opens WhatsApp to the vendor with the full order details and the screenshot link."""
-    number = PaymentSettings.vendor_number()
-    lines = [
-        f"*New order #{order.pk}*",
-        f"Name: {order.full_name}",
-        f"Phone: {order.mobile_number}",
-        f"Address: {order.shipping_address}, {order.city} - {order.postal_code}",
-        "",
-        "*Products purchased:*",
-    ]
-    for item in order.items.select_related('product'):
-        color_val = item.color
-        color_tag = f" [Colour: {color_val}]" if color_val else ""
-        sku_val = getattr(item, 'sku', '')
-        sku_tag = f" (SKU: {sku_val})" if sku_val else ""
-        if item.is_free_gift:
-            lines.append(f"- {item.quantity} x {item.product.title}{color_tag}{sku_tag} (FREE GIFT)")
-        else:
-            lines.append(f"- {item.quantity} x {item.product.title}{color_tag}{sku_tag} - Rs.{item.price * item.quantity}")
-    lines += ["", f"*Amount paid (Paytm): Rs.{order.amount_paid}*"]
-    if order.payment_screenshot:
-        lines.append(f"Payment screenshot: {request.build_absolute_uri(order.payment_screenshot.url)}")
-    return f"https://wa.me/{number}?text={quote(chr(10).join(lines))}"
 
 
 @login_required(login_url='store:login_user')
@@ -1292,42 +1302,204 @@ def apply_coupon(request):
     })
 
 
+def _parse_json_body(request):
+    import json
+    if not request.body:
+        return {}
+    try:
+        data = json.loads(request.body.decode('utf-8'))
+        return data if isinstance(data, dict) else {}
+    except (ValueError, UnicodeDecodeError):
+        return None
+
+
+@csrf_exempt
+@require_POST
+def api_create_order(request):
+    """Create a Razorpay order via POST https://api.razorpay.com/v1/orders."""
+    from django.core.cache import cache
+    from .razorpay_service import (
+        MIN_ORDER_AMOUNT_PAISE,
+        RazorpayAPIError,
+        RazorpayAuthError,
+        create_razorpay_order,
+        get_razorpay_credentials,
+    )
+
+    payload = _parse_json_body(request)
+    if payload is None:
+        return JsonResponse({'error': 'Invalid JSON payload.'}, status=400)
+
+    django_order_id = payload.get('django_order_id')
+    order = None
+    if django_order_id is not None and str(django_order_id).strip() != '':
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Authentication required.'}, status=401)
+        try:
+            order_pk = int(django_order_id)
+        except (TypeError, ValueError):
+            return JsonResponse({'error': 'Invalid order ID.'}, status=400)
+
+        order = Order.objects.filter(pk=order_pk, user=request.user).first()
+        if not order:
+            return JsonResponse({'error': 'Order not found.'}, status=404)
+        if order.status == 'CANCELLED' or order.is_paid:
+            return JsonResponse({'error': 'This order cannot be paid.'}, status=400)
+
+        amount_paise = int((order.amount_paid * Decimal('100')).quantize(Decimal('1')))
+        currency = 'INR'
+        receipt = f"order_{order.pk}"
+    else:
+        raw_amount = payload.get('amount')
+        if raw_amount is None or isinstance(raw_amount, bool):
+            return JsonResponse({'error': 'Amount in paise is required (minimum 100 paise).'}, status=400)
+        try:
+            amount_paise = int(raw_amount)
+            if isinstance(raw_amount, float) and raw_amount != amount_paise:
+                return JsonResponse({'error': 'Amount must be an integer in paise.'}, status=400)
+        except (TypeError, ValueError):
+            return JsonResponse({'error': 'Invalid amount. Provide an integer amount in paise.'}, status=400)
+
+        currency = str(payload.get('currency') or 'INR').strip().upper()
+        receipt = str(payload.get('receipt') or f"rcpt_{uuid.uuid4().hex[:12]}").strip()[:40]
+
+    if amount_paise < MIN_ORDER_AMOUNT_PAISE:
+        return JsonResponse(
+            {'error': f'Minimum order amount is {MIN_ORDER_AMOUNT_PAISE} paise (₹1.00).'},
+            status=400,
+        )
+
+    try:
+        rz_order = create_razorpay_order(amount_paise=amount_paise, currency=currency, receipt=receipt)
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+    except RazorpayAuthError as exc:
+        return JsonResponse({'error': str(exc)}, status=401)
+    except RazorpayAPIError as exc:
+        return JsonResponse({'error': str(exc)}, status=500)
+
+    if order is not None:
+        order_meta = {
+            'django_order_id': order.pk,
+            'user_id': request.user.pk,
+            'amount': rz_order['amount'],
+        }
+        cache.set(f"rzp_order:{rz_order['order_id']}", order_meta, timeout=86400)
+        rzp_map = request.session.get('razorpay_order_map') or {}
+        rzp_map[rz_order['order_id']] = order_meta
+        request.session['razorpay_order_map'] = rzp_map
+        request.session.modified = True
+
+    key_id, _ = get_razorpay_credentials()
+    return JsonResponse({
+        'order_id': rz_order['order_id'],
+        'amount': rz_order['amount'],
+        'currency': rz_order['currency'],
+        'key_id': key_id,
+    })
+
+
+@csrf_exempt
+@require_POST
+def api_verify_payment(request):
+    """Verify Razorpay payment signature (HMAC-SHA256) and mark matching Order paid."""
+    from django.core.cache import cache
+    from .razorpay_service import RazorpayAuthError, verify_razorpay_signature
+
+    payload = _parse_json_body(request)
+    if payload is None:
+        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+
+    razorpay_order_id = str(payload.get('razorpay_order_id') or '').strip()
+    razorpay_payment_id = str(payload.get('razorpay_payment_id') or '').strip()
+    razorpay_signature = str(payload.get('razorpay_signature') or '').strip()
+
+    if not razorpay_order_id or not razorpay_payment_id or not razorpay_signature:
+        return JsonResponse(
+            {'success': False, 'error': 'Missing razorpay_order_id, razorpay_payment_id, or razorpay_signature.'},
+            status=400,
+        )
+
+    try:
+        is_valid = verify_razorpay_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature)
+    except RazorpayAuthError as exc:
+        return JsonResponse({'success': False, 'error': str(exc)}, status=401)
+
+    if not is_valid:
+        return JsonResponse(
+            {'success': False, 'error': 'Payment signature verification failed.'},
+            status=400,
+        )
+
+    rzp_map = request.session.get('razorpay_order_map') or {}
+    order_meta = cache.get(f"rzp_order:{razorpay_order_id}") or rzp_map.get(razorpay_order_id)
+
+    req_django_order_id = payload.get('django_order_id')
+    if order_meta and req_django_order_id is not None and str(req_django_order_id).strip() != '':
+        try:
+            if int(req_django_order_id) != int(order_meta['django_order_id']):
+                return JsonResponse({'success': False, 'error': 'Order ID mismatch.'}, status=400)
+        except (TypeError, ValueError):
+            return JsonResponse({'success': False, 'error': 'Invalid order ID.'}, status=400)
+
+    if order_meta:
+        with transaction.atomic():
+            order = Order.objects.select_for_update().filter(pk=order_meta['django_order_id']).first()
+            if not order:
+                return JsonResponse({'success': False, 'error': 'Order not found.'}, status=404)
+            if order.status == 'CANCELLED':
+                return JsonResponse({'success': False, 'error': 'Cannot mark a cancelled order as paid.'}, status=400)
+
+            expected_paise = int((order.amount_paid * Decimal('100')).quantize(Decimal('1')))
+            if order_meta.get('amount') != expected_paise:
+                return JsonResponse({'success': False, 'error': 'Order amount mismatch.'}, status=400)
+
+            if not order.is_paid:
+                order.payment_method = 'RAZORPAY'
+                order.is_paid = True
+                order.payment_state = 'CONFIRMED'
+                order.payment_submitted_at = timezone.now()
+                order.payment_rejection_reason = ''
+                if order.status == 'PENDING':
+                    order.status = 'CONFIRMED'
+                order.save()
+
+        cache.delete(f"rzp_order:{razorpay_order_id}")
+        if razorpay_order_id in rzp_map:
+            rzp_map.pop(razorpay_order_id, None)
+            request.session['razorpay_order_map'] = rzp_map
+            request.session.modified = True
+
+        if request.user.is_authenticated and order.user_id == request.user.pk:
+            request.session['last_order_id'] = order.pk
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Payment verified successfully.',
+            'order_id': order.pk,
+            'redirect_url': reverse('store:checkout_success'),
+        })
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Payment signature verified successfully.',
+    })
+
+
 @login_required(login_url='store:login_user')
 def order_payment(request, order_id):
-    """Pay with the Paytm QR, upload the payment screenshot, share the order with the vendor on WhatsApp."""
+    """Pay for an order using Razorpay Standard Checkout."""
     order = get_object_or_404(Order, pk=order_id, user=request.user)
-    shop = PaymentSettings.get()
-    form = PaymentScreenshotForm()
-
     if request.method == 'POST':
-        if order.status == 'CANCELLED' or order.is_paid:
-            messages.info(request, "This order no longer needs a payment screenshot.")
-            return redirect('store:order_payment', order_id=order.pk)
-        form = PaymentScreenshotForm(request.POST, request.FILES)
-        if form.is_valid():
-            order.payment_screenshot = form.cleaned_data['screenshot']
-            order.payment_submitted_at = timezone.now()
-            order.payment_state = 'VERIFYING'
-            order.payment_rejection_reason = ''
-            order.save(update_fields=['payment_screenshot', 'payment_submitted_at', 'payment_state', 'payment_rejection_reason'])
-            from .emails import send_payment_submitted_email
-            send_payment_submitted_email(order)
-            messages.success(request, "Screenshot uploaded. Now tap the green button to share your order with us on WhatsApp.")
-            return redirect('store:order_payment', order_id=order.pk)
+        return redirect('store:order_payment', order_id=order.pk)
 
-    upi_id = shop.get_upi_id() if shop else 'maps536969@sbi'
-    payee_name = (shop.payee_name if shop and shop.payee_name else 'MAPSCART').strip()
-    amount_str = f"{float(order.amount_paid):.2f}"
-    upi_intent_url = f"upi://pay?pa={upi_id}&pn={quote(payee_name)}&am={amount_str}&cu=INR&tn={quote(f'Order_{order.pk}')}"
-
+    amount_paise = int((order.amount_paid * Decimal('100')).quantize(Decimal('1')))
     return render(request, 'store/order_payment.html', {
         'order': order,
         'items': order.items.select_related('product'),
-        'shop': shop,
-        'form': form,
-        'upi_id': upi_id,
-        'upi_intent_url': upi_intent_url,
-        'whatsapp_url': _whatsapp_link(request, order, shop) if order.payment_screenshot else '',
+        'razorpay_key_id': getattr(settings, 'RAZORPAY_KEY_ID', ''),
+        'amount_paise': amount_paise,
+        'currency': 'INR',
     })
 
 

@@ -10,15 +10,13 @@
     <link rel="apple-touch-icon" href="{% static '1.png' %}" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         :root {
             --navy: #1F3A66; --navy-2: #132639; --accent: #B3E0FF; --secondary: #C2D6E8;
             --ink: #132639; --text: #2B3F57; --muted: #52637A; --bg: #F5F8FC; --soft: #E1E9F0;
-            --line: #D1DEE8; --red: #e5484d; --green: #1f9d63; --wa: #25D366; --radius: 18px;
+            --line: #D1DEE8; --red: #e5484d; --green: #1f9d63; --radius: 18px;
             --shadow: 0 10px 30px rgba(19, 38, 57, .08); --container: 1100px;
         }
         * { box-sizing: border-box; }
@@ -29,9 +27,8 @@
         .container { max-width: var(--container); margin: 0 auto; padding: 0 20px; }
         .header { position: sticky; top: 0; z-index: 900; background: rgba(255,255,255,.9); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
         .header-main { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; gap: 12px; }
-        .logo { display: inline-flex; align-items: flex-start; gap: 6px; flex-shrink: 0; }
+        .logo { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
         .logo img { height: 48px; width: auto; max-width: 100%; object-fit: contain; }
-        .logo-mark { height: 34px !important; margin-top: 2.5px !important; }
         .logo-text { height: 48px !important; }
         .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
         .nav-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; white-space: nowrap; border: 1.5px solid var(--line); background: #fff; color: var(--ink); transition: all .2s; }
@@ -42,7 +39,7 @@
         main { padding: 36px 0 70px; }
         h1 { font-family: 'Inter', sans-serif; font-size: 32px; font-weight: 700; color: var(--ink); margin: 0 0 6px; letter-spacing: -.6px; }
         .sub { color: var(--muted); margin: 0 0 26px; }
-        .alert { padding: 14px 18px; border-radius: 12px; font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+        .alert { padding: 14px 18px; border-radius: 12px; font-size: 14px; font-weight: 500; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
         .alert.success { background: #dcfce7; color: #166534; }
         .alert.error, .alert.warning { background: #fee2e2; color: #991b1b; }
         .alert.info { background: #e0f2fe; color: #075985; }
@@ -53,56 +50,30 @@
 
         .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .5px; }
         .badge.wait { background: #fee2e2; color: #991b1b; }
-        .badge.verify { background: #fef3c7; color: #92400e; }
         .badge.paid { background: #dcfce7; color: #166534; }
         .badge.cancel { background: var(--soft); color: var(--muted); }
 
-        .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-        .steps li { counter-increment: step; position: relative; padding: 0 0 16px 46px; font-size: 15px; line-height: 1.55; }
-        .steps li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
-        .steps li b { color: var(--ink); }
-
-        .qr-card { text-align: center; position: sticky; top: 90px; }
-        .qr-badge-bar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-        .qr-badge-live { background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; letter-spacing: .3px; }
-        .qr-badge-secure { background: #e0f2fe; color: #075985; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; letter-spacing: .3px; }
-        .qr-box { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 14px; margin: 0 auto 12px; max-width: 280px; box-shadow: 0 4px 16px rgba(19, 38, 57, .06); }
-        .qr-box img { width: 100%; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
-        .dynamic-qr-canvas { display: block; width: 220px; height: 220px; min-height: 220px; margin: 0 auto; position: relative; }
-        .dynamic-qr-canvas canvas,
-        .dynamic-qr-canvas img { display: block !important; margin: 0 auto !important; border-radius: 8px; width: 220px !important; height: 220px !important; max-width: 100%; object-fit: contain; }
-        .qr-missing { padding: 40px 10px; color: var(--muted); font-size: 14px; }
-        .amount { font-size: 34px; font-weight: 800; color: var(--ink); margin: 6px 0 2px; }
-        .upi-app-strip { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-        .upi-chip { background: #f1f5f9; color: #334155; font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 6px; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 5px; }
-        .standee-toggle-wrap { margin: 8px 0 10px; }
-        .standee-toggle-btn { background: transparent; border: 1px dashed var(--line); color: var(--muted); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-        .standee-toggle-btn:hover { color: var(--ink); border-color: var(--navy); background: #f8fafc; }
-        .upi { display: inline-flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 999px; padding: 8px 8px 8px 16px; font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 8px; }
-        .upi button { border: none; background: var(--navy); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
-        .scan-note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+        .pay-card { text-align: center; position: sticky; top: 90px; }
+        .pay-badge-bar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .pay-badge-secure { background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+        .pay-badge-instant { background: #e0f2fe; color: #075985; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+        .amount { font-size: 36px; font-weight: 800; color: var(--ink); margin: 8px 0 4px; }
+        .method-strip { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 14px 0 20px; }
+        .method-chip { background: #f1f5f9; color: #334155; font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 8px; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 5px; }
 
         .order-lines { list-style: none; margin: 0; padding: 0; }
         .order-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
         .order-lines li:last-child { border-bottom: none; }
         .free { color: var(--green); font-weight: 700; }
 
-        .upload-row { display: flex; flex-direction: column; gap: 12px; }
-        input[type=file] { padding: 14px; border: 2px dashed var(--line); border-radius: 14px; background: var(--bg); font-family: inherit; font-size: 14px; width: 100%; }
-        .preview { max-height: 260px; border-radius: 12px; border: 1px solid var(--line); margin-top: 6px; display: none; }
-        .btn { display: block; width: 100%; padding: 16px; text-align: center; border: none; border-radius: 999px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; transition: transform .2s; }
-        .btn:hover { transform: translateY(-2px); }
-        .btn-navy { background: var(--navy); color: #fff; }
-        .btn-wa { background: var(--wa); color: #fff; }
-        .btn-off { background: var(--soft); color: var(--muted); cursor: not-allowed; }
-        .btn-off:hover { transform: none; }
-        .uploaded { display: flex; gap: 16px; align-items: center; background: #f0fdf4; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
-        .uploaded img { width: 90px; height: 90px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
-        .errorlist { color: var(--red); font-size: 13.5px; margin: 0 0 8px; padding: 0; list-style: none; }
-        .msg-info { color: var(--muted); } .msg-ok { color: var(--green); font-weight: 600; } .msg-error { color: var(--red); font-weight: 600; }
-        .hint { font-size: 13px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 16px 22px; text-align: center; border: none; border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all .2s; }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); }
+        .btn:disabled { opacity: .65; cursor: not-allowed; }
+        .btn-navy { background: var(--navy); color: #fff; box-shadow: 0 6px 18px rgba(31, 58, 102, .22); }
+        .btn-navy:hover:not(:disabled) { background: var(--navy-2); }
+        .hint { font-size: 13px; color: var(--muted); margin: 12px 0 0; line-height: 1.5; }
 
-        @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .qr-card { position: static; order: -1; } h1 { font-size: 28px; } }
+        @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .pay-card { position: static; order: -1; } h1 { font-size: 28px; } }
         @media (max-width: 560px) {
             .logo-text { height: 34px !important; }
             .nav-right { gap: 6px; }
@@ -114,8 +85,8 @@
     <header class="header">
         <div class="container header-main">
             <a href="{% url 'store:all_products' %}" class="logo" aria-label="MAPSCART home">
-            <img src="{% static 'new-logo.png' %}" alt="MAPSCART" class="logo-text" />
-        </a>
+                <img src="{% static 'new-logo.png' %}" alt="MAPSCART" class="logo-text" />
+            </a>
             <div class="nav-right">
                 <a href="{% url 'store:my_orders' %}" class="nav-btn">My Orders</a>
                 <a href="{% url 'store:all_products' %}" class="nav-btn primary">Continue Shopping</a>
@@ -124,12 +95,11 @@
     </header>
 
     <main class="container">
-        <h1>Order ID {{ order.id }} Placed</h1>
+        <h1>Order ID {{ order.id }}</h1>
         <p class="sub">
             Status:
             {% if order.status == 'CANCELLED' %}<span class="badge cancel">CANCELLED</span>
             {% elif order.is_paid %}<span class="badge paid">PAID</span>
-            {% elif order.payment_screenshot %}<span class="badge verify">PAYMENT UNDER VERIFICATION</span>
             {% else %}<span class="badge wait">AWAITING PAYMENT</span>{% endif %}
         </p>
 
@@ -140,83 +110,24 @@
         <div class="grid">
             <div>
                 {% if order.status == 'CANCELLED' %}
-                <div class="card"><h2>This Order Was Cancelled</h2><p>If you already paid, please contact us.</p></div>
+                <div class="card">
+                    <h2>This Order Was Cancelled</h2>
+                    <p>If you need to reorder, please add the items to your bag and check out again.</p>
+                </div>
                 {% elif order.is_paid %}
                 <div class="card">
-                    <h2><i class="fas fa-circle-check" style="color: var(--green);"></i> Payment Received</h2>
-                    <p>Thank you! Your payment is verified and your order is being prepared. You can follow it in <a href="{% url 'store:my_orders' %}" style="text-decoration: underline;">My Orders</a>.</p>
+                    <h2><i class="fas fa-circle-check" style="color: var(--green);"></i> Payment Verified &amp; Order Confirmed</h2>
+                    <p>Thank you! Your Razorpay payment of <b>₹{{ order.amount_paid }}</b> is verified and your order is being prepared. You can track it in <a href="{% url 'store:my_orders' %}" style="text-decoration: underline; font-weight: 600;">My Orders</a>.</p>
                 </div>
                 {% else %}
                 <div class="card">
-                    <h2>How To Pay</h2>
-
-                    <div style="background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 16px; padding: 16px 18px; margin-bottom: 22px;">
-                        <div style="font-weight: 700; color: #166534; font-size: 14.5px; display: flex; align-items: center; gap: 8px;">
-                            <i class="fas fa-bolt" style="color: #16a34a;"></i> Instant Payment on Phone:
-                        </div>
-                        <a href="{{ upi_intent_url }}" class="btn" style="background: linear-gradient(135deg, #059669, #10b981); color: #fff; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; border-radius: 999px; text-decoration: none; padding: 14px 20px; font-size: 15px; box-shadow: 0 4px 14px rgba(16,185,129,.3);">
-                            <i class="fas fa-mobile-alt"></i> Pay with any UPI App (GPay / PhonePe / Paytm)
-                        </a>
-                        <p style="font-size: 12.5px; color: #15803d; margin: 8px 0 0; text-align: center;">Tapping automatically opens your UPI app with <b>₹{{ order.amount_paid }}</b> to <b>{{ upi_id }}</b></p>
-                    </div>
-
-                    <ol class="steps">
-                        <li><b>Pay with UPI</b>: Tap the button above on mobile or scan the QR code using any UPI app (Paytm, GPay, PhonePe).</li>
-                        <li>Pay exactly <b>₹{{ order.amount_paid }}</b>.</li>
-                        <li>After paying, <b>take a screenshot</b> of the "Payment successful" screen showing the amount and transaction ID.</li>
-                        <li><b>Upload the screenshot</b> below, then tap the green <b>Share on WhatsApp</b> button to send your order confirmation directly to us.</li>
-                    </ol>
-                    {% if shop and shop.extra_instructions %}<p class="hint">{{ shop.extra_instructions }}</p>{% endif %}
-                </div>
-
-                <div class="card">
-                    <h2>Upload Your Payment Screenshot</h2>
-                    {% if order.payment_state == 'REJECTED' %}
-                    <div class="alert error" style="margin-bottom: 14px; background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">
-                        <i class="fas fa-circle-xmark"></i>
-                        <strong>Payment Rejected:</strong> {{ order.payment_rejection_reason|default:"Your previous payment screenshot could not be verified. Please upload a clear valid payment screenshot." }}
-                    </div>
-                    {% elif order.payment_state == 'VERIFYING' or order.payment_screenshot %}
-                    <div class="uploaded">
-                        <a href="{{ order.payment_screenshot.url }}" target="_blank"><img src="{{ order.payment_screenshot.url }}" alt="Your payment screenshot" /></a>
-                        <div><b style="color: var(--ink);">Payment Status: VERIFYING</b><br /><span style="font-size: 13px; color: var(--muted);">Screenshot uploaded. Wrong one? Upload again below to replace it.</span></div>
-                    </div>
-                    {% endif %}
-                    <form method="post" enctype="multipart/form-data" class="upload-row">
-                        {% csrf_token %}
-                        {{ form.screenshot.errors }}
-                        <input type="file" name="screenshot" id="screenshot" accept="image/*" required />
-                        <img id="preview" class="preview" alt="Preview" />
-                        <p id="upload-msg" class="hint" style="margin: 0;" aria-live="polite"></p>
-                        <button type="submit" class="btn btn-navy"><i class="fas fa-upload"></i> {% if order.payment_screenshot %}Replace screenshot{% else %}Upload screenshot{% endif %}</button>
-                    </form>
-                </div>
-
-                <div class="card">
-                    <h2>Send Your Order To Us</h2>
-                    {% if whatsapp_url %}
-                    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-wa" id="wa-share-btn"><i class="fab fa-whatsapp"></i> Share order &amp; payment on WhatsApp</a>
-                    <p class="hint">This opens WhatsApp with your name, phone number, address, the products you bought, the amount and the link to your payment screenshot already typed. Just press Send.</p>
-                    <script>
-                        document.getElementById('wa-share-btn').addEventListener('click', function() {
-                            // When user returns from WhatsApp, redirect to My Orders
-                            setTimeout(function() {
-                                document.addEventListener('visibilitychange', function onVisible() {
-                                    if (document.visibilityState === 'visible') {
-                                        document.removeEventListener('visibilitychange', onVisible);
-                                        window.location.href = "{% url 'store:my_orders' %}";
-                                    }
-                                });
-                            }, 2000); // wait 2s so WhatsApp has time to open first
-                        });
-                    </script>
-                    {% else %}
-                    <button type="button" class="btn btn-off" disabled><i class="fab fa-whatsapp"></i> Share order &amp; payment on WhatsApp</button>
-                    <p class="hint">
-                        {% if not order.payment_screenshot %}Upload your payment screenshot first, then this button turns green.
-                        {% else %}The shop WhatsApp number is not set yet. Your order is saved and we will contact you.{% endif %}
+                    <h2>Complete Your Payment</h2>
+                    <p style="line-height: 1.65; margin: 0 0 12px;">
+                        Click the <strong>Pay with Razorpay</strong> button to open the encrypted Razorpay Checkout modal. You can pay using any UPI app (Google Pay, PhonePe, Paytm, BHIM), Credit/Debit Cards, NetBanking, or Wallets.
                     </p>
-                    {% endif %}
+                    <p class="hint" style="margin-top: 0;">
+                        <i class="fas fa-shield-halved" style="color: var(--green);"></i> Your order is confirmed automatically as soon as Razorpay verifies your payment signature.
+                    </p>
                 </div>
                 {% endif %}
 
@@ -230,7 +141,7 @@
                         </li>
                         {% endfor %}
                         {% if order.discount_amount %}
-                        <li><span>Free gift saving</span><span class="free">-₹{{ order.discount_amount }}</span></li>
+                        <li><span>Offer &amp; Coupon Savings</span><span class="free">-₹{{ order.discount_amount }}</span></li>
                         {% endif %}
                         <li><b>Total to pay</b><b>₹{{ order.amount_paid }}</b></li>
                     </ul>
@@ -239,251 +150,173 @@
             </div>
 
             {% if not order.is_paid and order.status != 'CANCELLED' %}
-            <aside class="card qr-card">
-                <h2>Scan &amp; Pay</h2>
-                <div class="qr-badge-bar">
-                    <span class="qr-badge-live"><i class="fas fa-bolt"></i> Amount Auto-Filled</span>
-                    <span class="qr-badge-secure"><i class="fas fa-shield-halved"></i> NPCI UPI Standard</span>
+            <aside class="card pay-card">
+                <h2>Razorpay Checkout</h2>
+                <div class="pay-badge-bar">
+                    <span class="pay-badge-secure"><i class="fas fa-lock"></i> 256-Bit Encrypted</span>
+                    <span class="pay-badge-instant"><i class="fas fa-bolt"></i> Instant Confirmation</span>
                 </div>
-
-                <div class="qr-box" id="dynamicQrWrapper">
-                    <div id="dynamicUpiQr" class="dynamic-qr-canvas">
-                        <!-- Instant Barcode / QR Code Image (Guaranteed to show on mobile instantly, even before JS loads) -->
-                        <img id="qrBarcodeImg"
-                             src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data={{ upi_intent_url|urlencode }}&margin=4"
-                             alt="Scan to Pay ₹{{ order.amount_paid }}"
-                             width="220"
-                             height="220"
-                             loading="eager"
-                             decoding="async"
-                             style="display: block; width: 220px; height: 220px; border-radius: 8px; margin: 0 auto; object-fit: contain;"
-                             onerror="this.onerror=null; this.src='{% if shop and shop.paytm_qr %}{{ shop.paytm_qr.url }}{% else %}https://res.cloudinary.com/dddvvn0s/image/upload/v1793683866/paytm.png{% endif %}';" />
-                    </div>
-                    <noscript>
-                        <div style="margin-top: 8px;">
-                            {% if shop and shop.paytm_qr %}
-                            <img src="{{ shop.paytm_qr.url }}" alt="Paytm QR code" style="width:220px; height:220px;" />
-                            {% else %}
-                            <img src="https://res.cloudinary.com/dddvvn0s/image/upload/v1793683866/paytm.png" alt="Paytm QR code" style="width:220px; height:220px;" />
-                            {% endif %}
-                        </div>
-                    </noscript>
-                </div>
-
-                {% if shop and shop.paytm_qr %}
-                <div class="standee-toggle-wrap">
-                    <button type="button" id="toggleStandeeBtn" class="standee-toggle-btn" onclick="toggleStandee()">
-                        <i class="fas fa-store"></i> View Shop Standee QR
-                    </button>
-                    <div id="standeeBox" style="display:none; margin-top: 10px;" class="qr-box">
-                        <img src="{{ shop.paytm_qr.url }}" alt="Shop Standee QR" />
-                        <span style="font-size: 11.5px; color: var(--muted); display: block; margin-top: 6px;">Physical Shop Standee QR (requires manual amount entry)</span>
-                    </div>
-                </div>
-                {% endif %}
 
                 <div class="amount">₹{{ order.amount_paid }}</div>
-                <div style="font-size: 13.5px; color: var(--muted); margin-bottom: 8px;">Pay to <b>{{ shop.payee_name|default:"MAPSCART" }}</b></div>
+                <div style="font-size: 13.5px; color: var(--muted);">Order #{{ order.id }} &middot; MAPSCART</div>
 
-                <!-- UPI Apps Supported Strip -->
-                <div class="upi-app-strip">
-                    <span class="upi-chip"><i class="fab fa-google-pay" style="color:#4285F4;font-size:14px;"></i> GPay</span>
-                    <span class="upi-chip"><i class="fas fa-mobile-screen" style="color:#5f259f;"></i> PhonePe</span>
-                    <span class="upi-chip"><i class="fas fa-wallet" style="color:#00b9f5;"></i> Paytm</span>
-                    <span class="upi-chip"><i class="fas fa-building-columns" style="color:#f26922;"></i> BHIM / Cred</span>
+                <div class="method-strip">
+                    <span class="method-chip"><i class="fas fa-mobile-screen" style="color:#295CA3;"></i> UPI</span>
+                    <span class="method-chip"><i class="fas fa-credit-card" style="color:#1F3A66;"></i> Cards</span>
+                    <span class="method-chip"><i class="fas fa-building-columns" style="color:#059669;"></i> NetBanking</span>
+                    <span class="method-chip"><i class="fas fa-wallet" style="color:#7c3aed;"></i> Wallets</span>
                 </div>
 
-                <a href="{{ upi_intent_url }}" class="btn" style="background: linear-gradient(135deg, #059669, #10b981); color: #fff; margin: 12px 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; border-radius: 999px; padding: 13px 16px; font-size: 14.5px; text-decoration: none; box-shadow: 0 4px 14px rgba(16,185,129,.28);">
-                    <i class="fas fa-bolt"></i> Tap to Pay with UPI App
-                </a>
+                <div id="rzpStatusBox" class="alert error" style="display:none; text-align:left;" role="alert">
+                    <i class="fas fa-circle-exclamation"></i> <span id="rzpStatusText"></span>
+                </div>
 
-                <div class="upi"><span id="upi">{{ upi_id|default:"maps536969@sbi" }}</span><button type="button" id="copy">Copy</button></div>
-                <p class="scan-note"><i class="fas fa-circle-check" style="color:var(--green);"></i> Scan with Google Pay, PhonePe, Paytm, or BHIM. Amount ₹{{ order.amount_paid }} is pre-filled.</p>
+                <form id="rzpCsrfForm" style="display:none;">{% csrf_token %}</form>
+                <button type="button" id="rzpPayBtn" class="btn btn-navy">
+                    <i class="fas fa-lock"></i> Pay ₹{{ order.amount_paid }} with Razorpay
+                </button>
+                <p class="hint">Powered by Razorpay Standard Checkout. Never refresh while payment is being verified.</p>
             </aside>
             {% endif %}
         </div>
     </main>
-
 
     <p style="text-align:center;font-size:13.5px;color:var(--muted);margin:0 0 40px;">
         Follow us:
         <a href="https://www.instagram.com/mapscart_official" target="_blank" rel="noopener noreferrer" style="color:var(--navy);font-weight:600;text-decoration:underline;"><i class="fab fa-instagram"></i> Instagram</a> &nbsp;&middot;&nbsp;
         <a href="https://www.facebook.com/profile.php?id=61593981695975" target="_blank" rel="noopener noreferrer" style="color:var(--navy);font-weight:600;text-decoration:underline;"><i class="fab fa-facebook"></i> Facebook</a>
     </p>
+
+    {% if not order.is_paid and order.status != 'CANCELLED' %}
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
-        // ---- Payment screenshot: shrink it in the browser before uploading ----
-        // The host refuses uploads over ~4.5 MB, and phone screenshots are often bigger than that.
-        // A 4000px photo becomes a ~300 KB JPEG here, which is still perfectly readable.
-        var MAX_SIDE = 1600, TARGET = 1000 * 1024, HARD = 4 * 1024 * 1024, SKIP_BELOW = 700 * 1024;
+        (function () {
+            var payBtn = document.getElementById('rzpPayBtn');
+            var statusBox = document.getElementById('rzpStatusBox');
+            var statusText = document.getElementById('rzpStatusText');
+            var csrfEl = document.querySelector('#rzpCsrfForm input[name="csrfmiddlewaretoken"]');
 
-        // BEGIN shrinkLoop
-        async function shrinkLoop(width, height, encode) {
-            var scale = Math.min(1, MAX_SIDE / Math.max(width, height));
-            var quality = 0.85, blob = null;
-            for (var i = 0; i < 8; i++) {
-                blob = await encode(scale, quality);
-                if (blob.size <= TARGET) return blob;
-                if (quality > 0.55) { quality -= 0.1; } else { scale *= 0.8; }
+            function showError(msg) {
+                if (statusBox && statusText) {
+                    statusBox.className = 'alert error';
+                    statusText.textContent = msg;
+                    statusBox.style.display = 'flex';
+                }
             }
-            return blob;
-        }
-        // END shrinkLoop
 
-        async function loadImage(file) {
-            if (window.createImageBitmap) {
-                try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e1) {}
-                try { return await createImageBitmap(file); } catch (e2) {}
+            function resetBtn(text) {
+                if (payBtn) {
+                    payBtn.disabled = false;
+                    payBtn.innerHTML = '<i class="fas fa-lock"></i> ' + (text || 'Pay ₹{{ order.amount_paid }} with Razorpay');
+                }
             }
-            return await new Promise(function (resolve, reject) {
-                var img = new Image();
-                img.onload = function () { resolve(img); };
-                img.onerror = reject;
-                img.src = URL.createObjectURL(file);
-            });
-        }
 
-        function makeEncoder(src, w, h) {
-            return function (scale, quality) {
-                return new Promise(function (resolve, reject) {
-                    var canvas = document.createElement('canvas');
-                    canvas.width = Math.max(1, Math.round(w * scale));
-                    canvas.height = Math.max(1, Math.round(h * scale));
-                    var ctx = canvas.getContext('2d');
-                    ctx.fillStyle = '#fff';                       // PNG transparency -> white
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
-                    canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('encode failed')); }, 'image/jpeg', quality);
-                });
-            };
-        }
+            if (payBtn) {
+                payBtn.addEventListener('click', function () {
+                    if (statusBox) statusBox.style.display = 'none';
 
-        var input = document.getElementById('screenshot'), preview = document.getElementById('preview');
-        if (input) {
-            var msg = document.getElementById('upload-msg'), form = input.form;
-            var button = form.querySelector('button[type=submit]'), busy = false;
-            var mb = function (n) { return (n / 1048576).toFixed(1) + ' MB'; };
-            var say = function (text, cls) { msg.textContent = text; msg.className = 'hint msg-' + cls; };
-
-            input.addEventListener('change', async function () {
-                var file = input.files && input.files[0];
-                preview.style.display = 'none';
-                say('', 'info');
-                if (!file) { return; }
-
-                busy = true; button.disabled = true;
-                say('Preparing your screenshot...', 'info');
-                try {
-                    var plain = /^image\/(jpeg|png)$/.test(file.type);
-                    if (file.size > SKIP_BELOW || !plain) {
-                        var src = await loadImage(file);
-                        var w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-                        var blob = await shrinkLoop(w, h, makeEncoder(src, w, h));
-                        if (!plain || blob.size < file.size) {
-                            var small = new File([blob], (file.name.replace(/\.[^.]+$/, '') || 'screenshot') + '.jpg', { type: 'image/jpeg' });
-                            var dt = new DataTransfer(); dt.items.add(small); input.files = dt.files;
-                        }
+                    if (typeof Razorpay === 'undefined') {
+                        showError('Unable to load Razorpay Checkout. Please check your internet connection and try again.');
+                        return;
                     }
-                } catch (err) { /* browser could not read it: the size check below decides */ }
 
-                file = input.files[0];
-                busy = false; button.disabled = false;
-                if (file.size > HARD) {
-                    input.value = '';
-                    say('This file is too large (' + mb(file.size) + '). Please upload a normal screenshot of the payment screen.', 'error');
-                    return;
-                }
-                preview.src = URL.createObjectURL(file);
-                preview.style.display = 'block';
-                say('Ready to upload (' + mb(file.size) + ').', 'ok');
-            });
-            form.addEventListener('submit', function (e) { if (busy || !input.files.length) { e.preventDefault(); } });
-        }
+                    var csrf = csrfEl ? csrfEl.value : '';
+                    payBtn.disabled = true;
+                    payBtn.textContent = 'Preparing secure checkout…';
 
-        // Copy the UPI ID
-        var copy = document.getElementById('copy');
-        if (copy) {
-            copy.addEventListener('click', function () {
-                var text = document.getElementById('upi').textContent.trim();
-                if (navigator.clipboard) { navigator.clipboard.writeText(text); }
-                copy.textContent = 'Copied';
-                setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
-            });
-        }
-
-        // Toggle Shop Standee QR visibility
-        function toggleStandee() {
-            var box = document.getElementById('standeeBox');
-            var btn = document.getElementById('toggleStandeeBtn');
-            if (box) {
-                if (box.style.display === 'none' || !box.style.display) {
-                    box.style.display = 'block';
-                    if (btn) btn.innerHTML = '<i class="fas fa-eye-slash"></i> Hide Standee QR';
-                } else {
-                    box.style.display = 'none';
-                    if (btn) btn.innerHTML = '<i class="fas fa-store"></i> View Shop Standee QR';
-                }
-            }
-        }
-    </script>
-    <script src="{% static 'store/js/qrcode.min.js' %}"></script>
-    <script>
-        // Check for CDN fallback if local qrcode script fails or is blocked on mobile
-        function ensureQrLib(callback) {
-            if (typeof QRCode !== 'undefined') {
-                callback();
-            } else {
-                var cdnScript = document.createElement('script');
-                cdnScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-                cdnScript.onload = callback;
-                document.head.appendChild(cdnScript);
-            }
-        }
-
-        // Initialize Dynamic UPI Payment QR Code
-        function initDynamicQr() {
-            var qrContainer = document.getElementById('dynamicUpiQr');
-            var upiUrl = "{{ upi_intent_url|escapejs }}";
-            if (!qrContainer || !upiUrl) return;
-            if (qrContainer.dataset.rendered === 'true') return;
-
-            ensureQrLib(function() {
-                if (typeof QRCode === 'undefined') return;
-                try {
-                    var temp = document.createElement('div');
-                    new QRCode(temp, {
-                        text: upiUrl,
-                        width: 220,
-                        height: 220,
-                        colorDark: "#132639",
-                        colorLight: "#ffffff",
-                        correctLevel: QRCode.CorrectLevel.M
-                    });
-
-                    // Once QRCode produces output, place ONLY ONE element (never both canvas + img)
-                    setTimeout(function() {
-                        var canvas = temp.querySelector('canvas');
-                        var img = temp.querySelector('img');
-                        if (canvas) {
-                            qrContainer.innerHTML = '';
-                            canvas.style.display = 'block';
-                            qrContainer.appendChild(canvas);
-                            qrContainer.dataset.rendered = 'true';
-                        } else if (img && img.src) {
-                            qrContainer.innerHTML = '';
-                            img.style.display = 'block';
-                            qrContainer.appendChild(img);
-                            qrContainer.dataset.rendered = 'true';
+                    fetch("{% url 'store:api_create_order' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrf
+                        },
+                        body: JSON.stringify({
+                            django_order_id: {{ order.id }},
+                            amount: {{ amount_paise }},
+                            currency: "{{ currency|escapejs }}",
+                            receipt: "order_{{ order.id }}"
+                        })
+                    })
+                    .then(function (r) {
+                        return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+                    })
+                    .then(function (res) {
+                        if (!res.ok || !res.data.order_id) {
+                            throw new Error((res.data && res.data.error) || 'Failed to create Razorpay order.');
                         }
-                    }, 50);
-                } catch (e) {
-                    console.warn("Client QRCode fallback to instant image:", e);
-                }
-            });
-        }
 
-        document.addEventListener('DOMContentLoaded', initDynamicQr);
-        window.addEventListener('load', initDynamicQr);
+                        var options = {
+                            key: res.data.key_id || "{{ razorpay_key_id|escapejs }}",
+                            amount: res.data.amount,
+                            currency: res.data.currency || "INR",
+                            name: "MAPSCART",
+                            description: "Order #{{ order.id }}",
+                            order_id: res.data.order_id,
+                            prefill: {
+                                name: "{{ order.full_name|escapejs }}",
+                                email: "{{ order.email|escapejs }}",
+                                contact: "{{ order.mobile_number|escapejs }}"
+                            },
+                            theme: { color: "#1F3A66" },
+                            handler: function (response) {
+                                payBtn.disabled = true;
+                                payBtn.textContent = 'Verifying payment…';
+                                fetch("{% url 'store:api_verify_payment' %}", {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'X-CSRFToken': csrf
+                                    },
+                                    body: JSON.stringify({
+                                        razorpay_payment_id: response.razorpay_payment_id,
+                                        razorpay_order_id: response.razorpay_order_id,
+                                        razorpay_signature: response.razorpay_signature,
+                                        django_order_id: {{ order.id }}
+                                    })
+                                })
+                                .then(function (vr) {
+                                    return vr.json().then(function (vd) { return { ok: vr.ok, data: vd }; });
+                                })
+                                .then(function (vres) {
+                                    if (vres.ok && vres.data.success) {
+                                        window.location.href = vres.data.redirect_url || "{% url 'store:checkout_success' %}";
+                                    } else {
+                                        showError((vres.data && vres.data.error) || 'Payment verification failed.');
+                                        resetBtn('Retry Payment with Razorpay');
+                                    }
+                                })
+                                .catch(function () {
+                                    showError('Network error while verifying payment. Please refresh or check My Orders.');
+                                    resetBtn('Retry Payment with Razorpay');
+                                });
+                            },
+                            modal: {
+                                ondismiss: function () {
+                                    showError('Payment cancelled. Click below whenever you are ready to complete payment.');
+                                    resetBtn('Retry Payment with Razorpay');
+                                }
+                            }
+                        };
+
+                        var rzp = new Razorpay(options);
+                        rzp.on('payment.failed', function (response) {
+                            var desc = (response && response.error && response.error.description)
+                                ? response.error.description
+                                : 'Payment failed. Please try another method.';
+                            showError(desc);
+                            resetBtn('Retry Payment with Razorpay');
+                        });
+                        rzp.open();
+                    })
+                    .catch(function (err) {
+                        showError(err.message || 'Could not start Razorpay checkout. Please try again.');
+                        resetBtn();
+                    });
+                });
+            }
+        })();
     </script>
+    {% endif %}
     {% include 'store/includes/floating_whatsapp.html' %}
 </body>
 </html>

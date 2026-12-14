@@ -128,17 +128,37 @@ WSGI_APPLICATION = 'core.wsgi.application'
 
 # Pulls the database URL from environment variables (.env locally, Vercel dashboard in production)
 _database_url = os.environ.get('DATABASE_URL', '').strip()
-if not _database_url:
+if not _database_url and IS_VERCEL:
     raise RuntimeError("DATABASE_URL environment variable must be set.")
-DATABASES = {
-    'default': dj_database_url.parse(
-        _database_url,
-        conn_max_age=0 if IS_VERCEL else 300,
-        ssl_require=True
-    )
-}
-DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
-DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+
+_use_local_sqlite = not _database_url
+if _database_url and not IS_VERCEL:
+    import socket
+    from urllib.parse import urlparse
+    _pg_host = urlparse(_database_url).hostname
+    if _pg_host:
+        try:
+            socket.getaddrinfo(_pg_host, None)
+        except OSError:
+            _use_local_sqlite = True
+
+if _use_local_sqlite:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            _database_url,
+            conn_max_age=0 if IS_VERCEL else 300,
+            ssl_require=True
+        )
+    }
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+    DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 
 
 # Password validation
@@ -254,3 +274,7 @@ RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
 RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'MAPSCART <support@mapscart.com>').strip()
 ADMIN_NOTIFICATION_EMAIL = os.environ.get('ADMIN_NOTIFICATION_EMAIL', 'support@mapscart.com').strip()
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://mapscart.com').strip()
+
+# Razorpay Standard Checkout
+RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '').strip()
+RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
