@@ -62,7 +62,7 @@
             max-width: 1200px;
             width: 100%;
             margin: 0 auto;
-            padding: 12px 24px 0;
+            padding: 10px 24px 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -93,13 +93,13 @@
         .btn-all-collections-corner {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
-            padding: 10px 22px;
+            gap: 8px;
+            padding: 7px 16px;
             border-radius: 999px;
             background: #fff;
             border: 1.5px solid var(--line);
             color: var(--navy);
-            font-size: 15px;
+            font-size: 13.5px;
             font-weight: 600;
             text-decoration: none;
             box-shadow: 0 2px 8px rgba(19, 38, 57, .06);
@@ -122,9 +122,9 @@
         }
 
         /* ===== Page title ===== */
-        .page-header { text-align: center; padding: 8px 20px 18px; }
-        .page-header h1 { font-family: 'Inter', sans-serif; font-size: 42px; font-weight: 700; color: var(--ink); margin: 0 0 10px; letter-spacing: -.8px; }
-        .page-header p { margin: 0; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+        .page-header { text-align: center; padding: 6px 20px 18px; max-width: 860px; margin: 0 auto; }
+        .page-header h1 { font-family: 'Inter', sans-serif; font-size: 40px; font-weight: 700; color: var(--ink); margin: 0 0 10px; letter-spacing: -.8px; }
+        .page-header p { margin: 0 auto; max-width: 720px; font-size: 14.5px; line-height: 1.65; letter-spacing: normal; text-transform: none; color: var(--muted); font-weight: 400; }
 
         .card-meta {
             display: flex;
@@ -619,7 +619,7 @@
             {% if is_subcollection and parent_category %}
             <span style="display:inline-block; background: #e0f2fe; color: #0369a1; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px;">Sub-collection of {{ parent_category.name }}</span>
             {% endif %}
-            {{ category_intro|default:"Anti-tarnish plated and demi-fine pieces crafted for comfortable everyday and festive wear." }}
+            {{ category_tagline|default:"Anti-tarnish plated & demi-fine jewellery crafted for everyday and festive wear" }}
         </p>
     </header>
 
@@ -646,6 +646,15 @@
         </div>
         {% endfor %}
     </section>
+
+    {% if category_intro %}
+    <section style="max-width: 1152px; margin: 0 auto 24px; padding: 0 24px; width: 100%; box-sizing: border-box;">
+        <div style="background: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; color: var(--muted); font-size: 14px; line-height: 1.7;">
+            <strong style="display: block; color: var(--ink); font-size: 15px; margin-bottom: 6px;">About {{ category.name }} at MAPSCART</strong>
+            <p style="margin: 0;">{{ category_intro }}</p>
+        </div>
+    </section>
+    {% endif %}
 
     <!-- ===== FOOTER ===== -->
     {% include 'store/includes/footer.html' %}

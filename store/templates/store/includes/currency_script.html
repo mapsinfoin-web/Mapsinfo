@@ -5,23 +5,25 @@
     window.__mcCurrencyInitialized = true;
 
     var STORAGE_KEY = 'mapscart_currency';
-    var RATES = { INR: 1, USD: 1 / 85, GBP: 1 / 108, EUR: 1 / 92, AED: 3.6725 / 85 };
+    var RATES = { INR: 1, USD: 1 / 85, GBP: 1 / 108, EUR: 1 / 92, AED: 3.6725 / 85, CAD: 1.40 / 85, RUB: 100.0 / 85 };
     try {
         var rEl = document.getElementById('mc-currency-rates');
         if (rEl && rEl.textContent) {
             var parsed = JSON.parse(rEl.textContent);
-            ['USD', 'GBP', 'EUR', 'AED'].forEach(function (c) {
+            ['USD', 'GBP', 'EUR', 'AED', 'CAD', 'RUB'].forEach(function (c) {
                 var n = Number(parsed && parsed[c]);
                 if (n > 0) RATES[c] = n;
             });
         }
     } catch (e) {}
     var META = {
-        INR: { flag: '🇮🇳', symbol: '₹', locale: 'en-IN' },
-        USD: { flag: '🇺🇸', symbol: '$', locale: 'en-US' },
-        GBP: { flag: '🇬🇧', symbol: '£', locale: 'en-GB' },
-        EUR: { flag: '🇪🇺', symbol: '€', locale: 'en-IE' },
-        AED: { flag: '🇦🇪', symbol: 'AED ', locale: 'en-AE' }
+        INR: { flag: '₹', symbol: '₹', locale: 'en-IN' },
+        USD: { flag: '$', symbol: '$', locale: 'en-US' },
+        GBP: { flag: '£', symbol: '£', locale: 'en-GB' },
+        EUR: { flag: '€', symbol: '€', locale: 'en-IE' },
+        AED: { flag: 'د.إ', symbol: 'AED ', locale: 'en-AE' },
+        CAD: { flag: 'C$', symbol: 'C$', locale: 'en-CA' },
+        RUB: { flag: '₽', symbol: '₽', locale: 'ru-RU' }
     };
     var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1 };
     var PRICE_RE = /([+-]?)\s*₹\s*([\d,]+(?:\.\d+)?)/g;

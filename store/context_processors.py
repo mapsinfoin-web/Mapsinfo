@@ -161,6 +161,8 @@ def cart_item_count(request):
             'GBP': 1.0 / 108.0,
             'EUR': 1.0 / 92.0,
             'AED': 3.6725 / 85.0,
+            'CAD': 1.40 / 85.0,
+            'RUB': 100.0 / 85.0,
         }
         if 'test' in sys.argv:
             return defaults
@@ -171,20 +173,22 @@ def cart_item_count(request):
                 out = {}
                 for code, fallback in defaults.items():
                     val = float(rates_data.get(code) or 0)
-                    out[code] = val if 0.001 < val < 1.0 else fallback
+                    out[code] = val if 0.001 < val < 500.0 else fallback
                 return out
         except Exception:
             pass
         return defaults
 
     try:
-        currency_rates = cache.get_or_set('store_currency_rates_v1', _fetch_currency_rates, 21600)
+        currency_rates = cache.get_or_set('store_currency_rates_v2', _fetch_currency_rates, 21600)
     except Exception:
         currency_rates = {
             'USD': 1.0 / 85.0,
             'GBP': 1.0 / 108.0,
             'EUR': 1.0 / 92.0,
             'AED': 3.6725 / 85.0,
+            'CAD': 1.40 / 85.0,
+            'RUB': 100.0 / 85.0,
         }
 
     return {

@@ -1987,6 +1987,12 @@ def collection_detail(request, slug):
 
     listing = _build_listing(request, products, mode='client', style_category=category)
 
+    CATEGORY_TAGLINES = {
+        'earrings': 'Skin-safe, anti-tarnish plated earrings — delivered in a signature velvet jewellery box',
+        'necklaces': 'Anti-tarnish necklaces, chokers & bridal sets — delivered in a velvet jewellery pouch',
+        'bracelets': 'Skin-safe cuffs, bracelets & hathphool accents for everyday and festive wear',
+        'rings': 'Skin-safe, anti-tarnish adjustable and solitaire rings',
+    }
     CATEGORY_INTROS = {
         'earrings': (
             'Discover MAPSCART’s curated earring collection featuring anti-tarnish gold-plated daily studs, '
@@ -2016,9 +2022,14 @@ def collection_detail(request, slug):
             'nickel-free alloys and anti-tarnish plating for comfortable wear across daily and festive occasions.'
         ),
     }
+    lookup_slug = category.slug.lower()
+    category_tagline = CATEGORY_TAGLINES.get(lookup_slug) or (
+        f"Curated {category.name.lower()} from our {main_cat.name.lower()} edit — anti-tarnish & skin-safe"
+        if is_subcollection else
+        "Anti-tarnish plated & demi-fine jewellery crafted for comfortable everyday and festive wear"
+    )
     category_intro = (getattr(category, 'description', '') or '').strip()
     if not category_intro:
-        lookup_slug = category.slug.lower()
         category_intro = CATEGORY_INTROS.get(lookup_slug) or (
             f"Browse MAPSCART’s curated {category.name.lower()} edit from our {main_cat.name.lower()} collection. "
             f"Each demi-fine piece is finished with water-resistant anti-tarnish plating and hypoallergenic, lead-free and nickel-free alloys "
@@ -2036,6 +2047,7 @@ def collection_detail(request, slug):
         'is_subcollection': is_subcollection,
         'parent_category': parent_category,
         'total_main_count': total_main_count,
+        'category_tagline': category_tagline,
         'category_intro': category_intro,
         'products': products,
     })
