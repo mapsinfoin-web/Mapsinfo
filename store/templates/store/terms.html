@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Terms &amp; Conditions | MAPSCART Handcrafted Jewellery</title>
-    <meta name="description" content="Read MAPSCART's Terms and Conditions covering orders, pricing, offers, UPI payments, shipping, and jewellery care." />
+    <meta name="description" content="Read MAPSCART's Terms and Conditions covering orders, pricing, Razorpay payments, 5-hour cancellation policy, shipping, and jewellery care." />
     <link rel="canonical" href="{{ request.build_absolute_uri }}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
@@ -39,7 +39,7 @@
         .policy-hero {
             background: linear-gradient(135deg, #132639 0%, #1F3A66 55%, #295CA3 100%);
             color: #fff;
-            padding: 64px 24px;
+            padding: 22px 24px 48px;
             text-align: center;
         }
         .policy-eyebrow {
@@ -182,7 +182,7 @@
         <div class="policy-card">
             <div class="policy-meta">
                 <span><strong>Website:</strong> mapscart.com</span>
-                <span><strong>Last Updated:</strong> November 2026</span>
+                <span><strong>Last Updated:</strong> December 2026</span>
             </div>
 
             <div class="policy-section">
@@ -200,22 +200,31 @@
             </div>
 
             <div class="policy-section">
-                <h2><i class="fas fa-qrcode"></i> 3. Orders &amp; Payment Verification</h2>
-                <p>Orders placed on MAPSCART are paid via our official UPI / Paytm QR code. After completing payment, customers upload their payment screenshot and share order confirmation via WhatsApp. Orders are dispatched once payment is verified by our team.</p>
+                <h2><i class="fas fa-shield-halved"></i> 3. Orders &amp; Payment Verification</h2>
+                <p>Orders placed on MAPSCART are paid securely via Razorpay Standard Checkout (UPI apps, Credit/Debit Cards, NetBanking, and Wallets). Your order is confirmed automatically once Razorpay verifies your payment signature.</p>
             </div>
 
             <div class="policy-section">
                 <h2><i class="fas fa-truck-fast"></i> 4. Shipping &amp; Delivery</h2>
-                <p>We ship across India from Delhi NCR. Delivery timelines depend on your city and PIN code, and tracking details are updated in your <a href="{% url 'store:my_orders' %}" style="color:var(--blue);text-decoration:underline;">My Orders</a> dashboard once dispatched.</p>
+                <p>We offer free delivery across India from Delhi NCR. Delivery timelines depend on your city and PIN code, and tracking details are updated in your <a href="{% url 'store:my_orders' %}" style="color:var(--blue);text-decoration:underline;">My Orders</a> dashboard once dispatched.</p>
             </div>
 
             <div class="policy-section">
-                <h2><i class="fas fa-box-open"></i> 5. Packaging &amp; Damaged Items</h2>
-                <p>Earrings are packed in our signature velvet jewellery box and necklaces/sets in a luxury velvet jewellery pouch. If an item arrives damaged in transit, please share an unedited unboxing video with our support team within 24 hours of delivery so we can assist you promptly.</p>
+                <h2><i class="fas fa-clock-rotate-left"></i> 5. Order Cancellation Policy (5-Hour Window)</h2>
+                <ul>
+                    <li>Customers can cancel eligible orders (in <strong>Pending</strong> or <strong>Confirmed</strong> status, before dispatch) within <strong>5 hours</strong> of placing the order from the <a href="{% url 'store:my_orders' %}" style="color:var(--blue);text-decoration:underline;">My Orders</a> page.</li>
+                    <li>A live 5-hour countdown timer is shown next to the <strong>Cancel Order</strong> button for every eligible order.</li>
+                    <li>Once the 5-hour window expires or an order is marked <strong>Shipped</strong> or <strong>Delivered</strong>, self-cancellation is no longer available.</li>
+                </ul>
             </div>
 
             <div class="policy-section">
-                <h2><i class="fas fa-scale-balanced"></i> 6. Governing Law</h2>
+                <h2><i class="fas fa-box-open"></i> 6. Packaging, No-Return &amp; Damaged Items</h2>
+                <p>Earrings are packed in our signature velvet jewellery box and necklaces/sets in a luxury velvet jewellery pouch. We follow a no-return policy, with a <strong>7-day damaged-item replacement guarantee</strong>: if an item arrives damaged in transit, please share an unedited unboxing video with our support team within 7 days of delivery so we can dispatch a replacement promptly.</p>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-scale-balanced"></i> 7. Governing Law</h2>
                 <p>These terms are governed by the laws of India, with jurisdiction in New Delhi.</p>
             </div>
 

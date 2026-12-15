@@ -63,7 +63,7 @@
         @media (prefers-reduced-motion: reduce) { .animate-up { animation: none; opacity: 1; } }
 
         /* ===== Product layout ===== */
-        .crumb { max-width: 1240px; width: 100%; margin: 0 auto; padding: 22px 24px 0; font-size: 13.5px; color: var(--muted); box-sizing: border-box; }
+        .crumb { max-width: 1240px; width: 100%; margin: 0 auto; padding: 12px 24px 0; font-size: 13.5px; color: var(--muted); box-sizing: border-box; }
         .crumb a { color: var(--navy); font-weight: 600; text-decoration: none; }
         .crumb a:hover { text-decoration: underline; }
         .product {
@@ -71,7 +71,7 @@
             max-width: 1240px;
             width: 100%;
             margin: 0 auto;
-            padding: 20px 24px 80px;
+            padding: 14px 24px 80px;
             display: grid;
             grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
             gap: 40px;
@@ -1240,38 +1240,7 @@
             }
         }
 
-        /* Floating WhatsApp Support Button */
-        .floating-wa {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 999;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #25D366;
-            color: #fff;
-            padding: 10px 16px;
-            border-radius: 999px;
-            box-shadow: 0 6px 20px rgba(37, 211, 102, .35);
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: none;
-            transition: all .25s ease;
-        }
-        .floating-wa i {
-            font-size: 20px;
-        }
-        .floating-wa:hover {
-            transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 10px 24px rgba(37, 211, 102, .45);
-            color: #fff;
-        }
-        @media (max-width: 640px) {
-            .floating-wa span { display: none; }
-            .floating-wa { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; bottom: 20px; right: 14px; box-shadow: 0 4px 16px rgba(37, 211, 102, .4); }
-            .floating-wa i { font-size: 22px; }
-        }
+        /* Floating WhatsApp Support Button handled by includes/floating_whatsapp.html */
 
         @media (max-width: 640px) {
             .footer-top { grid-template-columns: 1fr; gap: 30px; }
@@ -3409,9 +3378,9 @@
 
                 <div class="cert-care-strip">
                     <div class="cert-care-tips">
-                        <span><i class="fas fa-droplet-slash"></i> Apply perfume before wearing</span>
+                        <span><i class="fas fa-droplet-slash"></i> Apply perfume before wearing &amp; avoid pools</span>
                         <span><i class="fas fa-box"></i> {% if product.category and 'earring' in product.category.slug|lower or 'earring' in product.title|lower %}Store in velvet box after wear{% else %}Store in velvet pouch after wear{% endif %}</span>
-                        <span><i class="fas fa-wand-magic-sparkles"></i> Wipe with soft dry cloth</span>
+                        <span><i class="fas fa-wand-magic-sparkles"></i> Wipe dry · Lasts 6–12 months with care</span>
                     </div>
                     <span class="cert-stamp"><i class="fas fa-check-circle"></i> Quality Assured</span>
                 </div>

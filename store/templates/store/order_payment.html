@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pay for Order ID {{ order.id }} | MAPSCART</title>
+    <title>Pay for Order {{ order.order_code }} | MAPSCART</title>
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="apple-touch-icon" href="{% static '1.png' %}" />
@@ -95,7 +95,7 @@
     </header>
 
     <main class="container">
-        <h1>Order ID {{ order.id }}</h1>
+        <h1>Order <span style="text-transform:uppercase;">{{ order.order_code }}</span></h1>
         <p class="sub">
             Status:
             {% if order.status == 'CANCELLED' %}<span class="badge cancel">CANCELLED</span>
@@ -123,7 +123,7 @@
                 <div class="card">
                     <h2>Complete Your Payment</h2>
                     <p style="line-height: 1.65; margin: 0 0 12px;">
-                        Click the <strong>Pay with Razorpay</strong> button to open the encrypted Razorpay Checkout modal. You can pay using any UPI app (Google Pay, PhonePe, Paytm, BHIM), Credit/Debit Cards, NetBanking, or Wallets.
+                        Click the <strong>Pay Now</strong> button to open the encrypted Razorpay Checkout modal. You can pay using any UPI app (Google Pay, PhonePe, Paytm, BHIM), Credit/Debit Cards, NetBanking, or Wallets.
                     </p>
                     <p class="hint" style="margin-top: 0;">
                         <i class="fas fa-shield-halved" style="color: var(--green);"></i> Your order is confirmed automatically as soon as Razorpay verifies your payment signature.
@@ -158,7 +158,7 @@
                 </div>
 
                 <div class="amount">₹{{ order.amount_paid }}</div>
-                <div style="font-size: 13.5px; color: var(--muted);">Order #{{ order.id }} &middot; MAPSCART</div>
+                <div style="font-size: 13.5px; color: var(--muted);">Order {{ order.order_code }} &middot; MAPSCART</div>
 
                 <div class="method-strip">
                     <span class="method-chip"><i class="fas fa-mobile-screen" style="color:#295CA3;"></i> UPI</span>
@@ -173,7 +173,7 @@
 
                 <form id="rzpCsrfForm" style="display:none;">{% csrf_token %}</form>
                 <button type="button" id="rzpPayBtn" class="btn btn-navy">
-                    <i class="fas fa-lock"></i> Pay ₹{{ order.amount_paid }} with Razorpay
+                    <i class="fas fa-lock"></i> Pay Now
                 </button>
                 <p class="hint">Powered by Razorpay Standard Checkout. Never refresh while payment is being verified.</p>
             </aside>
@@ -207,7 +207,7 @@
             function resetBtn(text) {
                 if (payBtn) {
                     payBtn.disabled = false;
-                    payBtn.innerHTML = '<i class="fas fa-lock"></i> ' + (text || 'Pay ₹{{ order.amount_paid }} with Razorpay');
+                    payBtn.innerHTML = '<i class="fas fa-lock"></i> ' + (text || 'Pay Now');
                 }
             }
 
@@ -250,7 +250,7 @@
                             amount: res.data.amount,
                             currency: res.data.currency || "INR",
                             name: "MAPSCART",
-                            description: "Order #{{ order.id }}",
+                            description: "Order {{ order.order_code|escapejs }}",
                             order_id: res.data.order_id,
                             prefill: {
                                 name: "{{ order.full_name|escapejs }}",
@@ -282,18 +282,18 @@
                                         window.location.href = vres.data.redirect_url || "{% url 'store:checkout_success' %}";
                                     } else {
                                         showError((vres.data && vres.data.error) || 'Payment verification failed.');
-                                        resetBtn('Retry Payment with Razorpay');
+                                        resetBtn('Retry Payment');
                                     }
                                 })
                                 .catch(function () {
                                     showError('Network error while verifying payment. Please refresh or check My Orders.');
-                                    resetBtn('Retry Payment with Razorpay');
+                                    resetBtn('Retry Payment');
                                 });
                             },
                             modal: {
                                 ondismiss: function () {
                                     showError('Payment cancelled. Click below whenever you are ready to complete payment.');
-                                    resetBtn('Retry Payment with Razorpay');
+                                    resetBtn('Retry Payment');
                                 }
                             }
                         };
@@ -304,7 +304,7 @@
                                 ? response.error.description
                                 : 'Payment failed. Please try another method.';
                             showError(desc);
-                            resetBtn('Retry Payment with Razorpay');
+                            resetBtn('Retry Payment');
                         });
                         rzp.open();
                     })
@@ -318,5 +318,6 @@
     </script>
     {% endif %}
     {% include 'store/includes/floating_whatsapp.html' %}
+    {% include 'store/includes/currency_script.html' %}
 </body>
 </html>

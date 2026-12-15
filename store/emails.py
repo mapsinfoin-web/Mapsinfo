@@ -136,12 +136,13 @@ def send_order_placed_email(order):
     """Notify customer (and optional admin) right after an order is placed."""
     site_url = getattr(settings, 'SITE_BASE_URL', 'https://mapscart.com').rstrip('/')
     pay_url = f"{site_url}/order/{order.id}/pay/"
+    code = order.order_code
     body = f"""
         <div style="background:#DCFCE7;color:#166534;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;margin-bottom:16px;">
             &#10004; You have successfully placed an order!
         </div>
         <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-            Hi <strong>{escape(order.full_name)}</strong>, thank you for placing Order ID <strong>{order.id}</strong> with MAPSCART.
+            Hi <strong>{escape(order.full_name)}</strong>, thank you for placing Order ID <strong>{escape(code)}</strong> with MAPSCART.
         </p>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 14px;color:#2B3F57;">
             Amount due: <strong>&#8377;{order.amount_paid}</strong>. Complete your online payment via Razorpay if you haven't already.
@@ -160,17 +161,17 @@ def send_order_placed_email(order):
         </div>
     """
     html = _wrap_html(
-        f"Order ID {order.id} Placed — MAPSCART",
-        f"You have successfully placed an order (Order ID {order.id}, Rs.{order.amount_paid}).",
+        f"Order {code} Placed — MAPSCART",
+        f"You have successfully placed an order (Order {code}, Rs.{order.amount_paid}).",
         body,
     )
-    send_resend_email(order.email, f"MAPSCART Order ID {order.id} Placed (₹{order.amount_paid})", html)
+    send_resend_email(order.email, f"MAPSCART Order {code} Placed (₹{order.amount_paid})", html)
 
     admin_email = getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '').strip()
     if admin_email:
         send_resend_email(
             admin_email,
-            f"[MAPSCART Admin] New Order ID {order.id} — ₹{order.amount_paid} ({order.full_name})",
+            f"[MAPSCART Admin] New Order {code} — ₹{order.amount_paid} ({order.full_name})",
             html,
         )
 
@@ -178,9 +179,10 @@ def send_order_placed_email(order):
 def send_payment_submitted_email(order):
     """Notify customer (and optional admin) when a payment screenshot is uploaded."""
     site_url = getattr(settings, 'SITE_BASE_URL', 'https://mapscart.com').rstrip('/')
+    code = order.order_code
     body = f"""
         <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-            Hi <strong>{escape(order.full_name)}</strong>, we received your payment screenshot for Order ID <strong>{order.id}</strong> (<strong>&#8377;{order.amount_paid}</strong>).
+            Hi <strong>{escape(order.full_name)}</strong>, we received your payment screenshot for Order ID <strong>{escape(code)}</strong> (<strong>&#8377;{order.amount_paid}</strong>).
         </p>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 20px;color:#2B3F57;">
             Our team is verifying your payment now. You will receive an order confirmation email as soon as it is verified.
@@ -192,17 +194,17 @@ def send_payment_submitted_email(order):
         </div>
     """
     html = _wrap_html(
-        f"Payment Screenshot Received — Order ID {order.id}",
-        f"We received your payment screenshot for Order ID {order.id}.",
+        f"Payment Screenshot Received — Order {code}",
+        f"We received your payment screenshot for Order {code}.",
         body,
     )
-    send_resend_email(order.email, f"Payment Screenshot Received — MAPSCART Order ID {order.id}", html)
+    send_resend_email(order.email, f"Payment Screenshot Received — MAPSCART Order {code}", html)
 
     admin_email = getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '').strip()
     if admin_email:
         send_resend_email(
             admin_email,
-            f"[MAPSCART Admin] Payment Screenshot Uploaded — Order ID {order.id}",
+            f"[MAPSCART Admin] Payment Screenshot Uploaded — Order {code}",
             html,
         )
 
@@ -210,12 +212,13 @@ def send_payment_submitted_email(order):
 def send_order_confirmed_email(order):
     """Notify customer when admin marks payment verified (`is_paid=True`)."""
     site_url = getattr(settings, 'SITE_BASE_URL', 'https://mapscart.com').rstrip('/')
+    code = order.order_code
     body = f"""
         <div style="background:#DCFCE7;color:#166534;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;margin-bottom:18px;">
             &#10004; Payment Verified &amp; Order Confirmed!
         </div>
         <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-            Hi <strong>{escape(order.full_name)}</strong>, great news! Your payment of <strong>&#8377;{order.amount_paid}</strong> for Order ID <strong>{order.id}</strong> is verified and your order is now <strong>confirmed</strong>.
+            Hi <strong>{escape(order.full_name)}</strong>, great news! Your payment of <strong>&#8377;{order.amount_paid}</strong> for Order ID <strong>{escape(code)}</strong> is verified and your order is now <strong>confirmed</strong>.
         </p>
         {_order_items_table(order)}
         <p style="font-size:14px;color:#2B3F57;margin:0 0 20px;">
@@ -228,16 +231,17 @@ def send_order_confirmed_email(order):
         </div>
     """
     html = _wrap_html(
-        f"Order Confirmed! — Order ID {order.id}",
-        f"Your MAPSCART Order ID {order.id} is confirmed!",
+        f"Order Confirmed! — Order {code}",
+        f"Your MAPSCART Order {code} is confirmed!",
         body,
     )
-    send_resend_email(order.email, f"Order Confirmed! MAPSCART Order ID {order.id}", html)
+    send_resend_email(order.email, f"Order Confirmed! MAPSCART Order {code}", html)
 
 
 def send_order_status_email(order):
     """Notify customer when order status changes (PROCESSING, SHIPPED, DELIVERED, CANCELLED)."""
     site_url = getattr(settings, 'SITE_BASE_URL', 'https://mapscart.com').rstrip('/')
+    code = order.order_code
     status_copy = {
         'PROCESSING': ("Your Order is Being Prepared", "Our atelier team is inspecting and gift-packing your jewellery."),
         'SHIPPED': ("Your Order Has Shipped!", "Your MAPSCART parcel is on its way to you."),
@@ -246,7 +250,7 @@ def send_order_status_email(order):
     }
     headline, desc = status_copy.get(
         order.status,
-        (f"Order Status Updated: {order.get_status_display()}", f"Your Order ID {order.id} status is now {order.get_status_display()}."),
+        (f"Order Status Updated: {order.get_status_display()}", f"Your Order {code} status is now {order.get_status_display()}."),
     )
     tracking_html = ""
     if order.tracking_number:
@@ -256,7 +260,7 @@ def send_order_status_email(order):
         )
     body = f"""
         <p style="font-size:15px;line-height:1.65;margin:0 0 12px;">
-            Hi <strong>{escape(order.full_name)}</strong>, here is an update on your Order ID <strong>{order.id}</strong>:
+            Hi <strong>{escape(order.full_name)}</strong>, here is an update on your Order ID <strong>{escape(code)}</strong>:
         </p>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 14px;color:#2B3F57;">{escape(desc)}</p>
         {tracking_html}
@@ -266,8 +270,8 @@ def send_order_status_email(order):
             </a>
         </div>
     """
-    html = _wrap_html(f"{headline} — Order ID {order.id}", headline, body)
-    send_resend_email(order.email, f"{headline} (MAPSCART Order ID {order.id})", html)
+    html = _wrap_html(f"{headline} — Order {code}", headline, body)
+    send_resend_email(order.email, f"{headline} (MAPSCART Order {code})", html)
 
 
 def send_contact_inquiry_email(inquiry):

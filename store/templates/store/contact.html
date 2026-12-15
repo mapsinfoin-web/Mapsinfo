@@ -59,7 +59,7 @@
         @media (prefers-reduced-motion: reduce) { .animate-up { animation: none; opacity: 1; } }
 
         /* ===== Page title ===== */
-        .page-header { text-align: center; padding: 64px 20px 34px; }
+        .page-header { text-align: center; padding: 18px 20px 24px; }
         .page-header h1 { font-family: 'Inter', sans-serif; font-size: 42px; font-weight: 700; color: var(--ink); margin: 0 0 10px; letter-spacing: -.8px; }
         .page-header p { margin: 0; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 500; }
 
@@ -345,7 +345,7 @@
                     return false;
                 }
                 if (!/^[a-zA-Z\s.'\-]+$/.test(val)) {
-                    setInvalid(field, err, "Full name should only contain letters and spaces.");
+                    setInvalid(field, err, "Full name may only contain letters, spaces, dots, hyphens, and apostrophes.");
                     return false;
                 }
                 var letters = val.replace(/[^a-zA-Z]/g, '');

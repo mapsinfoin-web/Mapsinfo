@@ -1,5 +1,194 @@
 {% load static %}
 <!-- ===== FOOTER ===== -->
+<style>
+#footer.footer {
+    margin-top: 80px;
+    padding: 0;
+    background: linear-gradient(180deg, #96d6f2 0%, #7ec7e8 100%);
+    color: #132639;
+    border-top: 1px solid rgba(31, 58, 102, 0.14);
+    position: relative;
+}
+#footer.footer .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+}
+#footer.footer .footer-top {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr 1fr 1fr;
+    gap: 24px;
+    padding: 56px 0 42px;
+    margin-bottom: 0;
+    align-items: stretch;
+}
+#footer.footer .footer-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-right: 12px;
+}
+#footer.footer .footer-brand .brand-logo {
+    margin-bottom: 14px;
+}
+#footer.footer .footer-brand p {
+    font-size: 14px;
+    line-height: 1.75;
+    max-width: 310px;
+    font-weight: 400;
+    color: #1a3a5c;
+    margin: 0 0 20px;
+}
+#footer.footer .socials {
+    display: flex;
+    gap: 10px;
+    margin-top: 0;
+}
+#footer.footer .socials a {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.52);
+    border: 1px solid rgba(31, 58, 102, 0.18);
+    color: #1F3A66;
+    display: grid;
+    place-items: center;
+    transition: all .25s ease;
+}
+#footer.footer .socials a:hover {
+    background: #1F3A66;
+    border-color: #1F3A66;
+    color: #FFFFFF;
+    transform: translateY(-3px);
+}
+#footer.footer .fcol {
+    background: rgba(255, 255, 255, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 18px;
+    padding: 22px 20px 18px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(19, 38, 57, 0.06);
+    display: flex;
+    flex-direction: column;
+    transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+}
+#footer.footer .fcol:hover {
+    background: rgba(255, 255, 255, 0.58);
+    box-shadow: 0 12px 28px rgba(19, 38, 57, 0.10);
+    transform: translateY(-2px);
+}
+#footer.footer .fcol h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: linear-gradient(135deg, #1F3A66 0%, #295CA3 100%);
+    color: #FFFFFF !important;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    padding: 9px 14px;
+    border-radius: 11px;
+    margin: 0 0 14px;
+    box-shadow: 0 4px 12px rgba(31, 58, 102, 0.18);
+    box-sizing: border-box;
+}
+#footer.footer .fcol h4 i {
+    color: #B3E0FF;
+    font-size: 12px;
+}
+#footer.footer .fcol a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 8px;
+    margin: 0 0 2px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #132639;
+    text-decoration: none;
+    transition: background .2s ease, color .2s ease, padding-left .2s ease;
+}
+#footer.footer .fcol a::after {
+    content: '\f054';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: 900;
+    font-size: 10px;
+    color: #295CA3;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity .2s ease, transform .2s ease;
+}
+#footer.footer .fcol a:hover {
+    background: rgba(255, 255, 255, 0.78);
+    color: #1F3A66;
+    padding-left: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+#footer.footer .fcol a:hover::after {
+    opacity: 1;
+    transform: translateX(0);
+}
+#footer.footer .footer-bottom {
+    border-top: 1px solid rgba(31, 58, 102, 0.16);
+    padding: 20px 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px 24px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #1a3a5c;
+}
+#footer.footer .legal {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+#footer.footer .legal a {
+    margin-left: 0 !important;
+    color: #132639;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color .2s ease;
+}
+#footer.footer .legal a:hover {
+    color: #1F3A66;
+    text-decoration: underline;
+}
+@media (max-width: 980px) {
+    #footer.footer .footer-top {
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        padding: 44px 0 34px;
+    }
+}
+@media (max-width: 640px) {
+    #footer.footer .container {
+        padding: 0 16px;
+    }
+    #footer.footer .footer-top {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 36px 0 28px;
+    }
+    #footer.footer .fcol {
+        padding: 18px 16px 14px;
+    }
+    #footer.footer .footer-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+}
+</style>
 <footer class="footer" id="footer">
     <div class="container">
         <div class="footer-top">
@@ -15,31 +204,57 @@
                 </div>
             </div>
             <div class="fcol">
-                <h4>Shop</h4>
+                <h4><i class="fas fa-gem" aria-hidden="true"></i> Shop</h4>
                 <a href="{% url 'store:collection_detail' 'earrings' %}">Earrings</a>
                 <a href="{% url 'store:collection_detail' 'necklaces' %}">Necklaces</a>
+                {% if nav_rings_cat %}<a href="{% url 'store:collection_detail' 'rings' %}">Rings</a>{% endif %}
                 <a href="{% url 'store:collection_detail' 'bracelets' %}">Bracelets</a>
+                <a href="{% url 'store:collections' %}?occasion=wedding-bridal">Wedding &amp; Bridal</a>
+                <a href="{% url 'store:all_products' %}#latest-arrivals">Latest Arrivals</a>
                 <a href="{% url 'store:collections' %}">All Collections</a>
             </div>
             <div class="fcol">
-                <h4>Help</h4>
+                <h4><i class="fas fa-life-ring" aria-hidden="true"></i> Help</h4>
                 <a href="{% url 'store:my_orders' %}">Track Order</a>
                 <a href="{% url 'store:faq' %}">FAQs</a>
                 <a href="{% url 'store:contact' %}">Contact Support</a>
                 <a href="https://wa.me/919953595557" target="_blank" rel="noopener noreferrer">WhatsApp Concierge</a>
+                <a href="{% url 'store:privacy' %}">Privacy Policy</a>
+                <a href="{% url 'store:terms' %}">Terms &amp; Conditions</a>
             </div>
             <div class="fcol">
-                <h4>Company</h4>
-                <a href="{% url 'store:about' %}">Our Story</a>
+                <h4><i class="fas fa-building" aria-hidden="true"></i> Company</h4>
+                <a href="{% url 'store:about' %}">About Us</a>
                 <a href="{% url 'store:collections' %}">Full Directory</a>
                 <a href="{% url 'store:sale' %}">Curated Sale</a>
                 <a href="{% url 'store:contact' %}">Store Support</a>
+                <a href="{% url 'store:account_profile' %}">My Account</a>
+                <a href="{% url 'store:wishlist' %}">My Wishlist</a>
             </div>
         </div>
         <div class="footer-bottom">
             <p style="margin:0">&copy; 2026 MAPSCART. All rights reserved.</p>
             {% include 'store/includes/footer_payment_strip.html' %}
-            <div class="legal"><a href="{% url 'store:privacy' %}">Privacy</a><a href="{% url 'store:terms' %}">Terms</a><a href="{% url 'store:faq' %}">FAQ</a></div>
+            <div class="legal"><a href="{% url 'store:privacy' %}">Privacy</a><a href="{% url 'store:terms' %}">Terms</a><a href="{% url 'store:faq' %}">FAQs</a></div>
         </div>
     </div>
 </footer>
+<div id="mcCookieBar" role="region" aria-label="Cookie notice" style="display:none;position:fixed;bottom:14px;left:16px;right:16px;max-width:440px;background:#132639;color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 12px 30px rgba(19,38,57,.28);z-index:9990;font-size:12.5px;line-height:1.45;align-items:center;justify-content:space-between;gap:12px;">
+    <span>We use essential cookies for cart, sign-in &amp; currency preferences. <a href="{% url 'store:privacy' %}" style="color:#B3E0FF;text-decoration:underline;">Privacy Policy</a></span>
+    <button type="button" id="mcCookieAccept" style="background:#B3E0FF;color:#132639;border:none;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;">Got it</button>
+</div>
+<script>
+(function () {
+    try {
+        if (localStorage.getItem('mc_cookie_ack')) return;
+        var bar = document.getElementById('mcCookieBar');
+        var btn = document.getElementById('mcCookieAccept');
+        if (!bar || !btn) return;
+        bar.style.display = 'flex';
+        btn.addEventListener('click', function () {
+            try { localStorage.setItem('mc_cookie_ack', '1'); } catch (e) {}
+            bar.style.display = 'none';
+        });
+    } catch (e) {}
+})();
+</script>

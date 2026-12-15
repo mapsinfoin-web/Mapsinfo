@@ -1,4 +1,6 @@
 # store/context_processors.py
+import sys
+import requests
 from django.core.cache import cache
 from django.db.models import Prefetch, Sum
 from .models import Cart, CartGift, CartItem, Category, Notification, Product, Wishlist
@@ -117,6 +119,7 @@ def cart_item_count(request):
     nav_by_slug = {c.slug.lower(): c for c in nav_categories}
     earrings_cat = nav_by_slug.get('earrings')
     necklaces_cat = nav_by_slug.get('necklaces')
+    rings_cat = nav_by_slug.get('rings')
     bracelets_cat = nav_by_slug.get('bracelets')
 
     other_sub_items = []
@@ -132,11 +135,57 @@ def cart_item_count(request):
     except Exception:
         nonempty_cat_ids = set()
 
+    def _has_products(cat):
+        if not cat:
+            return False
+        if not nonempty_cat_ids:
+            return True
+        ids = {cat.id} | {s.id for s in cat.subcategories.all()}
+        return bool(ids & nonempty_cat_ids)
+
+    if rings_cat and not _has_products(rings_cat):
+        rings_cat = None
+    if bracelets_cat and not _has_products(bracelets_cat):
+        bracelets_cat = None
+    nav_categories = [c for c in nav_categories if _has_products(c)]
+
     for c in nav_categories:
         if c.slug.lower() not in {'earrings', 'necklaces'}:
             for sub in c.subcategories.all():
                 if not nonempty_cat_ids or sub.id in nonempty_cat_ids:
                     other_sub_items.append({'parent_slug': c.slug, 'sub': sub})
+
+    def _fetch_currency_rates():
+        defaults = {
+            'USD': 1.0 / 85.0,
+            'GBP': 1.0 / 108.0,
+            'EUR': 1.0 / 92.0,
+            'AED': 3.6725 / 85.0,
+        }
+        if 'test' in sys.argv:
+            return defaults
+        try:
+            resp = requests.get('https://open.er-api.com/v6/latest/INR', timeout=1.5)
+            if resp.status_code == 200:
+                rates_data = resp.json().get('rates') or {}
+                out = {}
+                for code, fallback in defaults.items():
+                    val = float(rates_data.get(code) or 0)
+                    out[code] = val if 0.001 < val < 1.0 else fallback
+                return out
+        except Exception:
+            pass
+        return defaults
+
+    try:
+        currency_rates = cache.get_or_set('store_currency_rates_v1', _fetch_currency_rates, 21600)
+    except Exception:
+        currency_rates = {
+            'USD': 1.0 / 85.0,
+            'GBP': 1.0 / 108.0,
+            'EUR': 1.0 / 92.0,
+            'AED': 3.6725 / 85.0,
+        }
 
     return {
         'cart_count': count,
@@ -147,7 +196,10 @@ def cart_item_count(request):
         'nav_categories': nav_categories,
         'nav_earrings_cat': earrings_cat,
         'nav_necklaces_cat': necklaces_cat,
+        'nav_rings_cat': rings_cat,
         'nav_bracelets_cat': bracelets_cat,
         'nav_other_sub_items': other_sub_items,
         'wedding_occasions': WEDDING_OCCASIONS,
+        'usd_per_inr': currency_rates.get('USD', 1.0 / 85.0),
+        'currency_rates': currency_rates,
     }

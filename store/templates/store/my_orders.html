@@ -18,7 +18,7 @@
         :root {
             --navy: #1F3A66; --navy-2: #132639; --accent: #B3E0FF; --ink: #132639; --text: #2B3F57;
             --muted: #52637A; --bg: #F5F8FC; --soft: #E1E9F0; --line: #D1DEE8; --red: #e5484d;
-            --green: #1f9d63; --shadow: 0 10px 30px rgba(19, 38, 57, .08); --container: 960px;
+            --green: #1f9d63; --shadow: 0 10px 30px rgba(19, 38, 57, .08); --container: 1280px;
         }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
@@ -26,8 +26,9 @@
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
         .container { max-width: var(--container); margin: 0 auto; padding: 0 20px; }
+        main.container { max-width: 960px; }
 
-        main { padding: 36px 0 70px; }
+        main { padding: 18px 0 70px; }
         h1 { font-family: 'Inter', sans-serif; font-size: 32px; font-weight: 700; color: var(--ink); margin: 0 0 6px; letter-spacing: -.6px; }
         .sub { color: var(--muted); margin: 0 0 26px; }
         .order { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 22px; }
@@ -57,9 +58,74 @@
         .totals .grand { font-size: 22px; font-weight: 800; color: var(--ink); }
         .btn { display: inline-block; padding: 11px 22px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 14px; font-weight: 600; margin-top: 10px; }
         .btn:hover { background: var(--navy-2); }
-        .empty { text-align: center; background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 70px 20px; }
-        .empty i { font-size: 52px; color: var(--line); margin-bottom: 18px; }
-        @media (max-width: 600px) { .totals { text-align: left; } h1 { font-size: 28px; } }
+        .cancel-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 8px; vertical-align: bottom; }
+        .cancel-countdown { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+        .cancel-countdown.expired { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
+        .cancel-order-btn {
+            position: relative;
+            background: #fff;
+            color: #dc2626;
+            border: 1.5px solid #fca5a5;
+            cursor: pointer;
+            margin-top: 0;
+            transition: all .2s ease;
+        }
+        .cancel-order-btn:not(:disabled):hover,
+        .cancel-order-btn:not(:disabled):focus-visible {
+            background: #dc2626;
+            color: #fff;
+            border-color: #dc2626;
+            box-shadow: 0 8px 20px rgba(220, 38, 38, .28);
+            transform: translateY(-2px);
+            outline: none;
+        }
+        .cancel-order-btn[data-tooltip]::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: calc(100% + 10px);
+            right: 0;
+            width: max-content;
+            max-width: 250px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #132639;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.45;
+            text-align: left;
+            white-space: normal;
+            box-shadow: 0 10px 24px rgba(19, 38, 57, .24);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(4px);
+            transition: opacity .18s ease, transform .18s ease, visibility .18s;
+            pointer-events: none;
+            z-index: 50;
+        }
+        .cancel-order-btn[data-tooltip]::before {
+            content: '';
+            position: absolute;
+            bottom: calc(100% + 4px);
+            right: 22px;
+            border: 6px solid transparent;
+            border-top-color: #132639;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(4px);
+            transition: opacity .18s ease, transform .18s ease, visibility .18s;
+            pointer-events: none;
+            z-index: 50;
+        }
+        .cancel-order-btn[data-tooltip]:hover::after,
+        .cancel-order-btn[data-tooltip]:hover::before,
+        .cancel-order-btn[data-tooltip]:focus-visible::after,
+        .cancel-order-btn[data-tooltip]:focus-visible::before {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        @media (max-width: 600px) { .totals { text-align: left; } .cancel-wrap { align-items: flex-start; margin-left: 0; margin-top: 8px; } .cancel-order-btn[data-tooltip]::after { right: auto; left: 0; } .cancel-order-btn[data-tooltip]::before { right: auto; left: 22px; } h1 { font-size: 28px; } }
     
 
         /* ===== SITE CHROME: announcement bar, header, footer (shared on every page) ===== */
@@ -114,7 +180,7 @@
         .legal a:hover { color: var(--accent); }
         @media (max-width: 1100px) {
             .nav { display: none; }
-            .nav.open { display: flex; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: #fff; padding: 12px 24px 20px; border-bottom: 1px solid var(--line); box-shadow: 0 10px 30px rgba(19, 38, 57, .08); }
+            /* .nav.open handled by header_css.html */
             .nav-toggle { display: grid; }
             .search { max-width: none; }
         }
@@ -155,13 +221,8 @@
     {% include 'store/includes/header.html' %}
 
     <main class="container">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
-            <div>
-                <h1 style="margin: 0 0 4px;">My Orders</h1>
-                <p class="sub" style="margin: 0;">Everything you bought from us, newest first.</p>
-            </div>
-            <a href="{% url 'store:logout_user' %}" style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: #ffffff; border: 1.5px solid #FCA5A5; color: #DC2626; font-size: 13.5px; font-weight: 600; text-decoration: none; transition: all .2s; box-shadow: 0 2px 6px rgba(220,38,38,0.06);"><i class="fas fa-sign-out-alt"></i> Logout</a>
-        </div>
+        <h1>My Orders</h1>
+        <p class="sub">Everything you bought from us, newest first.</p>
 
         {% for message in messages %}
         <div style="padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 14px; font-weight: 600; background: {% if 'error' in message.tags %}#fef2f2; color: #991b1b; border: 1px solid #fecaca;{% elif 'success' in message.tags %}#ecfdf5; color: #065f46; border: 1px solid #a7f3d0;{% else %}#eff6ff; color: #1e40af; border: 1px solid #bfdbfe;{% endif %}">
@@ -173,7 +234,7 @@
         <section class="order">
             <div class="order-top">
                 <div>
-                    <div class="order-id">Order ID {{ order.id }}</div>
+                    <div class="order-id" style="letter-spacing:.3px;">Order ID {{ order.order_code }}</div>
                     <div class="order-date">{{ order.date_ordered|date:"d M Y, h:i A" }}</div>
                 </div>
                 <div class="badges">
@@ -210,13 +271,19 @@
                     <div>Total paid</div>
                     <div class="grand">₹{{ order.amount_paid }}</div>
                     {% if not order.is_paid and order.status != 'CANCELLED' %}
-                    <a href="{% url 'store:order_payment' order.id %}" class="btn"><i class="fas fa-credit-card"></i> Pay Now with Razorpay</a>
+                    <a href="{% url 'store:order_payment' order.id %}" class="btn"><i class="fas fa-credit-card"></i> Pay Now</a>
                     {% endif %}
                     {% if order.can_customer_cancel %}
-                    <form method="POST" action="{% url 'store:cancel_order' order.id %}" onsubmit="return confirm('Cancel Order #{{ order.id }}? This cannot be undone.');" style="display:inline-block; margin-left:8px;">
-                        {% csrf_token %}
-                        <button type="submit" class="btn" style="background:#fff; color:#dc2626; border:1.5px solid #fca5a5; cursor:pointer;"><i class="fas fa-times-circle"></i> Cancel Order</button>
-                    </form>
+                    <div class="cancel-wrap" data-cancel-box>
+                        <div class="cancel-countdown" data-deadline-ts="{{ order.cancel_deadline|date:'U' }}">
+                            <i class="fas fa-hourglass-half"></i>
+                            <span class="cancel-timer-label">Cancel within: <strong class="cancel-timer-text">--h --m --s</strong></span>
+                        </div>
+                        <form method="POST" action="{% url 'store:cancel_order' order.id %}" onsubmit="return confirm('Cancel Order {{ order.order_code }}? This cannot be undone.');" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn cancel-order-btn" title="Cancel order within 5 hours of placing" data-tooltip="You can cancel this order within 5 hours of placing (before shipping). This action cannot be undone."><i class="fas fa-times-circle"></i> Cancel Order</button>
+                        </form>
+                    </div>
                     {% endif %}
                 </div>
             </div>
@@ -239,6 +306,45 @@
 var h = document.getElementById('header');
 if (h) {
                 window.addEventListener('scroll', function () { h.classList.toggle('scrolled', window.scrollY > 10); }, { passive: true });
+            }
+
+            // Live 5-hour cancellation countdown per eligible order
+            var countdowns = document.querySelectorAll('.cancel-countdown[data-deadline-ts]');
+            if (countdowns.length) {
+                function pad2(n) { return n < 10 ? '0' + n : String(n); }
+                function updateCountdowns() {
+                    var nowMs = Date.now();
+                    countdowns.forEach(function (el) {
+                        var deadlineSec = parseInt(el.getAttribute('data-deadline-ts'), 10);
+                        if (!deadlineSec) return;
+                        var diffSec = Math.floor((deadlineSec * 1000 - nowMs) / 1000);
+                        var timerText = el.querySelector('.cancel-timer-text');
+                        var label = el.querySelector('.cancel-timer-label');
+                        var box = el.closest('[data-cancel-box]');
+                        var btn = box ? box.querySelector('.cancel-order-btn') : null;
+
+                        if (diffSec <= 0) {
+                            el.classList.add('expired');
+                            if (label) label.textContent = 'Cancellation window closed (5h elapsed)';
+                            if (btn) {
+                                btn.disabled = true;
+                                btn.style.opacity = '0.5';
+                                btn.style.cursor = 'not-allowed';
+                                btn.setAttribute('data-tooltip', 'Cancellation window closed (5 hours elapsed).');
+                            }
+                            return;
+                        }
+
+                        var hrs = Math.floor(diffSec / 3600);
+                        var mins = Math.floor((diffSec % 3600) / 60);
+                        var secs = diffSec % 60;
+                        if (timerText) {
+                            timerText.textContent = pad2(hrs) + 'h ' + pad2(mins) + 'm ' + pad2(secs) + 's';
+                        }
+                    });
+                }
+                updateCountdowns();
+                setInterval(updateCountdowns, 1000);
             }
         })();
     </script>

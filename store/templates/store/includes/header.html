@@ -66,7 +66,7 @@
                     <div class="megamenu-mobile-all-link">
                         <a href="{% url 'store:collections' %}"><i class="fas fa-th-large"></i> Explore All Collections Directory &rarr;</a>
                     </div>
-                    <div class="megamenu-grid">
+                    <div class="megamenu-grid{% if not nav_rings_cat %} cols-4{% endif %}">
                         <!-- Column 1: Earrings -->
                         <div class="megamenu-col">
                             <h4 class="megamenu-heading">
@@ -109,28 +109,48 @@
                             </ul>
                         </div>
 
-                        <!-- Column 3: Rings & Bracelets -->
+                        <!-- Column 3: Rings (only shown when stocked) -->
+                        {% if nav_rings_cat %}
                         <div class="megamenu-col">
                             <h4 class="megamenu-heading">
-                                <a href="{% url 'store:collection_detail' 'bracelets' %}"><i class="fas fa-circle-notch"></i> Rings &amp; Cuffs</a>
+                                <a href="{% url 'store:collection_detail' 'rings' %}"><i class="fas fa-ring"></i> Rings</a>
                             </h4>
                             <ul class="megamenu-list">
-                                {% if nav_other_sub_items %}
-                                    {% for item in nav_other_sub_items %}
-                                    <li><a href="{% url 'store:collection_detail' item.parent_slug %}?sub={{ item.sub.slug }}">{{ item.sub.name }}</a></li>
+                                {% if nav_rings_cat.subcategories.all %}
+                                    {% for sub in nav_rings_cat.subcategories.all %}
+                                    <li><a href="{% url 'store:collection_detail' nav_rings_cat.slug %}?sub={{ sub.slug }}">{{ sub.name }}</a></li>
                                     {% endfor %}
                                 {% else %}
                                     <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=solitaire-rings">Solitaire Rings</a></li>
                                     <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=statement-rings">Statement Rings</a></li>
                                     <li><a href="{% url 'store:collection_detail' 'rings' %}?sub=adjustable-rings">Adjustable Rings</a></li>
-                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=tennis-bracelets">Tennis Bracelets</a></li>
-                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=bangles-cuffs">Cuffs &amp; Bangles</a></li>
                                 {% endif %}
-                                <li class="megamenu-all"><a href="{% url 'store:collections' %}"><span>Full Directory</span> <i class="fas fa-arrow-right"></i></a></li>
+                                <li class="megamenu-all"><a href="{% url 'store:collection_detail' 'rings' %}"><span>All Rings</span> <i class="fas fa-arrow-right"></i></a></li>
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        <!-- Column 4: Bracelets -->
+                        <div class="megamenu-col">
+                            <h4 class="megamenu-heading">
+                                <a href="{% url 'store:collection_detail' 'bracelets' %}"><i class="fas fa-circle-notch"></i> Bracelets</a>
+                            </h4>
+                            <ul class="megamenu-list">
+                                {% if nav_bracelets_cat and nav_bracelets_cat.subcategories.all %}
+                                    {% for sub in nav_bracelets_cat.subcategories.all %}
+                                    <li><a href="{% url 'store:collection_detail' nav_bracelets_cat.slug %}?sub={{ sub.slug }}">{{ sub.name }}</a></li>
+                                    {% endfor %}
+                                {% else %}
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=bracelet-hathphool">Bracelet-Hathphool</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=charm-bracelets">Charm &amp; Chain Bracelets</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=bangles-cuffs">Cuffs &amp; Bangles</a></li>
+                                    <li><a href="{% url 'store:collection_detail' 'bracelets' %}?sub=tennis-bracelets">Tennis Bracelets</a></li>
+                                {% endif %}
+                                <li class="megamenu-all"><a href="{% url 'store:collection_detail' 'bracelets' %}"><span>All Bracelets</span> <i class="fas fa-arrow-right"></i></a></li>
                             </ul>
                         </div>
 
-                        <!-- Column 4: Curated Signature Promo Card -->
+                        <!-- Column 5: Curated Signature Promo Card -->
                         <div class="megamenu-featured">
                             <div class="megamenu-card">
                                 <span class="megamenu-card-tag">ATELIER SIGNATURE</span>
@@ -275,10 +295,6 @@
                 <span>My Wishlist</span>
                 {% if user_wishlist %}<span class="drawer-count-badge">{{ user_wishlist|length }}</span>{% endif %}
             </a>
-            <a href="{% url 'store:about' %}" class="nav-link{% if request.path == '/about/' %} active{% endif %}">
-                <i class="fas fa-info-circle drawer-nav-icon"></i>
-                <span>About Us</span>
-            </a>
             <a href="{% url 'store:contact' %}" class="nav-link{% if request.path == '/contact/' %} active{% endif %}">
                 <i class="fas fa-headset drawer-nav-icon"></i>
                 <span>Contact</span>
@@ -304,6 +320,36 @@
         </form>
 
         <div class="actions">
+            <div class="currency-wrapper" id="currencyWrapper">
+                <button type="button" class="currency-btn" id="currencyBtn" aria-label="Change currency" aria-expanded="false" aria-haspopup="true" title="Change Currency">
+                    <span class="currency-flag" id="currencyFlag">🇮🇳</span>
+                    <span class="currency-code" id="currencyCodeLabel">INR</span>
+                    <i class="fas fa-chevron-down currency-arrow"></i>
+                </button>
+                <div class="currency-dropdown" id="currencyDropdown" role="menu" aria-label="Select Currency" hidden>
+                    <button type="button" class="currency-option active" data-currency="INR" role="menuitem">
+                        <span class="c-opt-main">🇮🇳 INR (₹)</span>
+                        <small>Indian Rupee</small>
+                    </button>
+                    <button type="button" class="currency-option" data-currency="USD" role="menuitem">
+                        <span class="c-opt-main">🇺🇸 USD ($)</span>
+                        <small>US Dollar</small>
+                    </button>
+                    <button type="button" class="currency-option" data-currency="GBP" role="menuitem">
+                        <span class="c-opt-main">🇬🇧 GBP (£)</span>
+                        <small>British Pound</small>
+                    </button>
+                    <button type="button" class="currency-option" data-currency="EUR" role="menuitem">
+                        <span class="c-opt-main">🇪🇺 EUR (€)</span>
+                        <small>Euro</small>
+                    </button>
+                    <button type="button" class="currency-option" data-currency="AED" role="menuitem">
+                        <span class="c-opt-main">🇦🇪 AED</span>
+                        <small>UAE Dirham</small>
+                    </button>
+                </div>
+            </div>
+
             {% include 'store/includes/notification_bell.html' %}
 
             <a href="{% url 'store:wishlist' %}" class="icon-btn" title="Wishlist" data-tooltip="Wishlist" aria-label="Wishlist">
@@ -639,3 +685,4 @@
     }
 })();
 </script>
+{% include 'store/includes/currency_script.html' %}

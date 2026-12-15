@@ -228,8 +228,8 @@ def send_order_update_emails(sender, instance, created, **kwargs):
             from store.models import Notification
             Notification.objects.create(
                 user=instance.user,
-                title=f"Order #{instance.id} Cancelled",
-                message=f"Your Order #{instance.id} has been cancelled.",
+                title=f"Order {instance.order_code} Cancelled",
+                message=f"Your Order {instance.order_code} has been cancelled.",
                 notification_type='info',
                 badge_text='CANCELLED',
                 link_url="/my-orders/",

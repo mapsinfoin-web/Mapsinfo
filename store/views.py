@@ -53,18 +53,14 @@ def all_products(request):
     # Only fetch active products with prefetched relations for instant loading
     all_active = list(Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').order_by('-created'))
     attach_review_stats(all_active)
-    # 4 newest active products for Latest Arrivals
+    # 4 newest active products for Latest Arrivals showcase
     recent_products = all_active[:4]
-    recent_ids = {p.pk for p in recent_products}
+    # Include all active products in "Shop All" so counts match /collections/
+    product_list = all_active
 
-    # Don't duplicate the 4 recent items in "Shop All Collection" if more products exist
-    if len(all_active) > len(recent_ids):
-        product_list = [p for p in all_active if p.pk not in recent_ids]
-    else:
-        product_list = all_active
-
-    # Root categories for filter tabs (Earrings, Necklaces, Rings, Bracelets)
-    categories = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
+    # Root categories that currently have stocked items
+    all_root_cats = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
+    categories = [c for c in all_root_cats if any(product_matches(p, {'cat': c.slug.lower()}) for p in all_active)]
 
     # "Shop All" filters run on the server (before pagination) so every page is filtered
     listing = _build_listing(
@@ -1105,6 +1101,7 @@ def checkout(request):
                             return JsonResponse({
                                 'ok': True,
                                 'order_id': existing.id,
+                                'order_code': existing.order_code,
                                 'amount_paise': int((existing.amount_paid * Decimal('100')).quantize(Decimal('1'))),
                                 'currency': 'INR',
                                 'pay_url': reverse('store:order_payment', args=[existing.id]),
@@ -1197,7 +1194,7 @@ def checkout(request):
             from .models import Notification
             Notification.objects.create(
                 user=order.user,
-                title=f"Order #{order.id} Placed",
+                title=f"Order {order.order_code} Placed",
                 message="You have successfully placed an order.",
                 notification_type='info',
                 badge_text='ORDER PLACED',
@@ -1210,6 +1207,7 @@ def checkout(request):
             return JsonResponse({
                 'ok': True,
                 'order_id': order.id,
+                'order_code': order.order_code,
                 'amount_paise': int((order.amount_paid * Decimal('100')).quantize(Decimal('1'))),
                 'currency': 'INR',
                 'pay_url': reverse('store:order_payment', args=[order.id]),
@@ -1493,6 +1491,7 @@ def api_verify_payment(request):
             'success': True,
             'message': 'Payment verified successfully.',
             'order_id': order.pk,
+            'order_code': order.order_code,
             'redirect_url': reverse('store:checkout_success'),
         })
 
@@ -1546,20 +1545,20 @@ def cancel_order(request, order_id):
     with transaction.atomic():
         order = get_object_or_404(Order.objects.select_for_update(), pk=order_id, user=request.user)
         if order.status == 'CANCELLED':
-            messages.info(request, f"Order #{order.pk} is already cancelled.")
+            messages.info(request, f"Order {order.order_code} is already cancelled.")
             return redirect('store:my_orders')
         if order.status not in ('PENDING', 'CONFIRMED'):
-            messages.error(request, f"Order #{order.pk} cannot be cancelled because it is already {order.get_status_display()}.")
+            messages.error(request, f"Order {order.order_code} cannot be cancelled because it is already {order.get_status_display()}.")
             return redirect('store:my_orders')
         if not order.can_customer_cancel:
-            messages.error(request, f"Order #{order.pk} can only be cancelled within 5 hours of placing the order.")
+            messages.error(request, f"Order {order.order_code} can only be cancelled within 5 hours of placing the order.")
             return redirect('store:my_orders')
 
         order.status = 'CANCELLED'
         order.save(update_fields=['status'])
         order.release_reservations()
 
-    messages.success(request, f"Order #{order.pk} has been cancelled.")
+    messages.success(request, f"Order {order.order_code} has been cancelled.")
     return redirect('store:my_orders')
 
 
@@ -1928,9 +1927,14 @@ def collections(request):
 
     products = attach_offers(base_products)
     attach_review_stats(products)
+    if not active_main_cat:
+        main_categories = [c for c in main_categories if any(product_matches(p, {'cat': c.slug.lower()}) for p in base_products)]
+    else:
+        main_categories = [c for c in main_categories if c.id == active_main_cat.id or any(product_matches(p, {'cat': c.slug.lower()}) for p in base_products)]
     listing = _build_listing(
         request, products, mode='client',
         sub_filters=[{'slug': s.slug_lower, 'name': s.name, 'count': s.product_count} for s in subcategories],
+        extra_params={'cat': active_main_cat.slug.lower()} if active_main_cat else None,
         occasion_aliases=OCCASION_ALIAS,
     )
     state = listing['state']
@@ -1983,6 +1987,48 @@ def collection_detail(request, slug):
 
     listing = _build_listing(request, products, mode='client', style_category=category)
 
+    CATEGORY_INTROS = {
+        'earrings': (
+            'Discover MAPSCART’s curated earring collection featuring anti-tarnish gold-plated daily studs, '
+            'pearl and crystal drops, festive jhumkas, chandbalis, and statement chandelier earrings. '
+            'Each pair is crafted from skin-safe, lead-free and nickel-free alloys engineered for comfortable '
+            'all-day wear across office routines, weddings, and evening celebrations. Designed to last 6–12 months '
+            'with proper care, every pair of earrings arrives gift-ready inside our signature velvet jewellery box '
+            'with a microfiber polishing cloth and fast insured dispatch across Delhi NCR and India.'
+        ),
+        'necklaces': (
+            'Explore MAPSCART’s necklace and bridal set collection — spanning minimal anti-tarnish daily chains, '
+            'delicate solitaires, luminous pearl chokers, and heirloom-inspired wedding necklace sets paired with '
+            'matching earrings and maang tikka. Each piece is selected in Delhi for balanced weight, secure clasp '
+            'finishing, and hypoallergenic comfort without irritating sensitive skin. Packed inside our plush velvet '
+            'jewellery pouch with complimentary care tips and free delivery across India, our demi-fine necklaces '
+            'are made to transition effortlessly from everyday styling to Haldi, Sangeet, and reception celebrations.'
+        ),
+        'bracelets': (
+            'Shop MAPSCART bracelets, cuffs, and handcrafted hathphool accents designed for effortless wrist stacking '
+            'and festive elegance. Made with skin-safe, nickel-free alloys and protective anti-tarnish plating that '
+            'resists everyday sweat and humidity for 6–12 months with proper care, each piece delivers refined shine '
+            'without heavy weight. Whether you are dressing for daily office wear or pairing a bridal ensemble, '
+            'every bracelet arrives in velvet keepsake packaging with free insured delivery across Delhi NCR and India.'
+        ),
+        'rings': (
+            'Explore adjustable rings, solitaire silhouettes, and everyday statement bands crafted with hypoallergenic, '
+            'nickel-free alloys and anti-tarnish plating for comfortable wear across daily and festive occasions.'
+        ),
+    }
+    category_intro = (getattr(category, 'description', '') or '').strip()
+    if not category_intro:
+        lookup_slug = category.slug.lower()
+        category_intro = CATEGORY_INTROS.get(lookup_slug) or (
+            f"Browse MAPSCART’s curated {category.name.lower()} edit from our {main_cat.name.lower()} collection. "
+            f"Each demi-fine piece is finished with water-resistant anti-tarnish plating and hypoallergenic, lead-free and nickel-free alloys "
+            f"built to stay radiant for 6–12 months with proper care. Lightweight for extended festive and everyday wear, your order is hand-inspected "
+            f"in Delhi and packed gift-ready in our signature velvet box or pouch with free insured delivery across India."
+            if is_subcollection else
+            f"Explore MAPSCART’s {category.name.lower()} collection — curated in Delhi with anti-tarnish plating, skin-safe nickel-free alloys, "
+            f"signature velvet keepsake packaging, and free delivery across Delhi NCR and India."
+        )
+
     return render(request, 'store/collection_detail.html', {
         **listing['context'],
         'category': category,
@@ -1990,6 +2036,7 @@ def collection_detail(request, slug):
         'is_subcollection': is_subcollection,
         'parent_category': parent_category,
         'total_main_count': total_main_count,
+        'category_intro': category_intro,
         'products': products,
     })
 
@@ -2044,7 +2091,7 @@ def _validate_contact_inquiry(name, email, phone, subject, message):
 
     # Only alphabetic letters, spaces, dots, hyphens, and apostrophes
     if not re.match(r"^[a-zA-Z\s.'\-]+$", cleaned_name):
-        return False, "Full name should only contain letters and spaces (numbers and symbols are not allowed).", None
+        return False, "Full name may only contain letters, spaces, dots, hyphens, and apostrophes.", None
 
     # Must contain at least two actual alphabetic letters
     letters = re.findall(r"[a-zA-Z]", cleaned_name)

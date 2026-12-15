@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 from urllib.parse import quote
@@ -1375,15 +1376,22 @@ class OrderAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related('items__product')
 
+    def get_search_results(self, request, queryset, search_term):
+        qs, may_have_duplicates = super().get_search_results(request, queryset, search_term)
+        extracted_pk = Order.extract_id_from_code(search_term)
+        if extracted_pk:
+            qs = qs | self.model.objects.filter(pk=extracted_pk)
+        return qs, may_have_duplicates
+
     @admin.display(description='Order ID', ordering='id')
     def order_id_badge(self, obj):
-        dt = obj.date_ordered.strftime('%d %b') if obj.date_ordered else ''
+        dt = timezone.localtime(obj.date_ordered).strftime('%d %b, %I:%M %p') if obj.date_ordered else ''
         return format_html(
             '<div style="display:flex;flex-direction:column;gap:2px;white-space:nowrap;">'
-            '<span style="background:#1E3A8A;color:#fff;padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;width:fit-content;">#{}</span>'
+            '<span style="background:#1E3A8A;color:#fff;padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;width:fit-content;letter-spacing:.3px;">{}</span>'
             '<span style="font-size:11px;color:#94a3b8;">{}</span>'
             '</div>',
-            obj.id, dt
+            obj.order_code, dt
         )
 
     @admin.display(description='Customer', ordering='full_name')
@@ -1468,7 +1476,7 @@ class OrderAdmin(admin.ModelAdmin):
             if obj.tracking_number:
                 msg = (
                     f"Hi {obj.full_name}, great news! ✨\n"
-                    f"Your MAPSCART order #{obj.pk} has been shipped! 🚀\n\n"
+                    f"Your MAPSCART order {obj.order_code} has been shipped! 🚀\n\n"
                     f"📦 Tracking Details: {obj.tracking_number}\n\n"
                     f"Your jewellery is on its way. Thank you for shopping with MAPSCART! 💎"
                 )
@@ -1476,7 +1484,7 @@ class OrderAdmin(admin.ModelAdmin):
                 bg = "#059669"
             else:
                 msg = (
-                    f"Hi {obj.full_name}, your MAPSCART order #{obj.pk} has been dispatched! 🚀\n"
+                    f"Hi {obj.full_name}, your MAPSCART order {obj.order_code} has been dispatched! 🚀\n"
                     f"We will share the tracking number shortly."
                 )
                 btn_text = "🚚 Send Shipped"
@@ -1484,14 +1492,14 @@ class OrderAdmin(admin.ModelAdmin):
         elif obj.is_paid:
             msg = (
                 f"Hi {obj.full_name}, thank you! 🎉\n"
-                f"Your payment of Rs.{obj.amount_paid} for MAPSCART order #{obj.pk} has been verified.\n\n"
+                f"Your payment of Rs.{obj.amount_paid} for MAPSCART order {obj.order_code} has been verified.\n\n"
                 f"We are packing your jewellery with care. We will update you as soon as it ships! ✨"
             )
             btn_text = "✅ Send Paid Confirm"
             bg = "#16a34a"
         else:
             msg = (
-                f"Hi {obj.full_name}, this is MAPSCART regarding your order #{obj.pk} (Total: Rs.{obj.amount_paid}).\n"
+                f"Hi {obj.full_name}, this is MAPSCART regarding your order {obj.order_code} (Total: Rs.{obj.amount_paid}).\n"
                 f"Please let us know if you need any assistance completing your Razorpay payment."
             )
             btn_text = "💬 WhatsApp"

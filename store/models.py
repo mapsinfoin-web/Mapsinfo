@@ -1578,11 +1578,19 @@ class Order(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def cancel_deadline(self):
+        """Deadline (5 hours after placement) until which the customer can cancel."""
+        if self.status not in ('PENDING', 'CONFIRMED') or not self.date_ordered:
+            return None
+        return self.date_ordered + timezone.timedelta(hours=5)
+
+    @property
     def can_customer_cancel(self):
         """Customers can cancel PENDING/CONFIRMED orders only within 5 hours of placing them."""
-        if self.status not in ('PENDING', 'CONFIRMED') or not self.date_ordered:
+        deadline = self.cancel_deadline
+        if not deadline:
             return False
-        return (timezone.now() - self.date_ordered) <= timezone.timedelta(hours=5)
+        return timezone.now() <= deadline
 
     @property
     def payment_status(self):
@@ -1644,8 +1652,30 @@ class Order(models.Model):
         self.status = 'CANCELLED'
         return True
 
+    _CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ'  # unambiguous uppercase letters (no I, O)
+
+    @property
+    def order_code(self):
+        """Unique deterministic alphanumeric order code (e.g. MC-J0059L)."""
+        if not self.pk:
+            return ''
+        l1 = self._CODE_ALPHA[(self.pk * 7 + 3) % len(self._CODE_ALPHA)]
+        l2 = self._CODE_ALPHA[(self.pk * 13 + 11) % len(self._CODE_ALPHA)]
+        return f"MC-{l1}{self.pk:04d}{l2}"
+
+    @classmethod
+    def extract_id_from_code(cls, text):
+        """Extract numeric pk from a code like 'MC-J0059L' if valid, else None."""
+        cleaned = (text or '').strip().upper()
+        m = re.fullmatch(r'(?:MC-?)?[A-Z](\d+)[A-Z]', cleaned)
+        if not m:
+            return None
+        pk_val = int(m.group(1))
+        expected = f"{cls._CODE_ALPHA[(pk_val * 7 + 3) % len(cls._CODE_ALPHA)]}{pk_val:04d}{cls._CODE_ALPHA[(pk_val * 13 + 11) % len(cls._CODE_ALPHA)]}"
+        return pk_val if cleaned.endswith(expected) else None
+
     def __str__(self):
-        return f'Order #{self.id} - {self.full_name}'
+        return f'Order {self.order_code or f"#{self.id}"} - {self.full_name}'
 
 
 class OrderItem(models.Model):
@@ -1665,7 +1695,7 @@ class OrderItem(models.Model):
     def __str__(self):
         color_str = f" [{self.color}]" if self.color else ""
         sku_str = f" ({self.sku})" if self.sku else ""
-        order_str = f"Order ID #{self.order_id}: " if self.order_id else ""
+        order_str = f"Order {self.order.order_code}: " if self.order_id else ""
         return f'{order_str}{self.quantity} x {self.product.title}{color_str}{sku_str}'
 
 

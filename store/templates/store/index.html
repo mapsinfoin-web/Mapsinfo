@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MAPSCART | Handcrafted &amp; Trending Jewellery in Delhi NCR, India</title>
-    <meta name="description" content="Shop exquisite handcrafted jewellery, everyday earrings, bridal sets &amp; layered necklaces in Delhi NCR from MAPSCART. Fast delivery across Delhi, Noida, Gurgaon, Ghaziabad &amp; Faridabad. Free delivery on all products." />
+    <title>MAPSCART | Demi-Fine &amp; Anti-Tarnish Jewellery in Delhi NCR</title>
+    <meta name="description" content="Shop handcrafted anti-tarnish plated jewellery, everyday earrings, bridal sets &amp; layered necklaces in Delhi NCR from MAPSCART. Fast delivery across Delhi, Noida, Gurgaon, Ghaziabad &amp; Faridabad. Free delivery on all products." />
     <meta name="keywords" content="jewellery Delhi NCR, artificial jewellery online Delhi, fashion jewellery Noida, designer jewellery Gurgaon, bridal jewellery sets Delhi, earrings, necklaces, MAPSCART" />
     <link rel="canonical" href="{{ request.build_absolute_uri }}" />
 
@@ -18,7 +18,7 @@
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPSCART" />
-    <meta property="og:title" content="MAPSCART | Trending &amp; Handcrafted Jewellery in Delhi NCR" />
+    <meta property="og:title" content="MAPSCART | Demi-Fine &amp; Anti-Tarnish Jewellery in Delhi NCR" />
     <meta property="og:description" content="Exquisite handcrafted jewellery in Delhi NCR. Free delivery on all products across Delhi, Gurgaon, Noida, Ghaziabad &amp; Faridabad." />
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
     <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
@@ -29,7 +29,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MAPSCART | Handcrafted Jewellery in Delhi NCR" />
-    <meta name="twitter:description" content="Trending jewellery, everyday earrings, and layered necklaces in Delhi NCR. Free delivery on all products." />
+    <meta name="twitter:description" content="Demi-fine anti-tarnish jewellery, everyday earrings, and layered necklaces in Delhi NCR. Free delivery on all products." />
     <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
 
     <!-- Favicon -->
@@ -1531,7 +1531,7 @@
         .timer div { width: 74px; padding: 14px 4px; text-align: center; border-radius: 16px; background: rgba(255,255,255,.08); border: 1px solid rgba(30, 58, 95, 0.30); box-sizing: border-box; }
         .timer strong { display: block; font-size: 28px; font-weight: 700; line-height: 1.15; margin-bottom: 3px; color: #fff; }
         .timer span { display: block; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(194,214,232,.75); white-space: nowrap; line-height: 1.1; }
-        .deal-img { height: 100%; min-height: 420px; background: url('https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1000&auto=format&fit=crop') center/cover; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
+        .deal-img { height: 100%; min-height: 420px; background: url('{% static "bridal.png" %}') center/cover no-repeat; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
         .promo-code { display: inline-block; padding: 6px 14px; border: 1.5px dashed var(--accent); color: var(--accent); border-radius: 10px; font-weight: 700; letter-spacing: 2px; margin-left: 10px; font-size: 13px; }
 
         /* ===== STORY ===== */
@@ -1693,38 +1693,7 @@
             *, *::before, *::after { animation: none !important; transition: none !important; }
             .reveal { opacity: 1; transform: none; }
         }
-        /* Floating WhatsApp Support Button */
-        .floating-wa {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 999;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #25D366;
-            color: #fff;
-            padding: 10px 16px;
-            border-radius: 999px;
-            box-shadow: 0 6px 20px rgba(37, 211, 102, .35);
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: none;
-            transition: all .25s ease;
-        }
-        .floating-wa i {
-            font-size: 20px;
-        }
-        .floating-wa:hover {
-            transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 10px 24px rgba(37, 211, 102, .45);
-            color: #fff;
-        }
-        @media (max-width: 640px) {
-            .floating-wa span { display: none; }
-            .floating-wa { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; bottom: 20px; right: 14px; box-shadow: 0 4px 16px rgba(37, 211, 102, .4); }
-            .floating-wa i { font-size: 22px; }
-        }
+        /* Floating WhatsApp Support Button handled by includes/floating_whatsapp.html */
     </style>
 </head>
 <body>
@@ -2183,35 +2152,35 @@
                 </div>
 
                 <div class="budget-grid reveal">
-                    <!-- Under 299 -->
-                    <a href="{% url 'store:collections' %}?price=under-299" class="budget-card">
-                        <span class="budget-badge">Everyday Value</span>
-                        <div class="budget-price">Under ₹299</div>
-                        <p class="budget-desc">Charming daily studs, dainty midi rings &amp; delicate stacking chains for effortless elegance.</p>
-                        <span class="budget-cta">Shop Under ₹299 <i class="fas fa-arrow-right"></i></span>
-                    </a>
-
                     <!-- Under 499 -->
                     <a href="{% url 'store:collections' %}?price=under-499" class="budget-card">
-                        <span class="budget-badge hot">Most Popular</span>
+                        <span class="budget-badge">Everyday Value</span>
                         <div class="budget-price">Under ₹499</div>
-                        <p class="budget-desc">Statement hoops, dual-tone pendants, pearl drops &amp; stylish ear cuffs for chic daily wear.</p>
+                        <p class="budget-desc">Anti-tarnish daily studs, floral drops &amp; classic balis crafted for effortless everyday wear.</p>
                         <span class="budget-cta">Shop Under ₹499 <i class="fas fa-arrow-right"></i></span>
                     </a>
 
-                    <!-- Under 999 -->
-                    <a href="{% url 'store:collections' %}?price=under-999" class="budget-card">
-                        <span class="budget-badge">Festive Choice</span>
-                        <div class="budget-price">Under ₹999</div>
-                        <p class="budget-desc">Kundan choker sets, crystal chandeliers &amp; bridal cocktail earrings that command attention.</p>
-                        <span class="budget-cta">Shop Under ₹999 <i class="fas fa-arrow-right"></i></span>
+                    <!-- 499 to 999 -->
+                    <a href="{% url 'store:collections' %}?price=499-999" class="budget-card">
+                        <span class="budget-badge hot">Curated Edit</span>
+                        <div class="budget-price">₹499 – ₹999</div>
+                        <p class="budget-desc">Crystal halo earrings, layered accents &amp; statement pearl choker necklaces for festive styling.</p>
+                        <span class="budget-cta">Shop ₹499 – ₹999 <i class="fas fa-arrow-right"></i></span>
                     </a>
 
-                    <!-- Luxury Above 1499 -->
-                    <a href="{% url 'store:collections' %}?price=above-1499" class="budget-card">
-                        <span class="budget-badge luxury">Heirloom Atelier</span>
-                        <div class="budget-price">Above ₹1,499</div>
-                        <p class="budget-desc">Grand bridal heritage sets, layered polki necklaces &amp; heirloom pieces made to be treasured.</p>
+                    <!-- 999 to 1999 -->
+                    <a href="{% url 'store:collections' %}?price=999-1999" class="budget-card">
+                        <span class="budget-badge">Festive Choice</span>
+                        <div class="budget-price">₹999 – ₹1,999</div>
+                        <p class="budget-desc">Crystal chandeliers, statement pendant sets &amp; cocktail pieces that elevate celebration looks.</p>
+                        <span class="budget-cta">Shop ₹999 – ₹1,999 <i class="fas fa-arrow-right"></i></span>
+                    </a>
+
+                    <!-- Luxury Above 2000 -->
+                    <a href="{% url 'store:collections' %}?price=above-2000" class="budget-card">
+                        <span class="budget-badge luxury">Signature Luxury</span>
+                        <div class="budget-price">Above ₹2,000</div>
+                        <p class="budget-desc">Grand bridal choker sets with matching maang tikka, heirloom haar sets &amp; zircon showstoppers.</p>
                         <span class="budget-cta">Explore Luxury <i class="fas fa-arrow-right"></i></span>
                     </a>
                 </div>
@@ -2262,7 +2231,7 @@
                 </div>
 
                 <!-- Filters run on the server so they cover every page of results -->
-                {% include 'store/includes/catalog_filters.html' with drawer_inner=True toolbar_class='reveal' %}
+                {% include 'store/includes/catalog_filters.html' %}
 
                 <!-- Main Paginated Grid with Distinct Collection Cards -->
                 <div class="collection-grid" id="indexProductsGrid" data-filter-grid>
@@ -2445,7 +2414,7 @@
                         </button>
                         <div class="home-faq-body">
                             <div class="home-faq-body-inner">
-                                Yes! Our Anti-Tarnish pieces are sweat-proof and water-resistant, making them ideal for everyday office routines and workouts. For decades of high-shine brilliance, avoid harsh chlorinated pool water and direct chemical perfume sprays.
+                                Yes! Our Anti-Tarnish pieces are sweat-proof and water-resistant, making them ideal for everyday office routines and workouts. With proper care, the finish lasts 6–12 months or longer — simply avoid chlorinated swimming pools and direct chemical perfume sprays.
                             </div>
                         </div>
                     </div>
@@ -2632,32 +2601,6 @@
                 .then(function () { btn.disabled = false; });
             });
         });
-
-        /* Countdown (resets 48h from first visit) */
-        (function () {
-            var key = 'mk_deal_end', end = 0;
-            try { end = parseInt(localStorage.getItem(key), 10); } catch (e) {}
-            if (!end || isNaN(end) || end <= Date.now()) {
-                end = Date.now() + 48 * 3600 * 1000;
-                try { localStorage.setItem(key, String(end)); } catch (e) {}
-            }
-            function pad(v) { return String(v).padStart(2, '0'); }
-            function tick() {
-                if (end <= Date.now()) {
-                    end = Date.now() + 48 * 3600 * 1000;
-                    try { localStorage.setItem(key, String(end)); } catch (e) {}
-                }
-                var d = Math.max(0, end - Date.now()), s = Math.floor(d / 1000);
-                var elD = document.getElementById('tD'), elH = document.getElementById('tH'),
-                    elM = document.getElementById('tM'), elS = document.getElementById('tS');
-                if (elD) elD.textContent = pad(Math.floor(s / 86400));
-                if (elH) elH.textContent = pad(Math.floor((s % 86400) / 3600));
-                if (elM) elM.textContent = pad(Math.floor((s % 3600) / 60));
-                if (elS) elS.textContent = pad(s % 60);
-            }
-            tick();
-            setInterval(tick, 1000);
-        })();
 
         /* Scroll reveal */
         var items = document.querySelectorAll('.reveal');

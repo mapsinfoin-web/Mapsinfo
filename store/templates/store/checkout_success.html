@@ -144,7 +144,6 @@
                 <a href="{% url 'store:all_products' %}">Home</a>
                 <a href="{% url 'store:collections' %}">Collections</a>
                 <a href="{% url 'store:all_products' %}#latest-arrivals">Latest Arrivals</a>
-                <a href="{% url 'store:about' %}">About Us</a>
                 <a href="{% url 'store:contact' %}">Contact</a>
                 <a href="{% url 'store:sale' %}" class="sale">Sale 🔥</a>
             </nav>
@@ -183,7 +182,7 @@
             <span class="success-icon"><i class="fas fa-check-circle"></i></span>
             <h1>Thank You!</h1>
             <p>
-                {% if order %}Your payment for <strong>Order #{{ order.id }}</strong> (₹{{ order.amount_paid }}) has been verified and your order is confirmed.{% else %}Your order has been placed and paid successfully.{% endif %}
+                {% if order %}Your payment for <strong>Order {{ order.order_code }}</strong> (₹{{ order.amount_paid }}) has been verified and your order is confirmed.{% else %}Your order has been placed and paid successfully.{% endif %}
                 We are preparing your considered jewellery for shipment and will send you an email confirmation shortly.
             </p>
             <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
@@ -206,5 +205,6 @@ if (h) {
         })();
     </script>
     {% include 'store/includes/floating_whatsapp.html' %}
+    {% include 'store/includes/currency_script.html' %}
 </body>
 </html>

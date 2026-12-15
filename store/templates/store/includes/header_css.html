@@ -206,11 +206,14 @@ header#header.scrolled {
 }
 .megamenu-grid {
     display: grid;
-    grid-template-columns: 1.1fr 1.2fr 1.1fr 1.3fr;
-    gap: 32px;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1.25fr;
+    gap: 24px;
     padding: 34px 40px;
     max-width: var(--container, 1280px);
     margin: 0 auto;
+}
+.megamenu-grid.cols-4 {
+    grid-template-columns: 1fr 1fr 1fr 1.25fr;
 }
 .megamenu-col {
     display: flex;
@@ -300,60 +303,99 @@ header#header.scrolled {
     align-items: stretch;
 }
 .megamenu-card {
-    background: linear-gradient(135deg, #F0F6FC 0%, #E3EDF7 100%);
-    border: 1px solid var(--line, #D1DEE8);
+    background: #132639;
+    border: 1px solid rgba(31, 58, 102, 0.22);
     border-radius: 18px;
     padding: 24px;
+    min-height: 270px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-end;
     width: 100%;
     position: relative;
     overflow: hidden;
+    box-shadow: 0 12px 28px rgba(19, 38, 57, 0.16);
+}
+.megamenu-card > * {
+    position: relative;
+    z-index: 2;
 }
 .megamenu-card::before {
     content: '';
     position: absolute;
-    top: -30px;
-    right: -30px;
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(179, 224, 255, 0.4) 0%, transparent 70%);
+    inset: 0;
+    background: url('https://res.cloudinary.com/dddvvn0s/image/upload/v1795781168/media/products/variants/mu4ajxkzvlseoqwizsmh.jpg') center/cover no-repeat;
+    filter: brightness(1.12) contrast(1.06) saturate(1.22);
+    transform: scale(1.02);
+    transition: transform .35s ease;
+    pointer-events: none;
+    z-index: 0;
+}
+.megamenu-card:hover::before {
+    transform: scale(1.06);
+}
+.megamenu-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(15, 30, 52, 0.05) 0%,
+        rgba(15, 30, 52, 0.22) 38%,
+        rgba(15, 30, 52, 0.78) 72%,
+        rgba(12, 24, 42, 0.92) 100%
+    );
+    pointer-events: none;
+    z-index: 1;
 }
 .megamenu-card-tag {
-    font-size: 10.5px;
-    font-weight: 700;
+    display: inline-block;
+    width: fit-content;
+    font-size: 10px;
+    font-weight: 800;
     letter-spacing: 1.5px;
-    color: var(--navy, #1F3A66);
+    color: #B3E0FF;
+    background: rgba(19, 38, 57, 0.55);
+    border: 1px solid rgba(179, 224, 255, 0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
     text-transform: uppercase;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 .megamenu-card h5 {
     font-size: 18px;
     font-weight: 700;
-    color: var(--ink, #132639);
+    color: #FFFFFF;
     margin: 0 0 8px;
     line-height: 1.3;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 .megamenu-card p {
     font-size: 12.5px;
-    color: var(--muted, #52637A);
+    color: rgba(255, 255, 255, 0.90);
     margin: 0 0 16px;
-    line-height: 1.5;
+    line-height: 1.55;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 .btn-megamenu-cta {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    width: fit-content;
     font-size: 12.5px;
     font-weight: 700;
-    color: var(--navy, #1F3A66);
-    transition: gap .2s;
+    color: #132639;
+    background: #FFFFFF;
+    padding: 9px 16px;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    transition: gap .2s, transform .2s, background .2s;
 }
 .btn-megamenu-cta:hover {
     gap: 10px;
-    color: var(--blue, #295CA3);
+    background: #B3E0FF;
+    color: #132639;
+    transform: translateY(-1px);
 }
 
 /* Megamenu Quick Facet Strip (Metal/Finish & Price) */
@@ -728,6 +770,102 @@ header#header.scrolled {
     .actions .icon-btn[data-tooltip]:focus-visible::after {
         opacity: 1;
         transform: translateX(-50%) translateY(0);
+    }
+}
+
+/* ===== CURRENCY SWITCHER DROPDOWN ===== */
+.currency-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+.currency-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #D1DEE8);
+    background: #ffffff;
+    color: var(--ink, #132639);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .2s ease;
+}
+.currency-btn:hover {
+    border-color: var(--navy, #1F3A66);
+    background: var(--soft, #E1E9F0);
+    color: var(--navy, #1F3A66);
+}
+.currency-flag {
+    font-size: 13px;
+    line-height: 1;
+}
+.currency-arrow {
+    font-size: 9px;
+    opacity: .75;
+}
+.currency-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 224px;
+    background: #ffffff;
+    border: 1px solid var(--line, #D1DEE8);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 16px 36px rgba(19, 38, 57, .16);
+    z-index: 1200;
+}
+.currency-dropdown[hidden] {
+    display: none;
+}
+.currency-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink, #132639);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    text-align: left;
+    transition: background .15s ease, color .15s ease;
+}
+.currency-option small {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted, #52637A);
+    white-space: nowrap;
+}
+.currency-option:hover {
+    background: var(--soft, #E1E9F0);
+}
+.currency-option.active {
+    background: #eff6ff;
+    color: var(--navy, #1F3A66);
+}
+@media (max-width: 480px) {
+    .currency-btn {
+        height: 30px;
+        padding: 0 8px;
+        font-size: 11px;
+        gap: 4px;
+    }
+    .currency-dropdown {
+        right: -32px;
     }
 }
 

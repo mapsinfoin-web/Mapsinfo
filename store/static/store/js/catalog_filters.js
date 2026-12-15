@@ -3,20 +3,17 @@
  *
  * The page provides its validated state in <script id="catalog-filter-config" type="application/json">
  * (built by store/catalog.py: client_state). Markup hooks:
- *   [data-group][data-value][data-label]  filter pills / category tabs (group: cat, sub, color, price,
- *                                         occasion, finish, special)
+ *   [data-filter-select][data-group]       <select> dropdown filters
+ *   [data-group][data-value][data-label]   category tabs / pills (e.g. home category tabs)
  *   [data-filter-sort]      <select> with sort keys
  *   [data-filter-grid]      container of .col-card product cards
  *   [data-filter-empty]     "no results" message (client mode)
  *   [data-filter-chips]     active filter chips container
  *   [data-filter-badge]     active filter count badge
- *   [data-filter-toggle] / [data-filter-drawer] / [data-filter-close] / [data-filter-reset]
+ *   [data-filter-reset]     reset all filters button
  *
  * mode "client": every product is in the page; cards are shown/hidden here.
  * mode "server": the server filters + paginates; a change reloads the page with the new query string.
- *
- * URL values are never inserted as HTML: chips are built with textContent, and only values that
- * exist on a pill are accepted (the server already validated the initial state).
  */
 (function () {
     'use strict';
@@ -44,14 +41,29 @@
     cards.forEach(function (c, i) { c.setAttribute('data-order', String(i)); });
 
     function pillsFor(group) {
-        return all('[data-group]').filter(function (p) { return p.getAttribute('data-group') === group; });
+        return all('[data-group][data-value]').filter(function (p) { return p.getAttribute('data-group') === group; });
     }
 
     function pillFor(group, value) {
         return pillsFor(group).filter(function (p) { return p.getAttribute('data-value') === value; })[0] || null;
     }
 
+    function selectFor(group) {
+        return all('[data-filter-select]').filter(function (s) { return s.getAttribute('data-group') === group; })[0] || null;
+    }
+
+    function optionFor(group, value) {
+        var sel = selectFor(group);
+        if (!sel) return null;
+        for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === value) return sel.options[i];
+        }
+        return null;
+    }
+
     function labelFor(group, value) {
+        var opt = optionFor(group, value);
+        if (opt) return opt.getAttribute('data-label') || opt.textContent.replace(/\s+/g, ' ').trim();
         var pill = pillFor(group, value);
         if (pill) return pill.getAttribute('data-label') || pill.textContent.replace(/\s+/g, ' ').trim();
         if (group === 'special' && cfg.specialLabels && cfg.specialLabels[value]) return cfg.specialLabels[value];
@@ -60,7 +72,7 @@
     }
 
     function isKnown(group, value) {
-        return value === 'all' || !!pillFor(group, value);
+        return value === 'all' || !!optionFor(group, value) || !!pillFor(group, value);
     }
 
     function activeCount() {
@@ -71,16 +83,28 @@
 
     /* ---------- painting ---------- */
 
-    function paintPills() {
-        all('[data-group]').forEach(function (p) {
+    function paintControls() {
+        all('[data-group][data-value]').forEach(function (p) {
             var g = p.getAttribute('data-group');
             var v = p.getAttribute('data-value');
             var on = (g === 'special') ? state.special.indexOf(v) !== -1 : (state[g] || 'all') === v;
             p.classList.toggle('active', on);
             p.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
-        var sel = one('[data-filter-sort]');
-        if (sel) sel.value = state.sort;
+        all('[data-filter-select]').forEach(function (sel) {
+            var g = sel.getAttribute('data-group');
+            var val = (g === 'special')
+                ? (state.special && state.special.length ? state.special[0] : 'all')
+                : (state[g] || 'all');
+            if (!optionFor(g, val)) val = 'all';
+            sel.value = val;
+            var active = val !== 'all';
+            sel.classList.toggle('is-active', active);
+            var wrap = sel.closest('.filter-dd-wrap');
+            if (wrap) wrap.classList.toggle('is-active', active);
+        });
+        var sortSel = one('[data-filter-sort]');
+        if (sortSel) sortSel.value = state.sort;
     }
 
     function makeChip(group, value) {
@@ -231,7 +255,7 @@
     /* ---------- state changes ---------- */
 
     function commit() {
-        paintPills();
+        paintControls();
         renderChips();
         if (cfg.mode === 'server') {
             window.location.href = window.location.pathname + queryString() + (cfg.anchor ? '#' + cfg.anchor : '');
@@ -243,8 +267,12 @@
 
     function setFilter(group, value) {
         if (group === 'special') {
-            var i = state.special.indexOf(value);
-            if (i === -1) state.special.push(value); else state.special.splice(i, 1);
+            if (!value || value === 'all') {
+                state.special = [];
+            } else {
+                var i = state.special.indexOf(value);
+                if (i === -1) state.special.push(value); else state.special.splice(i, 1);
+            }
         } else if (SINGLE.indexOf(group) !== -1) {
             if (!isKnown(group, value)) return;
             state[group] = value;
@@ -269,18 +297,6 @@
         commit();
     }
 
-    function toggleDrawer(force) {
-        var drawer = one('[data-filter-drawer]');
-        var btn = one('[data-filter-toggle]');
-        if (!drawer) return;
-        var open = (typeof force === 'boolean') ? force : !drawer.classList.contains('open');
-        drawer.classList.toggle('open', open);
-        if (btn) {
-            btn.classList.toggle('open', open);
-            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        }
-    }
-
     document.addEventListener('click', function (e) {
         var t = e.target;
         if (!t || !t.closest) return;
@@ -291,34 +307,62 @@
             return;
         }
         if (t.closest('[data-filter-reset]')) { e.preventDefault(); resetFilters(); return; }
-        if (t.closest('[data-filter-toggle]')) { e.preventDefault(); toggleDrawer(); return; }
-        if (t.closest('[data-filter-close]')) { e.preventDefault(); toggleDrawer(false); return; }
-        var pill = t.closest('[data-group]');
+        var pill = t.closest('[data-group][data-value]');
         if (pill) {
             e.preventDefault();
             setFilter(pill.getAttribute('data-group'), pill.getAttribute('data-value'));
         }
     });
 
-    var sortSel = one('[data-filter-sort]');
-    if (sortSel) {
-        sortSel.addEventListener('change', function () {
-            state.sort = sortSel.value;
+    document.addEventListener('change', function (e) {
+        var t = e.target;
+        if (!t || !t.matches) return;
+        if (t.matches('[data-filter-select]')) {
+            var group = t.getAttribute('data-group');
+            var val = t.value || 'all';
+            if (group === 'special') {
+                state.special = (val === 'all') ? [] : [val];
+                commit();
+            } else {
+                setFilter(group, val);
+            }
+            return;
+        }
+        if (t.matches('[data-filter-sort]')) {
+            state.sort = t.value || 'featured';
             commit();
-        });
-    }
+        }
+    });
 
     // Public hooks kept for other scripts (e.g. product_detail "shop this colour" links)
-    window.catalogFilters = { set: setFilter, reset: resetFilters, toggleDrawer: toggleDrawer, state: state };
+    window.catalogFilters = { set: setFilter, reset: resetFilters, state: state };
     window.applyColorFilter = function (slug) { setFilter('color', slug || 'all'); };
 
     /* ---------- init ---------- */
-    paintPills();
-    renderChips();
-    if (cfg.mode === 'server') {
-        cards.forEach(decorateCard);
-    } else {
-        applyClient();
-        syncUrl();
+    function init() {
+        grid = one('[data-filter-grid]');
+        cards = grid ? all('.col-card', grid) : [];
+        cards.forEach(function (c, i) { c.setAttribute('data-order', String(i)); });
+        paintControls();
+        renderChips();
+        if (cfg.mode === 'server') {
+            cards.forEach(decorateCard);
+        } else {
+            applyClient();
+            syncUrl();
+        }
     }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) {
+            paintControls();
+            renderChips();
+        }
+    });
 })();

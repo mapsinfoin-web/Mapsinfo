@@ -1,0 +1,266 @@
+{{ currency_rates|json_script:"mc-currency-rates" }}
+<script>
+(function () {
+    if (window.__mcCurrencyInitialized) return;
+    window.__mcCurrencyInitialized = true;
+
+    var STORAGE_KEY = 'mapscart_currency';
+    var RATES = { INR: 1, USD: 1 / 85, GBP: 1 / 108, EUR: 1 / 92, AED: 3.6725 / 85 };
+    try {
+        var rEl = document.getElementById('mc-currency-rates');
+        if (rEl && rEl.textContent) {
+            var parsed = JSON.parse(rEl.textContent);
+            ['USD', 'GBP', 'EUR', 'AED'].forEach(function (c) {
+                var n = Number(parsed && parsed[c]);
+                if (n > 0) RATES[c] = n;
+            });
+        }
+    } catch (e) {}
+    var META = {
+        INR: { flag: '🇮🇳', symbol: '₹', locale: 'en-IN' },
+        USD: { flag: '🇺🇸', symbol: '$', locale: 'en-US' },
+        GBP: { flag: '🇬🇧', symbol: '£', locale: 'en-GB' },
+        EUR: { flag: '🇪🇺', symbol: '€', locale: 'en-IE' },
+        AED: { flag: '🇦🇪', symbol: 'AED ', locale: 'en-AE' }
+    };
+    var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1 };
+    var PRICE_RE = /([+-]?)\s*₹\s*([\d,]+(?:\.\d+)?)/g;
+
+    function getSavedCurrency() {
+        try {
+            var v = localStorage.getItem(STORAGE_KEY);
+            return META[v] ? v : 'INR';
+        } catch (e) {
+            return 'INR';
+        }
+    }
+
+    function saveCurrency(code) {
+        try {
+            localStorage.setItem(STORAGE_KEY, code);
+        } catch (e) {}
+    }
+
+    function formatConverted(inrValue, code, sign) {
+        var rate = RATES[code] || RATES.USD;
+        var info = META[code] || META.USD;
+        var val = inrValue * rate;
+        var formatted = val.toLocaleString(info.locale, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        return (sign || '') + info.symbol + formatted;
+    }
+
+    function shouldSkipNode(node) {
+        var el = node.parentElement;
+        while (el) {
+            if (SKIP_TAGS[el.tagName]) return true;
+            if (el.classList && (
+                el.classList.contains('mc-price') ||
+                el.classList.contains('currency-wrapper') ||
+                el.classList.contains('currency-dropdown')
+            )) {
+                return true;
+            }
+            el = el.parentElement;
+        }
+        return false;
+    }
+
+    function wrapPriceTextNodes(root) {
+        if (!root || !document.createTreeWalker) return;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+        var toProcess = [];
+        var node;
+        while ((node = walker.nextNode())) {
+            if (!node.nodeValue || node.nodeValue.indexOf('₹') === -1) continue;
+            if (shouldSkipNode(node)) continue;
+            PRICE_RE.lastIndex = 0;
+            if (PRICE_RE.test(node.nodeValue)) {
+                toProcess.push(node);
+            }
+        }
+
+        toProcess.forEach(function (textNode) {
+            var text = textNode.nodeValue;
+            PRICE_RE.lastIndex = 0;
+            var frag = document.createDocumentFragment();
+            var lastIdx = 0;
+            var match;
+            while ((match = PRICE_RE.exec(text)) !== null) {
+                if (match.index > lastIdx) {
+                    frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+                }
+                var sign = match[1] || '';
+                var rawNum = match[2];
+                var numeric = parseFloat(rawNum.replace(/,/g, ''));
+                if (!isNaN(numeric)) {
+                    var span = document.createElement('span');
+                    span.className = 'mc-price';
+                    span.setAttribute('data-inr', String(numeric));
+                    span.setAttribute('data-inr-raw', rawNum);
+                    span.setAttribute('data-sign', sign);
+                    span.textContent = sign + '₹' + rawNum;
+                    frag.appendChild(span);
+                } else {
+                    frag.appendChild(document.createTextNode(match[0]));
+                }
+                lastIdx = PRICE_RE.lastIndex;
+            }
+            if (lastIdx < text.length) {
+                frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+            }
+            if (textNode.parentNode) {
+                textNode.parentNode.replaceChild(frag, textNode);
+            }
+        });
+    }
+
+    function updateControls(currency) {
+        var flagEl = document.getElementById('currencyFlag');
+        var codeEl = document.getElementById('currencyCodeLabel');
+        var info = META[currency] || META.INR;
+        if (flagEl) flagEl.textContent = info.flag;
+        if (codeEl) codeEl.textContent = currency;
+
+        document.querySelectorAll('.currency-option[data-currency]').forEach(function (btn) {
+            var active = btn.getAttribute('data-currency') === currency;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+
+        var payBtn = document.getElementById('rzpCheckoutBtn') || document.getElementById('rzpPayBtn');
+        var noteId = 'mcUsdPaymentNote';
+        var existingNote = document.getElementById(noteId);
+        if (payBtn && payBtn.parentNode) {
+            if (currency !== 'INR') {
+                if (!existingNote) {
+                    existingNote = document.createElement('p');
+                    existingNote.id = noteId;
+                    existingNote.style.cssText = 'text-align:center;margin:8px 0 0;font-size:11.5px;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:6px 10px;';
+                    payBtn.parentNode.insertBefore(existingNote, payBtn.nextSibling);
+                }
+                existingNote.textContent = 'Approximate ' + currency + ' shown. Razorpay processes checkout in INR (₹).';
+            } else if (existingNote) {
+                existingNote.remove();
+            }
+        }
+    }
+
+    function applyCurrency(currency) {
+        var curr = (currency && META[currency]) ? currency : getSavedCurrency();
+        wrapPriceTextNodes(document.body);
+        document.querySelectorAll('.mc-price').forEach(function (span) {
+            var inr = parseFloat(span.getAttribute('data-inr'));
+            var raw = span.getAttribute('data-inr-raw') || '';
+            var sign = span.getAttribute('data-sign') || '';
+            if (isNaN(inr)) return;
+            var target = curr === 'INR' ? (sign + '₹' + raw) : formatConverted(inr, curr, sign);
+            if (span.textContent !== target) {
+                span.textContent = target;
+            }
+        });
+        updateControls(curr);
+    }
+
+    window.setMapscartCurrency = function (code) {
+        var next = META[code] ? code : 'INR';
+        saveCurrency(next);
+        applyCurrency(next);
+    };
+    window.applyMapscartCurrency = function () {
+        applyCurrency(getSavedCurrency());
+    };
+
+    function bindDropdown() {
+        var wrapper = document.getElementById('currencyWrapper');
+        var btn = document.getElementById('currencyBtn');
+        var menu = document.getElementById('currencyDropdown');
+        if (!wrapper || !btn || !menu) return;
+
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var isOpen = !menu.hidden;
+            menu.hidden = isOpen;
+            btn.setAttribute('aria-expanded', String(!isOpen));
+        });
+
+        menu.querySelectorAll('.currency-option[data-currency]').forEach(function (opt) {
+            opt.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.setMapscartCurrency(opt.getAttribute('data-currency'));
+                menu.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!wrapper.contains(e.target) && !menu.hidden) {
+                menu.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !menu.hidden) {
+                menu.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    var rafPending = false;
+    function scheduleApply() {
+        if (rafPending) return;
+        rafPending = true;
+        window.requestAnimationFrame(function () {
+            rafPending = false;
+            applyCurrency(getSavedCurrency());
+        });
+    }
+
+    function init() {
+        bindDropdown();
+        applyCurrency(getSavedCurrency());
+
+        if (window.MutationObserver && document.body) {
+            var observer = new MutationObserver(function (mutations) {
+                for (var i = 0; i < mutations.length; i++) {
+                    var m = mutations[i];
+                    if (m.type === 'characterData') {
+                        if (m.target && m.target.nodeValue && m.target.nodeValue.indexOf('₹') !== -1 && !shouldSkipNode(m.target)) {
+                            scheduleApply();
+                            return;
+                        }
+                    } else if (m.addedNodes && m.addedNodes.length) {
+                        for (var j = 0; j < m.addedNodes.length; j++) {
+                            var n = m.addedNodes[j];
+                            if (n.nodeType === 3) {
+                                if (n.nodeValue && n.nodeValue.indexOf('₹') !== -1 && !shouldSkipNode(n)) {
+                                    scheduleApply();
+                                    return;
+                                }
+                            } else if (n.nodeType === 1 && !(n.classList && n.classList.contains('mc-price')) && n.id !== 'mcUsdPaymentNote') {
+                                if (n.textContent && n.textContent.indexOf('₹') !== -1) {
+                                    scheduleApply();
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>

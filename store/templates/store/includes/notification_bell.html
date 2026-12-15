@@ -41,7 +41,7 @@
                 <div class="notif-content">
                     <div class="notif-meta-row">
                         <span class="notif-type-pill notif-pill-{{ notif.notification_type }}">{{ notif.display_badge }}</span>
-                        <span class="notif-time">{{ notif.created_at|timesince }} ago</span>
+                        <span class="notif-time">{{ notif.created_at|date:"d M Y" }}</span>
                         <span class="notif-dot" title="Unread"></span>
                     </div>
                     <h4 class="notif-title">{{ notif.title }}</h4>
