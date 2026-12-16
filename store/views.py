@@ -58,9 +58,8 @@ def all_products(request):
     # Include all active products in "Shop All" so counts match /collections/
     product_list = all_active
 
-    # Root categories that currently have stocked items
-    all_root_cats = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
-    categories = [c for c in all_root_cats if any(product_matches(p, {'cat': c.slug.lower()}) for p in all_active)]
+    # Root categories for filter tabs (Earrings, Necklaces, Rings, Bracelets)
+    categories = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
 
     # "Shop All" filters run on the server (before pagination) so every page is filtered
     listing = _build_listing(
@@ -596,12 +595,18 @@ def _requested_quantity(request):
 @require_POST
 def add_cart(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
-    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json'
+    is_fragment = request.headers.get('x-cart-fragment') == '1'
+    is_ajax = not is_fragment and (
+        request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        or request.content_type == 'application/json'
+    )
 
     def fail(msg):
         if is_ajax:
             return JsonResponse({'status': 'error', 'error': msg}, status=400)
         messages.error(request, msg)
+        if is_fragment:
+            return cart_detail(request)
         return redirect('store:product_detail', pk=product.pk)
 
     variant_obj = _requested_variant(request, product)
@@ -653,9 +658,7 @@ def add_cart(request, product_id):
             'message': f"{product.title}{var_label} added to cart!"
         })
 
-    if went_to_gifts:
-        return redirect(_cart_url())
-    return redirect('store:cart_detail')
+    return _cart_response(request, anchor=went_to_gifts)
 
 
 @require_POST
@@ -689,6 +692,13 @@ def add_combo_cart(request, product_id, pair_id):
     elif added:
         messages.info(request, f"{added[0]} was added to your cart.")
     return redirect('store:cart_detail')
+
+
+def _cart_response(request, anchor=False):
+    """Return rendered cart fragment for in-page AJAX updates, or standard redirect."""
+    if request.headers.get('x-cart-fragment') == '1':
+        return cart_detail(request)
+    return redirect(_cart_url() if anchor else 'store:cart_detail')
 
 
 def _priced_cart(cart, request=None):
@@ -749,9 +759,9 @@ def choose_gift(request):
         main_id = int(request.POST.get('main_product_id', ''))
         gift_id = int(request.POST.get('gift_product_id', ''))
     except ValueError:
-        return redirect('store:cart_detail')
+        return _cart_response(request)
     if not cart:
-        return redirect('store:cart_detail')
+        return _cart_response(request)
 
     sync_gifts(cart)
 
@@ -759,11 +769,11 @@ def choose_gift(request):
     offer = offer_by_main(live_offers()).get(main_id)
     if offer is None:
         messages.error(request, "That free gift offer isn't available.")
-        return redirect('store:cart_detail')
+        return _cart_response(request)
 
     ok, text = add_gift(cart, offer, gift_id)
     (messages.success if ok else messages.error)(request, text)
-    return redirect('store:cart_detail')
+    return _cart_response(request)
 
 
 @require_POST
@@ -771,7 +781,7 @@ def remove_gift(request, gift_id):
     cart = _get_cart(request)
     if cart:
         CartGift.objects.filter(pk=gift_id, cart=cart).delete()
-    return redirect('store:cart_detail')
+    return _cart_response(request)
 
 
 @require_POST
@@ -790,7 +800,7 @@ def remove_cart(request, product_id):
                 cart_item.save(update_fields=['quantity'])
             else:
                 cart_item.delete()
-    return redirect('store:cart_detail')
+    return _cart_response(request)
 
 
 @require_POST
@@ -803,7 +813,7 @@ def remove_cart_item(request, product_id):
             CartItem.objects.filter(pk=item_id, cart=cart).delete()
         else:
             CartItem.objects.filter(product=product, cart=cart).delete()
-    return redirect('store:cart_detail')
+    return _cart_response(request)
 
 
 @require_POST
@@ -1927,10 +1937,6 @@ def collections(request):
 
     products = attach_offers(base_products)
     attach_review_stats(products)
-    if not active_main_cat:
-        main_categories = [c for c in main_categories if any(product_matches(p, {'cat': c.slug.lower()}) for p in base_products)]
-    else:
-        main_categories = [c for c in main_categories if c.id == active_main_cat.id or any(product_matches(p, {'cat': c.slug.lower()}) for p in base_products)]
     listing = _build_listing(
         request, products, mode='client',
         sub_filters=[{'slug': s.slug_lower, 'name': s.name, 'count': s.product_count} for s in subcategories],

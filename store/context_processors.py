@@ -135,20 +135,6 @@ def cart_item_count(request):
     except Exception:
         nonempty_cat_ids = set()
 
-    def _has_products(cat):
-        if not cat:
-            return False
-        if not nonempty_cat_ids:
-            return True
-        ids = {cat.id} | {s.id for s in cat.subcategories.all()}
-        return bool(ids & nonempty_cat_ids)
-
-    if rings_cat and not _has_products(rings_cat):
-        rings_cat = None
-    if bracelets_cat and not _has_products(bracelets_cat):
-        bracelets_cat = None
-    nav_categories = [c for c in nav_categories if _has_products(c)]
-
     for c in nav_categories:
         if c.slug.lower() not in {'earrings', 'necklaces'}:
             for sub in c.subcategories.all():

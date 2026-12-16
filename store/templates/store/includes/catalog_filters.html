@@ -10,30 +10,65 @@ Include options:
 <style>
     .filter-toolbar {
         display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        margin-bottom: 12px;
+    }
+    .filter-toolbar-bar {
+        display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px 12px;
-        flex-wrap: wrap;
-        margin-bottom: 12px;
+        gap: 12px;
+        width: 100%;
     }
     .filter-toolbar-left {
         display: flex;
         align-items: center;
-        gap: 7px;
-        flex-wrap: wrap;
-        flex: 1 1 auto;
+        gap: 8px;
+        flex: 0 1 auto;
     }
-    .filter-dropdown-label {
+    .btn-filter-compact {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        font-size: 12.5px;
-        font-weight: 700;
+        gap: 7px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1.5px solid var(--line, #D1DEE8);
+        background: #ffffff;
         color: var(--ink, #132639);
-        margin-right: 2px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color .2s ease, background-color .2s ease, color .2s ease;
     }
-    .filter-dropdown-label i {
+    .btn-filter-compact:hover,
+    .btn-filter-compact.open {
+        border-color: var(--navy, #1F3A66);
+        background: #EFF6FF;
         color: var(--navy, #1F3A66);
+    }
+    .btn-filter-compact .toggle-arrow {
+        font-size: 10px;
+        transition: transform .2s ease;
+    }
+    .btn-filter-compact.open .toggle-arrow {
+        transform: rotate(180deg);
+    }
+    .filter-dd-panel {
+        display: none;
+        width: 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding-top: 12px;
+        margin-top: 10px;
+        border-top: 1px solid var(--line, #D1DEE8);
+    }
+    .filter-dd-panel.is-open {
+        display: flex;
     }
     .filter-dd-wrap {
         position: relative;
@@ -105,43 +140,60 @@ Include options:
             flex-direction: column;
             align-items: stretch;
         }
-        .filter-toolbar-left {
+        .filter-toolbar-bar {
+            gap: 8px;
+        }
+        .filter-toolbar-right {
+            width: auto;
+            justify-content: flex-end;
+        }
+        .sort-wrap {
+            width: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sort-select {
+            max-width: 155px;
+            font-size: 12.5px;
+            padding: 6px 10px;
+        }
+        .filter-dd-panel.is-open {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
-        }
-        .filter-dropdown-label {
-            grid-column: 1 / -1;
-            margin-bottom: 2px;
         }
         .filter-dd-wrap,
         .filter-select {
             width: 100%;
             max-width: none;
         }
-        .filter-toolbar-right {
-            width: 100%;
-            justify-content: space-between;
-        }
-        .sort-wrap {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        .sort-select {
-            flex: 1;
-        }
     }
 </style>
 <div class="filter-toolbar{% if toolbar_class %} {{ toolbar_class }}{% endif %}">
-    <div class="filter-toolbar-left">
-        <span class="filter-dropdown-label">
-            <i class="fas fa-sliders-h"></i> Filter:
-            <span class="active-filter-badge" data-filter-badge style="display: none;">0</span>
-        </span>
+    <div class="filter-toolbar-bar">
+        <div class="filter-toolbar-left">
+            <button type="button" class="btn-filter-compact" data-filter-panel-toggle aria-expanded="false" aria-controls="catalogFilterPanel">
+                <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                <span>Filters</span>
+                <span class="active-filter-badge" data-filter-badge style="display: none;">0</span>
+                <i class="fas fa-chevron-down toggle-arrow" aria-hidden="true"></i>
+            </button>
+        </div>
 
+        <div class="filter-toolbar-right">
+            <div class="sort-wrap">
+                <label for="catalogSortSelect"><i class="fas fa-arrow-down-short-wide"></i> Sort:</label>
+                <select id="catalogSortSelect" class="sort-select" data-filter-sort>
+                    {% for key, label in sort_options %}
+                    <option value="{{ key }}"{% if filter_state.sort == key %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-dd-panel" id="catalogFilterPanel" data-filter-panel>
         {% if sub_filters %}
         <div class="filter-dd-wrap">
             <i class="fas fa-tags filter-dd-icon" aria-hidden="true"></i>
@@ -214,20 +266,9 @@ Include options:
         </div>
         {% endif %}
     </div>
-
-    <div class="filter-toolbar-right">
-        <div class="sort-wrap">
-            <label for="catalogSortSelect"><i class="fas fa-arrow-down-short-wide"></i> Sort:</label>
-            <select id="catalogSortSelect" class="sort-select" data-filter-sort>
-                {% for key, label in sort_options %}
-                <option value="{{ key }}"{% if filter_state.sort == key %} selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </div>
-    </div>
 </div>
 
 <div class="active-chips filter-active-bar" data-filter-chips aria-live="polite"></div>
 
 {{ filter_config|json_script:"catalog-filter-config" }}
-<script src="{% static 'store/js/catalog_filters.js' %}?v=20261215-dropdown2" defer></script>
+<script src="{% static 'store/js/catalog_filters.js' %}?v=20261215-dropdown3" defer></script>

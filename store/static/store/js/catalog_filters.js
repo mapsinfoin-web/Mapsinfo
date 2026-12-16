@@ -300,6 +300,16 @@
     document.addEventListener('click', function (e) {
         var t = e.target;
         if (!t || !t.closest) return;
+        var toggle = t.closest('[data-filter-panel-toggle]');
+        if (toggle) {
+            e.preventDefault();
+            var panel = one('[data-filter-panel]');
+            if (!panel) return;
+            var isOpen = panel.classList.toggle('is-open');
+            toggle.classList.toggle('open', isOpen);
+            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            return;
+        }
         var chip = t.closest('[data-chip-group]');
         if (chip) {
             e.preventDefault();
