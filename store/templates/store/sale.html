@@ -42,29 +42,29 @@
 
     <style>
         :root {
-            --navy: #1F3A66;
-            --navy-2: #132639;
-            --blue: #295CA3;
-            --brand: #1F3A66;
-            --accent: #B3E0FF;
-            --secondary: #C2D6E8;
-            --ink: #132639;
-            --text: #2B3F57;
-            --muted: #52637A;
-            --bg: #F3F8FE;
-            --soft: #E1E9F0;
-            --soft-2: #C2D6E8;
-            --line: #D1DEE8;
-            --red: #e5484d;
+            --navy: #29251F;
+            --navy-2: #1D1A15;
+            --blue: #B39154;
+            --brand: #C6A66B;
+            --accent: #C6A66B;
+            --secondary: #F0E9DE;
+            --ink: #29251F;
+            --text: #29251F;
+            --muted: #6E655A;
+            --bg: #F8F5EF;
+            --soft: #F0E9DE;
+            --soft-2: #E8DFD2;
+            --line: #E8DFD2;
+            --red: #9D3434;
             --green: #1f9d63;
             --radius: 18px;
-            --shadow: 0 10px 30px rgba(19, 38, 57, .08);
-            --shadow-lg: 0 20px 50px rgba(19, 38, 57, .16);
+            --shadow: 0 10px 30px rgba(41, 37, 31, .08);
+            --shadow-lg: 0 20px 50px rgba(41, 37, 31, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; scroll-padding-top: 100px; overflow-x: clip; }
-        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: linear-gradient(180deg, #F8FBFF 0%, #EBF4FC 100%) fixed; background-color: var(--bg); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F5EF; background-color: var(--bg); overflow-x: clip; -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
         img { max-width: 100%; display: block; }
@@ -107,20 +107,20 @@
 
         /* ===== BUTTONS ===== */
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 26px; border-radius: 999px; font-size: 14px; font-weight: 600; border: 1.5px solid transparent; cursor: pointer; transition: all .25s ease; }
-        .btn-gold { background: linear-gradient(120deg, var(--accent), var(--secondary)); color: var(--ink); }
-        .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(179,224,255,.45); }
+        .btn-gold { background: #C6A66B; color: #29251F; }
+        .btn-gold:hover { background: #B39154; transform: translateY(-2px); box-shadow: 0 12px 28px rgba(198,166,107,.35); }
         .btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
         .btn-ghost:hover { background: var(--soft); }
-        .btn-dark { background: var(--navy); color: #fff; }
-        .btn-dark:hover { background: var(--navy-2); transform: translateY(-2px); }
+        .btn-dark { background: #C6A66B; color: #29251F; }
+        .btn-dark:hover { background: #B39154; transform: translateY(-2px); }
 
         /* ===== SALE HERO BANNER ===== */
         .sale-hero { padding: 14px 0 18px; }
-        .sale-banner { background: linear-gradient(135deg, var(--navy-2) 0%, var(--navy) 55%, #1a3c70 100%); border-radius: 24px; padding: 28px 40px; color: #fff; position: relative; overflow: hidden; box-shadow: var(--shadow-lg); }
-        .sale-banner::after { content: ''; position: absolute; right: -80px; top: -80px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(179,224,255,.2) 0%, transparent 70%); pointer-events: none; }
-        .sale-tag-top { display: inline-flex; align-items: center; gap: 8px; background: rgba(229,72,77,.2); border: 1px solid rgba(229,72,77,.5); color: #ff8b8e; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; }
-        .sale-banner h1 { font-family: 'Inter', sans-serif; font-size: clamp(32px, 4.5vw, 46px); margin: 0 0 12px; font-weight: 800; line-height: 1.15; letter-spacing: -1px; }
-        .sale-banner h1 em { font-style: normal; color: var(--accent); }
+        .sale-banner { background: linear-gradient(135deg, #29251F 0%, #3A332B 60%, #483F34 100%); border-radius: 24px; padding: 28px 40px; color: #F8F5EF; position: relative; overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid #C6A66B; }
+        .sale-banner::after { content: ''; position: absolute; right: -80px; top: -80px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(198,166,107,.24) 0%, transparent 70%); pointer-events: none; }
+        .sale-tag-top { display: inline-flex; align-items: center; gap: 8px; background: #9D3434; border: 1px solid rgba(255,255,255,.25); color: #FFFFFF; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; }
+        .sale-banner h1 { font-family: 'Inter', sans-serif; font-size: clamp(32px, 4.5vw, 46px); margin: 0 0 12px; font-weight: 800; line-height: 1.15; letter-spacing: -1px; color: #FFFFFF; }
+        .sale-banner h1 em { font-style: normal; color: #C6A66B; }
         .sale-banner p { font-size: 15.5px; color: rgba(255,255,255,.85); max-width: 620px; line-height: 1.6; margin: 0 0 24px; }
         
         .sale-promo-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
@@ -143,7 +143,7 @@
         .filter-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
         .tab-btn { padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; transition: all .2s; text-decoration: none; display: inline-block; }
         .tab-btn:hover { border-color: var(--brand); color: var(--brand); }
-        .tab-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+        .tab-btn.active { background: #C6A66B; border-color: #C6A66B; color: #29251F; }
 
         /* ===== PRODUCT GRID ===== */
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
@@ -240,8 +240,8 @@
                 font-size: 11.5px;
                 font-weight: 700;
                 border-radius: 8px;
-                background: rgba(31, 58, 102, 0.94);
-                color: #fff;
+                background: #C6A66B;
+                color: #29251F;
                 backdrop-filter: blur(4px);
                 -webkit-backdrop-filter: blur(4px);
                 box-shadow: 0 4px 10px rgba(0,0,0,.2);

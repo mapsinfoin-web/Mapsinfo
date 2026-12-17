@@ -41,14 +41,14 @@
 
     <style>
         :root {
-            --navy: #1F3A66; --navy-2: #132639; --blue: #295CA3; --accent: #B3E0FF; --secondary: #C2D6E8;
-            --ink: #132639; --text: #2B3F57; --muted: #52637A; --bg: #F3F8FE; --soft: #E1E9F0;
-            --line: #D1DEE8; --radius: 18px;
-            --shadow: 0 10px 30px rgba(19, 38, 57, .08); --shadow-lg: 0 20px 50px rgba(19, 38, 57, .16);
+            --navy: #29251F; --navy-2: #1D1A15; --blue: #B39154; --brand: #C6A66B; --accent: #C6A66B; --secondary: #F0E9DE;
+            --ink: #29251F; --text: #29251F; --muted: #6E655A; --bg: #F8F5EF; --soft: #F0E9DE;
+            --line: #E8DFD2; --red: #9D3434; --radius: 18px;
+            --shadow: 0 10px 30px rgba(41, 37, 31, .08); --shadow-lg: 0 20px 50px rgba(41, 37, 31, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: linear-gradient(180deg, #F8FBFF 0%, #EBF4FC 100%) fixed; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F5EF; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
@@ -390,9 +390,9 @@
         .alert.success { background: #dcfce7; color: #166534; }
 
         /* Buttons & Gallery Actions */
-        .btn { display: block; width: 100%; padding: 16px; text-align: center; border-radius: 14px; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; transition: all .25s ease; border: 2px solid var(--navy); box-sizing: border-box; }
-        .btn-add { background: var(--navy); color: #fff; }
-        .btn-add:hover { background: var(--navy-2); border-color: var(--navy-2); transform: translateY(-2px); }
+        .btn { display: block; width: 100%; padding: 16px; text-align: center; border-radius: 14px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; transition: all .25s ease; border: 2px solid #C6A66B; box-sizing: border-box; }
+        .btn-add { background: #C6A66B; color: #29251F; }
+        .btn-add:hover { background: #B39154; border-color: #B39154; color: #29251F; transform: translateY(-2px); }
         .btn-buy { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #fff; border: 2px solid #b45309; }
         .btn-buy:hover { background: linear-gradient(135deg, #b45309 0%, #92400e 100%); border-color: #92400e; transform: translateY(-2px); }
         .btn.disabled { background: var(--soft); border-color: var(--soft); color: var(--muted); cursor: not-allowed; transform: none; }
@@ -439,15 +439,16 @@
             font-size: 16px;
         }
         .gallery-actions-btns .btn-add {
-            background: var(--navy);
-            color: #fff;
-            border: 2px solid var(--navy);
-            box-shadow: 0 4px 14px rgba(31, 58, 102, .18);
+            background: #C6A66B;
+            color: #29251F;
+            border: 2px solid #C6A66B;
+            box-shadow: 0 4px 14px rgba(198, 166, 107, .24);
         }
         .gallery-actions-btns .btn-add:hover {
-            background: var(--navy-2);
-            border-color: var(--navy-2);
-            box-shadow: 0 6px 20px rgba(19, 38, 57, .28);
+            background: #B39154;
+            border-color: #B39154;
+            color: #29251F;
+            box-shadow: 0 6px 20px rgba(198, 166, 107, .35);
             transform: translateY(-2px);
         }
         .gallery-actions-btns .btn-buy {
@@ -509,12 +510,12 @@
 
         /* ===== Progressive Tiered Bundle Box ===== */
         .tiered-bundle-container {
-            background: linear-gradient(145deg, #f8fafc, #ffffff);
-            border: 1.5px solid #e2e8f0;
+            background: #FFFFFF;
+            border: 1.5px solid #E8DFD2;
             border-radius: 16px;
             padding: 16px;
             margin: 16px 0;
-            box-shadow: 0 4px 18px rgba(19, 38, 57, 0.05);
+            box-shadow: 0 4px 18px rgba(41, 37, 31, 0.05);
             box-sizing: border-box;
             width: 100%;
         }
@@ -526,8 +527,8 @@
             flex-wrap: wrap;
         }
         .tiered-bundle-badge {
-            background: linear-gradient(135deg, #1e3a8a, #0f172a);
-            color: #fbbf24;
+            background: #29251F;
+            color: #C6A66B;
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.6px;
@@ -571,14 +572,14 @@
             user-select: none;
         }
         .tier-card:hover {
-            border-color: #3b82f6;
+            border-color: #C6A66B;
             transform: translateY(-2px);
-            box-shadow: 0 6px 14px rgba(59, 130, 246, 0.12);
+            box-shadow: 0 6px 14px rgba(198, 166, 107, 0.22);
         }
         .tier-card.active {
-            border-color: #1e3a8a;
-            background: #f0f7ff;
-            box-shadow: 0 0 0 2px #3b82f6, 0 6px 16px rgba(30, 58, 138, 0.12);
+            border-color: #C6A66B;
+            background: #F0E9DE;
+            box-shadow: 0 0 0 2px #C6A66B, 0 6px 16px rgba(41, 37, 31, 0.12);
         }
         .tier-card.popular {
             border-color: #f59e0b;
@@ -620,9 +621,9 @@
             transition: all 0.2s;
         }
         .tier-card.active .tier-radio-circle {
-            background: #1e3a8a;
-            border-color: #1e3a8a;
-            color: #ffffff;
+            background: #C6A66B;
+            border-color: #C6A66B;
+            color: #29251F;
         }
         .tier-card.popular.active .tier-radio-circle {
             background: #d97706;
@@ -638,7 +639,7 @@
         .tier-price {
             font-size: 15px;
             font-weight: 800;
-            color: #1e3a8a;
+            color: #29251F;
             margin-bottom: 3px;
         }
         .tier-card.popular .tier-price {
@@ -786,7 +787,7 @@
     
 
         /* ===== SITE CHROME: announcement bar, header, footer (shared on every page) ===== */
-        :root { --brand: #1F3A66; --blue: #295CA3; --accent: #B3E0FF; --secondary: #C2D6E8; --soft: #E1E9F0; --soft-2: #C2D6E8; --line: #D1DEE8; --ink: #132639; --muted: #52637A; --red: #e5484d; --navy: #1F3A66; --navy-2: #132639; --shadow-lg: 0 20px 50px rgba(19, 38, 57, .16); }
+        :root { --brand: #C6A66B; --blue: #B39154; --accent: #C6A66B; --secondary: #F0E9DE; --soft: #F0E9DE; --soft-2: #E8DFD2; --line: #E8DFD2; --ink: #29251F; --text: #29251F; --muted: #6E655A; --red: #9D3434; --navy: #29251F; --navy-2: #1D1A15; --shadow-lg: 0 20px 50px rgba(41, 37, 31, .16); }
         .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
         .announce-track { display: inline-flex; gap: 60px; padding: 10px 0; animation: marquee 28s linear infinite; }
         .announce:hover .announce-track { animation-play-state: paused; }
@@ -1533,10 +1534,10 @@
 
         /* ===== Complete The Look / Cross-Sell Card ===== */
         .complete-look-card {
-            background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
-            border: 1.5px solid rgba(41, 92, 163, .22);
+            background: linear-gradient(135deg, #FFFFFF 0%, #F8F5EF 100%);
+            border: 1.5px solid #E8DFD2;
             border-radius: 18px;
-            box-shadow: 0 8px 24px rgba(31, 58, 102, .08);
+            box-shadow: 0 8px 24px rgba(41, 37, 31, .08);
             padding: 20px;
             margin: 22px 0 24px;
             position: relative;
@@ -1699,8 +1700,8 @@
             color: #16a34a;
         }
         .combo-add-btn {
-            background: var(--navy);
-            color: #ffffff;
+            background: #C6A66B;
+            color: #29251F;
             font-size: 13.5px;
             font-weight: 700;
             padding: 12px 20px;
@@ -1710,13 +1711,13 @@
             gap: 8px;
             text-decoration: none;
             transition: all .25s ease;
-            box-shadow: 0 4px 14px rgba(31, 58, 102, .18);
+            box-shadow: 0 4px 14px rgba(198, 166, 107, .24);
         }
         .combo-add-btn:hover {
-            background: var(--navy-2);
+            background: #B39154;
             transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(19, 38, 57, .25);
-            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(198, 166, 107, .35);
+            color: #29251F;
         }
 
         /* ===== Sticky Mobile Bottom Bar ===== */
@@ -2022,22 +2023,22 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: #0A1E3F;
-            color: #ffffff !important;
+            background: #C6A66B;
+            color: #29251F !important;
             font-size: 13.5px;
-            font-weight: 600;
+            font-weight: 700;
             padding: 10px 22px;
             border-radius: 12px;
             text-decoration: none;
-            border: none;
+            border: 1px solid #C6A66B;
             cursor: pointer;
-            box-shadow: 0 3px 12px rgba(10, 30, 63, 0.18);
+            box-shadow: 0 3px 12px rgba(41, 37, 31, 0.14);
             transition: all .2s ease;
         }
         .write-review-btn:hover {
-            background: #1e3a8a;
+            background: #B39154;
             transform: translateY(-1px);
-            box-shadow: 0 5px 16px rgba(10, 30, 63, 0.25);
+            box-shadow: 0 5px 16px rgba(41, 37, 31, 0.22);
         }
 
         /* Overview Card */
@@ -2339,8 +2340,9 @@
             width: 40px;
             height: 40px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #0A1E3F 0%, #1e3a8a 100%);
-            color: #ffffff;
+            background: linear-gradient(135deg, #29251F 0%, #443E35 100%);
+            color: #C6A66B;
+            border: 1px solid #C6A66B;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -2633,18 +2635,18 @@
         .submit-review-btn {
             width: 100%;
             padding: 13px;
-            background: #0A1E3F;
-            color: #ffffff;
+            background: #C6A66B;
+            color: #29251F;
             font-size: 14.5px;
             font-weight: 700;
-            border: none;
+            border: 1px solid #C6A66B;
             border-radius: 12px;
             cursor: pointer;
             transition: all .2s ease;
-            box-shadow: 0 4px 14px rgba(10,30,63,0.2);
+            box-shadow: 0 4px 14px rgba(41,37,31,0.16);
         }
         .submit-review-btn:hover {
-            background: #1e3a8a;
+            background: #B39154;
             transform: translateY(-1px);
         }
 
@@ -2970,7 +2972,7 @@
                 <a href="{% url 'store:collection_detail' product.category.slug %}" style="font-size: 12.5px; font-weight: 600; color: var(--navy); text-decoration: none;">{{ product.category.name }}</a>
                 {% endif %}
                 {% if product.primary_subcategory and product.primary_subcategory.slug and product.primary_subcategory != product.category %}
-                <a href="{% url 'store:collection_detail' product.primary_subcategory.slug %}" style="font-size: 11.5px; font-weight: 700; color: var(--blue); background: #eff6ff; padding: 2px 9px; border-radius: 999px; text-decoration: none;">{{ product.primary_subcategory.name }}</a>
+                <a href="{% url 'store:collection_detail' product.primary_subcategory.slug %}" style="font-size: 11.5px; font-weight: 700; color: #29251F; background: #F0E9DE; border: 1px solid #E8DFD2; padding: 2px 9px; border-radius: 999px; text-decoration: none;">{{ product.primary_subcategory.name }}</a>
                 {% endif %}
             </div>
             <h1 class="title">{{ product.title }}</h1>
@@ -2987,10 +2989,10 @@
                     <i class="fas fa-check-circle"></i> 100% Verified Buyers
                 </span>
                 {% else %}
-                <a href="#customer-reviews" class="rating-pill-link" style="display:inline-flex; align-items:center; gap:5px; background:#E0F2FE; color:#1F3A66; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:700; text-decoration:none; border:1px solid #BAE6FD;">
-                    <i class="fas fa-sparkles" style="color:#0284C7; font-size:11px;"></i>
+                <a href="#customer-reviews" class="rating-pill-link" style="display:inline-flex; align-items:center; gap:5px; background:#F0E9DE; color:#29251F; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:700; text-decoration:none; border:1px solid #C6A66B;">
+                    <i class="fas fa-sparkles" style="color:#C6A66B; font-size:11px;"></i>
                     <span>New Product</span>
-                    <span style="color:#475569; font-weight:500;">• Be the first to review</span>
+                    <span style="color:#6E655A; font-weight:500;">• Be the first to review</span>
                 </a>
                 {% endif %}
                 {% if rating_stats.photo_count > 0 %}
@@ -3257,9 +3259,9 @@
 
             <!-- Restock Alert Box (shown when product or selected colour is out of stock) -->
             <div id="restockAlertBox"
-                 style="{% if product.in_stock and not selected_color_obj %}display:none;{% elif product.in_stock and selected_color_obj.in_stock %}display:none;{% endif %} background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:14px; padding:14px 16px; margin:14px 0 18px;">
-                <div style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#132639; margin-bottom:8px;">
-                    <i class="fas fa-bell" style="color:#1F3A66;"></i>
+                 style="{% if product.in_stock and not selected_color_obj %}display:none;{% elif product.in_stock and selected_color_obj.in_stock %}display:none;{% endif %} background:#F0E9DE; border:1.5px solid #CBB99B; border-radius:14px; padding:14px 16px; margin:14px 0 18px;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#29251F; margin-bottom:8px;">
+                    <i class="fas fa-bell" style="color:#C6A66B;"></i>
                     <span>Notify Me When Back in Stock</span>
                 </div>
                 <form id="restockAlertForm" onsubmit="submitRestockAlert(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin:0;">
@@ -3268,10 +3270,10 @@
                            value="{% if request.user.is_authenticated and request.user.email %}{{ request.user.email }}{% endif %}"
                            placeholder="Enter your email address"
                            required
-                           style="flex:1; min-width:190px; padding:10px 12px; border:1px solid #CBD5E1; border-radius:10px; font-size:13.5px; color:#132639; background:#fff;" />
+                           style="flex:1; min-width:190px; padding:10px 12px; border:1px solid #E8DFD2; border-radius:10px; font-size:13.5px; color:#29251F; background:#fff;" />
                     <button type="submit"
                             id="restockAlertBtn"
-                            style="padding:10px 18px; border:none; border-radius:10px; background:#1F3A66; color:#fff; font-size:13.5px; font-weight:600; cursor:pointer; white-space:nowrap;">
+                            style="padding:10px 18px; border:none; border-radius:10px; background:#C6A66B; color:#29251F; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
                         Notify Me
                     </button>
                 </form>
@@ -3332,8 +3334,8 @@
                                     <stop offset="100%" stop-color="#92400E"/>
                                 </linearGradient>
                                 <linearGradient id="mkNavyCore" x1="16" y1="16" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#1F3A66"/>
-                                    <stop offset="100%" stop-color="#0F1F33"/>
+                                    <stop offset="0%" stop-color="#29251F"/>
+                                    <stop offset="100%" stop-color="#1D1A15"/>
                                 </linearGradient>
                             </defs>
                             <!-- Rosette / Seal Outer Ring -->

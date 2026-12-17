@@ -35,14 +35,14 @@
 
     <style>
         :root {
-            --navy: #1F3A66; --navy-2: #132639; --blue: #295CA3; --accent: #B3E0FF; --secondary: #C2D6E8;
-            --ink: #132639; --text: #2B3F57; --muted: #52637A; --bg: #F3F8FE; --soft: #E1E9F0;
-            --line: #D1DEE8; --red: #e5484d; --green: #1f9d63; --radius: 18px;
-            --shadow: 0 10px 30px rgba(19, 38, 57, .08); --shadow-lg: 0 20px 50px rgba(19, 38, 57, .16);
+            --navy: #29251F; --navy-2: #1D1A15; --blue: #B39154; --brand: #C6A66B; --accent: #C6A66B; --secondary: #F0E9DE;
+            --ink: #29251F; --text: #29251F; --muted: #6E655A; --bg: #F8F5EF; --soft: #F0E9DE;
+            --line: #E8DFD2; --red: #9D3434; --green: #1f9d63; --radius: 18px;
+            --shadow: 0 10px 30px rgba(41, 37, 31, .08); --shadow-lg: 0 20px 50px rgba(41, 37, 31, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: linear-gradient(180deg, #F8FBFF 0%, #EBF4FC 100%) fixed; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F5EF; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
@@ -115,24 +115,25 @@
             cursor: pointer;
         }
         .main-cat-tab:hover {
-            border-color: var(--navy);
-            color: var(--navy);
+            border-color: #C6A66B;
+            color: #29251F;
+            background: #F0E9DE;
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(31, 58, 102, .12);
+            box-shadow: 0 6px 16px rgba(198, 166, 107, .18);
         }
         .main-cat-tab.active {
-            background: var(--navy);
-            color: #fff;
-            border-color: var(--navy);
-            box-shadow: 0 6px 18px rgba(31, 58, 102, .25);
+            background: #C6A66B;
+            color: #29251F;
+            border-color: #C6A66B;
+            box-shadow: 0 6px 18px rgba(198, 166, 107, .28);
         }
         .main-cat-tab i {
             font-size: 14px;
-            color: var(--blue);
+            color: #C6A66B;
             transition: color .2s;
         }
         .main-cat-tab.active i {
-            color: var(--accent);
+            color: #29251F;
         }
 
         /* ===== Main Category Cards (Spotlight Banner) ===== */
@@ -539,12 +540,12 @@
             margin-top: 14px;
             padding: 8px 18px;
             border-radius: 999px;
-            background: var(--navy);
-            color: #fff;
+            background: #C6A66B;
+            color: #29251F;
             border: none;
             font-family: inherit;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
         }
 

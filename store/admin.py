@@ -557,6 +557,15 @@ class ProductAdmin(admin.ModelAdmin):
                 v_url,
                 delete_url
             )
+        variant_videos = obj.preview_video_urls if (obj and obj.pk) else []
+        if variant_videos:
+            return format_html(
+                '<div style="display:flex; flex-direction:column; gap:8px; max-width:340px;">'
+                '<video src="{}" style="max-height: 180px; max-width: 300px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.12);" controls playsinline></video>'
+                '<span style="font-size:12px; color:#475569;">Active product card preview (from Colour Variant video). Upload above to set a main product video instead.</span>'
+                '</div>',
+                variant_videos[0],
+            )
         return mark_safe(
             '<span style="color:#6b7280; font-size:13px;">No video uploaded yet. Choose an MP4 / video file above and save to add one.</span>'
         )
@@ -793,9 +802,62 @@ class ProductAdmin(admin.ModelAdmin):
             inline_instances.append(inline)
         return inline_instances
 
+    @staticmethod
+    def _variants_from_posted_payload(payload_raw, existing_variants=None):
+        """Preserve unsaved variant edits (including uploaded video_public_id & show_preview_video) on validation error."""
+        try:
+            posted = json.loads(payload_raw)
+        except Exception:
+            return existing_variants
+        if not isinstance(posted, list):
+            return existing_variants
+        existing_by_id = {v.get('id'): v for v in (existing_variants or []) if v.get('id')}
+        merged = []
+        for item in posted:
+            if not isinstance(item, dict) or item.get('delete'):
+                continue
+            vid = item.get('id')
+            base = dict(existing_by_id.get(vid, {}))
+            v_pid = (item.get('video_public_id') or '').strip()
+            v_del = bool(item.get('video_deleted', False))
+            if v_del:
+                v_url = ''
+                v_pid = ''
+            elif v_pid:
+                if v_pid == base.get('video_public_id') and base.get('video_url'):
+                    v_url = base['video_url']
+                else:
+                    try:
+                        v_url = video_storage.url(v_pid)
+                    except Exception:
+                        v_url = ''
+            else:
+                v_url = base.get('video_url', '') if not v_del else ''
+            merged.append({
+                'id': vid,
+                'name': item.get('name', ''),
+                'hex_code': item.get('hex_code') or '#D4AF37',
+                'sku': item.get('sku', ''),
+                'price': item.get('price', ''),
+                'mrp': item.get('mrp', ''),
+                'special_offer_price': item.get('special_offer_price', ''),
+                'stock': item.get('stock', 0),
+                'is_available': bool(item.get('is_available', True)),
+                'show_preview_video': bool(item.get('show_preview_video', False)),
+                'video_url': v_url,
+                'video_public_id': v_pid,
+                'video_deleted': v_del,
+                'gallery': base.get('gallery', []),
+            })
+        return merged
+
     def add_view(self, request, form_url='', extra_context=None):
         extra_context = extra_context or {}
-        extra_context['existing_variants_json'] = '[]'
+        if request.method == 'POST' and request.POST.get('product_variants_payload'):
+            merged = self._variants_from_posted_payload(request.POST.get('product_variants_payload'), [])
+            extra_context['existing_variants_json'] = json.dumps(merged or [])
+        else:
+            extra_context['existing_variants_json'] = '[]'
         return super().add_view(request, form_url, extra_context)
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
@@ -874,6 +936,10 @@ class ProductAdmin(admin.ModelAdmin):
                         'video_public_id': str(c.video) if c.video else '',
                         'gallery': gallery_items,
                     })
+                if request.method == 'POST' and request.POST.get('product_variants_payload'):
+                    variants_data = self._variants_from_posted_payload(
+                        request.POST.get('product_variants_payload'), variants_data
+                    )
                 extra_context['existing_variants_json'] = json.dumps(variants_data)
         except Exception as e:
             logger.exception("Error preparing variants for change_view: %s", e)

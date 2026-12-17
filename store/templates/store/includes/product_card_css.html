@@ -1,14 +1,14 @@
         /* ===== UNIFIED PRODUCT CARD (Matches Home Collection Grid) ===== */
         .col-card, .grid > .card, .collection-grid > .card, article.card, article.col-card {
-            background: #fff;
-            border: 1px solid rgba(209, 222, 232, 0.85);
+            background: #FFFFFF;
+            border: 1px solid #E8DFD2;
             border-radius: 22px;
             padding: 12px;
             display: flex !important;
             flex-direction: column !important;
             height: 100% !important;
             box-sizing: border-box !important;
-            box-shadow: 0 4px 18px rgba(19, 38, 57, 0.05);
+            box-shadow: 0 4px 18px rgba(41, 37, 31, 0.05);
             transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease, border-color .35s ease;
             position: relative;
         }
@@ -17,8 +17,8 @@
         }
         .col-card:hover, .grid > .card:hover, .collection-grid > .card:hover, article.card:hover, article.col-card:hover {
             transform: translateY(-8px);
-            border-color: var(--blue);
-            box-shadow: 0 20px 44px rgba(19, 38, 57, 0.12);
+            border-color: #C6A66B;
+            box-shadow: 0 20px 44px rgba(41, 37, 31, 0.12);
         }
         .col-card.hide, .card.hide { display: none !important; }
 
@@ -30,7 +30,7 @@
             border-radius: 16px;
             overflow: hidden;
             background: #FFFFFF;
-            border: 1px solid rgba(226, 232, 240, 0.7);
+            border: 1px solid #E8DFD2;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -105,9 +105,9 @@
             letter-spacing: .5px;
             text-transform: uppercase;
         }
-        .col-tag.sale { background: var(--red); color: #fff; }
+        .col-tag.sale { background: #9D3434; color: #fff; }
         .col-tag.bogo { background: var(--green); color: #fff; }
-        .col-tag.out { background: var(--navy-2); color: #fff; }
+        .col-tag.out { background: #29251F; color: #fff; }
 
         .col-wish, .card .wish {
             position: absolute;
@@ -118,17 +118,17 @@
             height: 36px;
             border-radius: 50%;
             background: #fff;
-            border: 1px solid var(--line);
+            border: 1px solid #E8DFD2;
             display: grid;
             place-items: center;
-            color: var(--ink);
+            color: #29251F;
             cursor: pointer;
             font-size: 14px;
-            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+            box-shadow: 0 2px 8px rgba(41,37,31,.08);
             transition: all .2s;
         }
-        .col-wish:hover, .card .wish:hover { transform: scale(1.1); color: var(--red); }
-        .col-wish.on, .card .wish.on { color: var(--red); }
+        .col-wish:hover, .card .wish:hover { transform: scale(1.1); color: #9D3434; }
+        .col-wish.on, .card .wish.on { color: #9D3434; }
         .col-wish.on i, .card .wish.on i { font-weight: 900; }
 
         .col-body, .card .card-body {
@@ -196,7 +196,7 @@
             font-size: 16px;
             font-weight: 700;
             line-height: 1.35;
-            color: var(--navy);
+            color: #29251F;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -206,12 +206,12 @@
             text-transform: capitalize;
         }
         .col-title a, .card .card-body h3 a {
-            color: var(--navy);
+            color: #29251F;
             text-decoration: none;
             transition: color .2s;
         }
         .col-title a:hover, .card .card-body h3 a:hover {
-            color: var(--blue);
+            color: #9A793F;
         }
 
         .card-color-swatches {
@@ -246,7 +246,7 @@
             padding-bottom: 12px;
         }
         .col-prices { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .col-price { font-size: 20px; font-weight: 800; color: var(--navy); }
+        .col-price { font-size: 20px; font-weight: 800; color: #29251F; }
         .col-mrp { font-size: 14px; color: var(--muted); text-decoration: line-through; font-weight: 500; }
         .discount-badge {
             display: inline-flex;
@@ -254,7 +254,7 @@
             font-size: 11px;
             font-weight: 700;
             color: #fff;
-            background: var(--red);
+            background: #9D3434;
             padding: 3px 8px;
             border-radius: 6px;
             letter-spacing: .3px;
@@ -295,23 +295,24 @@
             width: 100%;
             height: 42px;
             padding: 10px 14px;
-            background: var(--navy);
-            color: #fff;
+            background: #C6A66B;
+            color: #29251F;
             white-space: nowrap !important;
         }
         .col-btn-action.add:hover {
-            background: var(--navy-2);
+            background: #B39154;
+            color: #29251F;
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(19,38,57,.24);
+            box-shadow: 0 4px 12px rgba(198,166,107,.32);
         }
         .col-btn-action.detail {
             position: relative;
             width: 42px;
             height: 42px;
             flex-shrink: 0;
-            background: var(--soft);
-            color: var(--navy);
-            border: 1px solid var(--line);
+            background: #F0E9DE;
+            color: #29251F;
+            border: 1px solid #E8DFD2;
             border-radius: 12px;
         }
         .col-btn-action.detail[data-tooltip]::after {
@@ -319,8 +320,8 @@
             position: absolute;
             bottom: calc(100% + 8px);
             right: 0;
-            background: #132639;
-            color: #fff;
+            background: #29251F;
+            color: #F8F5EF;
             font-size: 11px;
             font-weight: 600;
             padding: 5px 9px;
@@ -339,9 +340,9 @@
             transform: translateY(0);
         }
         .col-btn-action.detail:hover {
-            background: var(--accent);
-            color: var(--ink);
-            border-color: var(--accent);
+            background: #C6A66B;
+            color: #29251F;
+            border-color: #C6A66B;
             transform: translateX(2px);
         }
         .col-btn-action.disabled {

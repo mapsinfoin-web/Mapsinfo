@@ -10,7 +10,7 @@ from PIL import Image
 
 from store.models import (
     BogoOffer, Cart, CartGift, CartItem, Category, Order, OrderItem,
-    Product, ProductReview, QuantityOffer,
+    Product, ProductColor, ProductReview, QuantityOffer,
 )
 from store.offers import add_gift, calculate, sync_gifts
 
@@ -274,6 +274,7 @@ class Module6And7CheckoutPaymentSecurityTests(TestCase):
         order = Order.objects.get()
         self.assertEqual(order.amount_paid, Decimal('1000.00'))
         self.assertEqual(order.payment_method, 'RAZORPAY')
+
         self.prod.refresh_from_db()
         self.assertEqual(self.prod.stock, 0)
 
@@ -955,4 +956,123 @@ class RazorpayCheckoutIntegrationTests(TestCase):
         self.assertEqual(order.payment_state, 'CONFIRMED')
         self.assertEqual(order.status, 'CONFIRMED')
         self.assertEqual(order.payment_method, 'RAZORPAY')
+
+
+class ProductVideoAdminTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.cat = Category.objects.create(name='Earrings', slug='earrings')
+        self.admin_user = User.objects.create_superuser('vid_admin', 'vidadm@example.com', 'PassAdmin!1')
+
+    def test_preview_video_urls_fallback_and_selective_variant_mode(self):
+        p = Product.objects.create(
+            category=self.cat, title='Cascade Set', sku='CS-01',
+            price=Decimal('1500.00'), stock=10, is_active=True, show_preview_video=True,
+        )
+        c1 = ProductColor.objects.create(product=p, name='Emerald', stock=5, order=1, show_preview_video=False)
+        c1.video.name = 'videos/var_one'
+        c1.save(update_fields=['video'])
+        c2 = ProductColor.objects.create(product=p, name='Blue', stock=5, order=2, show_preview_video=False)
+        c2.video.name = 'videos/var_two'
+        c2.save(update_fields=['video'])
+
+        # Product show_preview_video=True with no base video falls back to all variant videos in order
+        urls = p.preview_video_urls
+        self.assertEqual(len(urls), 2)
+        self.assertIn('videos/var_one', urls[0])
+        self.assertIn('videos/var_two', urls[1])
+
+        # Explicitly ticking a single variant shows only that variant
+        c2.show_preview_video = True
+        c2.save(update_fields=['show_preview_video'])
+        urls_sel = p.preview_video_urls
+        self.assertEqual(len(urls_sel), 1)
+        self.assertIn('videos/var_two', urls_sel[0])
+
+    def test_admin_save_and_validation_error_preserve_videos(self):
+        import json as _json
+        import re as _re
+        from store.admin import ProductAdminForm
+
+        p = Product.objects.create(
+            category=self.cat, title='Studs', sku='ST-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=10,
+            is_active=True, show_preview_video=True,
+        )
+        p.video.name = 'videos/base_clip'
+        p.save(update_fields=['video'])
+        c = ProductColor.objects.create(
+            product=p, name='Gold', hex_code='#D4AF37', stock=5, is_available=True, show_preview_video=False,
+        )
+        c.video.name = 'videos/col_clip'
+        c.save(update_fields=['video'])
+
+        client = Client()
+        client.force_login(self.admin_user)
+
+        # Validation error re-render preserves posted variant video_public_id and show_preview_video
+        bad_payload = [{
+            'id': c.id, 'name': 'Gold', 'sku': c.sku, 'hex_code': '#D4AF37',
+            'price': '499.00', 'mrp': '699.00', 'special_offer_price': '', 'stock': 5,
+            'is_available': True, 'show_preview_video': True, 'order': 1,
+            'primary_image_choice': None, 'gallery_order': [], 'deleted_gallery_ids': [],
+            'uploaded_public_ids': [], 'video_public_id': 'videos/unsaved_new_col_clip',
+            'video_deleted': False, 'delete': False,
+        }]
+        r_err = client.post(f'/admin/store/product/{p.pk}/change/', {
+            'category': str(self.cat.pk),
+            'title': '',  # Missing required title triggers validation error
+            'sku': p.sku,
+            'mrp': '699.00',
+            'price': '499.00',
+            'stock': '10',
+            'offer_type': p.offer_type,
+            'gallery_images-TOTAL_FORMS': '0',
+            'gallery_images-INITIAL_FORMS': '0',
+            'gallery_images-MIN_NUM_FORMS': '0',
+            'gallery_images-MAX_NUM_FORMS': '1000',
+            'product_variants_payload': _json.dumps(bad_payload),
+        })
+        self.assertEqual(r_err.status_code, 200)
+        m = _re.search(r'var initialVariants = (.*?);\s*var variantsList', r_err.content.decode('utf-8'), _re.S)
+        self.assertIsNotNone(m)
+        rerendered = _json.loads(m.group(1))
+        self.assertEqual(rerendered[0]['video_public_id'], 'videos/unsaved_new_col_clip')
+        self.assertTrue(rerendered[0]['show_preview_video'])
+
+        # Valid edit save preserves both product video and colour video
+        form_obj = ProductAdminForm(instance=p)
+        post_data = {}
+        for k, f in form_obj.fields.items():
+            if k in ('video', 'image', 'sub_categories', 'pair_with', 'occasions_list', 'metal_finish_list'):
+                continue
+            val = form_obj.initial.get(k)
+            if isinstance(val, bool):
+                if val:
+                    post_data[k] = 'on'
+            elif val is not None:
+                post_data[k] = str(val)
+        post_data.update({
+            'title': 'Studs Updated',
+            'gallery_images-TOTAL_FORMS': '0',
+            'gallery_images-INITIAL_FORMS': '0',
+            'gallery_images-MIN_NUM_FORMS': '0',
+            'gallery_images-MAX_NUM_FORMS': '1000',
+            'product_variants_payload': _json.dumps([{
+                'id': c.id, 'name': 'Gold', 'sku': c.sku, 'hex_code': '#D4AF37',
+                'price': '499.00', 'mrp': '699.00', 'special_offer_price': '', 'stock': 5,
+                'is_available': True, 'show_preview_video': True, 'order': 1,
+                'primary_image_choice': None, 'gallery_order': [], 'deleted_gallery_ids': [],
+                'uploaded_public_ids': [], 'video_public_id': str(c.video),
+                'video_deleted': False, 'delete': False,
+            }]),
+        })
+        r_ok = client.post(f'/admin/store/product/{p.pk}/change/', post_data)
+        self.assertEqual(r_ok.status_code, 302)
+        p.refresh_from_db()
+        c.refresh_from_db()
+        self.assertEqual(p.video.name, 'videos/base_clip')
+        self.assertEqual(c.video.name, 'videos/col_clip')
+        self.assertTrue(c.show_preview_video)
+
 

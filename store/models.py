@@ -283,10 +283,18 @@ class Product(models.Model):
         if self.show_preview_video and self.video_url:
             urls.append(self.video_url)
         try:
-            for c in self.colors.all():
+            colors = sorted(self.colors.all(), key=lambda c: (c.order, c.id))
+            for c in colors:
                 v_url = c.video_url
                 if c.show_preview_video and v_url and v_url not in urls:
                     urls.append(v_url)
+            # If product-level Show Preview Video is ticked with no base video and no
+            # per-variant toggle ticked, fall back to the product's colour variant videos.
+            if self.show_preview_video and not urls:
+                for c in colors:
+                    v_url = c.video_url
+                    if v_url and v_url not in urls:
+                        urls.append(v_url)
         except Exception:
             pass
         return urls
