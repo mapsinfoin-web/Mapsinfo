@@ -529,26 +529,40 @@ class Product(models.Model):
 
     @property
     def style_tags(self):
-        """Returns list of subcategory / style slugs for this product (direct category, M2M, or keyword matching)."""
+        """Returns list of subcategory / style slugs for this product (explicit assignment first, safe keyword fallback only when uncategorized)."""
         if hasattr(self, '_cached_style_tags'):
             return self._cached_style_tags
         tags = set()
+        explicit_sub_tags = set()
         # 0. Direct category slug itself (crucial when product.category is a subcategory)
         if self.category and self.category.slug:
-            tags.add(self.category.slug.lower())
+            cat_slug = self.category.slug.lower()
+            tags.add(cat_slug)
+            if self.category.parent_id is not None:
+                explicit_sub_tags.add(cat_slug)
         # 1. Explicit M2M subcategories
         if hasattr(self, '_prefetched_objects_cache') and 'sub_categories' in self._prefetched_objects_cache:
             for sc in self.sub_categories.all():
-                tags.add(sc.slug.lower())
+                sc_slug = sc.slug.lower()
+                tags.add(sc_slug)
+                explicit_sub_tags.add(sc_slug)
         else:
             try:
                 for sc in self.sub_categories.all():
-                    tags.add(sc.slug.lower())
+                    sc_slug = sc.slug.lower()
+                    tags.add(sc_slug)
+                    explicit_sub_tags.add(sc_slug)
             except Exception:
                 pass
-        # 2. Check title against subcategories with keywords (on category or its parent)
-        title_lower = (self.title or '').lower()
-        if self.category:
+        # 2. Keyword fallback ONLY when the product has no explicit subcategory assigned,
+        # ignoring generic parent/occasion words that would misclassify sibling styles.
+        if not explicit_sub_tags and self.category:
+            generic_keywords = {
+                'necklace', 'necklaces', 'earring', 'earrings', 'bracelet', 'bracelets',
+                'ring', 'rings', 'set', 'sets', 'party', 'party wear', 'daily wear',
+                'wedding', 'celebration', 'crystal', 'silver', 'gold', 'pearl',
+            }
+            title_lower = (self.title or '').lower()
             target_cat = self.category.parent if self.category.parent_id else self.category
             subcats = getattr(target_cat, '_cached_subcategories', None)
             if subcats is None:
@@ -565,6 +579,8 @@ class Product(models.Model):
                     continue
                 kws = [k.strip().lower() for k in (sc.keywords or sc.name).split(',') if k.strip()]
                 for kw in kws:
+                    if kw in generic_keywords:
+                        continue
                     if re.search(r'\b' + re.escape(kw) + r'\b', title_lower):
                         tags.add(sc.slug.lower())
                         break

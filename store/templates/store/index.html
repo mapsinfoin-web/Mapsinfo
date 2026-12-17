@@ -185,14 +185,15 @@
             display: inline-flex;
             gap: 7px;
             align-items: center;
-            padding: 6px 14px;
+            padding: 7px 15px;
             border-radius: 999px;
-            background: #F0E9DE;
-            border: 1px solid #E8DFD2;
+            background: #FFFFFF;
+            border: 1.5px solid #C6A66B;
             text-decoration: none;
             transition: all .2s ease;
             white-space: nowrap;
             line-height: 1.2;
+            box-shadow: 0 2px 8px rgba(41, 37, 31, 0.06);
         }
         .view-all:hover {
             background: #C6A66B;
@@ -1348,9 +1349,9 @@
         /* ===== 8. THE MAPSCART VELVET UNBOXING EXPERIENCE ===== */
         .unboxing-section {
             padding: 60px 0;
-            background: #F0E9DE;
-            border-top: 1px solid #E8DFD2;
-            border-bottom: 1px solid #E8DFD2;
+            background: linear-gradient(180deg, #E5D9C4 0%, #DBCCB2 100%);
+            border-top: 1.5px solid #CBB99B;
+            border-bottom: 1.5px solid #CBB99B;
             margin-top: 40px;
             position: relative;
         }
@@ -1555,7 +1556,7 @@
         .stats span { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
 
         /* ===== REVIEWS ===== */
-        .reviews { background: #F0E9DE; border-radius: 36px; padding: 70px 0; margin-top: 72px; }
+        .reviews { background: linear-gradient(180deg, #E5D9C4 0%, #DBCCB2 100%); border: 1.5px solid #CBB99B; border-radius: 36px; padding: 70px 0; margin-top: 72px; }
         .rev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
         .rev { background: #fff; padding: 30px; border-radius: 22px; border: 1px solid #E8DFD2; transition: transform .3s, box-shadow .3s; }
         .rev:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
@@ -1575,7 +1576,7 @@
 
         /* ===== NEWSLETTER ===== */
         .news { margin-top: 72px; }
-        .news-box { text-align: center; padding: 64px 24px; border-radius: 32px; background: #F0E9DE; border: 1px solid #E8DFD2; }
+        .news-box { text-align: center; padding: 64px 24px; border-radius: 32px; background: linear-gradient(180deg, #E5D9C4 0%, #DBCCB2 100%); border: 1.5px solid #CBB99B; }
         .news-box h2 { font-family: 'Inter', sans-serif; font-size: 38px; color: #29251F; margin: 8px 0 12px; font-weight: 700; letter-spacing: -.8px; }
         .news-box p { max-width: 460px; margin: 0 auto 28px; line-height: 1.7; color: #29251F; }
         .news-form { display: flex; gap: 10px; max-width: 500px; margin: 0 auto; background: #fff; padding: 6px; border-radius: 999px; border: 1px solid #E8DFD2; box-shadow: var(--shadow); }
@@ -1884,7 +1885,7 @@
 
                 <!-- Slide 3: High-Shine Crystal & Cocktail Glam (Video Showcase) -->
                 <div class="hero-slide has-video slide-glam">
-                    <video class="hero-slide-video" autoplay muted loop playsinline preload="auto">
+                    <video class="hero-slide-video" muted playsinline preload="auto">
                         <source src="{% static 'giff.mp4' %}" type="video/mp4">
                     </video>
                     <div class="hero-slide-overlay"></div>
@@ -1950,7 +1951,7 @@
         </section>
 
         <!-- ===== SHOP BY WEDDING & OCCASION (Competitor Benchmark Feature) ===== -->
-        <section class="section wedding-section" id="wedding-occasions" style="background:#F0E9DE; border-top:1px solid #E8DFD2; border-bottom:1px solid #E8DFD2; padding: 36px 0 40px;">
+        <section class="section wedding-section" id="wedding-occasions" style="background:linear-gradient(180deg, #E5D9C4 0%, #DBCCB2 100%); border-top:1.5px solid #CBB99B; border-bottom:1.5px solid #CBB99B; padding: 40px 0 44px;">
             <div class="container">
                 <div class="sec-head reveal">
                     <div>
@@ -2123,7 +2124,7 @@
         </section>
 
         <!-- ===== 5. TRENDING BESTSELLERS ===== -->
-        <section class="section" id="trending-bestsellers" style="background:#F0E9DE; border-top:1px solid #E8DFD2; border-bottom:1px solid #E8DFD2; padding:48px 0; scroll-margin-top: 90px;"><a id="latest-arrivals"></a><a id="shop" style="display:none;"></a>
+        <section class="section" id="trending-bestsellers" style="background:linear-gradient(180deg, #E5D9C4 0%, #DBCCB2 100%); border-top:1.5px solid #CBB99B; border-bottom:1.5px solid #CBB99B; padding:52px 0; scroll-margin-top: 90px;"><a id="latest-arrivals"></a><a id="shop" style="display:none;"></a>
             <div class="container">
                 <div class="sec-head reveal">
                     <div>
@@ -2194,7 +2195,7 @@
 
         <!-- ===== 7. EXPLORE BY COLLECTION (Products from Each Collection) ===== -->
         {% if collection_showcases %}
-        <section class="section" id="collection-showcases" style="background:#F0E9DE; border-top:1px solid #E8DFD2; border-bottom:1px solid #E8DFD2; padding: 48px 0;">
+        <section class="section" id="collection-showcases" style="background:linear-gradient(180deg, #E5D9C4 0%, #DBCCB2 100%); border-top:1.5px solid #CBB99B; border-bottom:1.5px solid #CBB99B; padding: 52px 0;">
             <div class="container">
                 {% for group in collection_showcases %}
                 <div class="collection-showcase-block" style="{% if not forloop.last %}margin-bottom: 44px;{% endif %}">
@@ -2384,7 +2385,7 @@
         </section>
 
         <!-- ===== FREQUENTLY ASKED QUESTIONS ===== -->
-        <section class="section home-faq-section" id="faq" style="background:#F0E9DE; border-top:1px solid #E8DFD2; border-bottom:1px solid #E8DFD2; padding:64px 0 72px;">
+        <section class="section home-faq-section" id="faq" style="background:linear-gradient(180deg, #E5D9C4 0%, #DBCCB2 100%); border-top:1.5px solid #CBB99B; border-bottom:1.5px solid #CBB99B; padding:64px 0 72px;">
             <div class="container" style="max-width:960px;">
                 <div class="sec-head reveal" style="text-align:center; flex-direction:column; align-items:center; margin-bottom:36px;">
                     <span class="eyebrow"><i class="fas fa-circle-question"></i> Clear &amp; Transparent</span>
@@ -3087,26 +3088,77 @@
 
             var currentIndex = 0;
             var totalSlides = slides.length;
-            var timer = null;
-            var intervalTime = 6000;
+            var slideTimer = null;
+            var IMAGE_DURATION = 5500;
+            var VIDEO_PLAYBACK_RATE = 0.7;
+            var VIDEO_END_HOLD_MS = 900;
+            var VIDEO_FALLBACK_DURATION = 7500;
+
+            function stopTimer() {
+                if (slideTimer) {
+                    clearTimeout(slideTimer);
+                    slideTimer = null;
+                }
+            }
+
+            function scheduleNext(delayMs) {
+                stopTimer();
+                slideTimer = setTimeout(nextSlide, delayMs);
+            }
+
+            slides.forEach(function(slide, idx) {
+                var vid = slide.querySelector('video');
+                if (vid) {
+                    vid.loop = false;
+                    vid.defaultPlaybackRate = VIDEO_PLAYBACK_RATE;
+                    vid.playbackRate = VIDEO_PLAYBACK_RATE;
+                    vid.addEventListener('loadedmetadata', function() {
+                        vid.playbackRate = VIDEO_PLAYBACK_RATE;
+                    });
+                    vid.addEventListener('ended', function() {
+                        if (currentIndex === idx) {
+                            scheduleNext(VIDEO_END_HOLD_MS);
+                        }
+                    });
+                }
+            });
 
             function goToSlide(index) {
+                stopTimer();
                 var prevVideo = slides[currentIndex].querySelector('video');
                 if (prevVideo) {
-                    try { prevVideo.pause(); } catch(e) {}
+                    try {
+                        prevVideo.pause();
+                        prevVideo.currentTime = 0;
+                    } catch(e) {}
                 }
                 slides[currentIndex].classList.remove('active');
                 if (dots[currentIndex]) dots[currentIndex].classList.remove('active');
-                currentIndex = (index + totalSlides) % totalSlides;
+
+                currentIndex = ((index % totalSlides) + totalSlides) % totalSlides;
                 var currentSlide = slides[currentIndex];
                 currentSlide.classList.add('active');
                 if (dots[currentIndex]) dots[currentIndex].classList.add('active');
+
                 var currentVideo = currentSlide.querySelector('video');
                 if (currentVideo) {
+                    scheduleNext(VIDEO_FALLBACK_DURATION);
                     try {
+                        currentVideo.loop = false;
+                        currentVideo.defaultPlaybackRate = VIDEO_PLAYBACK_RATE;
+                        currentVideo.playbackRate = VIDEO_PLAYBACK_RATE;
                         currentVideo.currentTime = 0;
-                        currentVideo.play().catch(function() {});
-                    } catch(e) {}
+                        var playPromise = currentVideo.play();
+                        if (playPromise && typeof playPromise.catch === 'function') {
+                            playPromise.catch(function() {
+                                scheduleNext(IMAGE_DURATION);
+                            });
+                        }
+                    } catch(e) {
+                        scheduleNext(IMAGE_DURATION);
+                    }
+                } else {
+                    scheduleNext(IMAGE_DURATION);
                 }
             }
 
@@ -3118,40 +3170,25 @@
                 goToSlide(currentIndex - 1);
             }
 
-            function startTimer() {
-                stopTimer();
-                timer = setInterval(nextSlide, intervalTime);
-            }
-
-            function stopTimer() {
-                if (timer) clearInterval(timer);
-            }
-
             if (nextBtn) {
                 nextBtn.addEventListener('click', function() {
                     nextSlide();
-                    startTimer();
                 });
             }
 
             if (prevBtn) {
                 prevBtn.addEventListener('click', function() {
                     prevSlide();
-                    startTimer();
                 });
             }
 
             dots.forEach(function(dot, idx) {
                 dot.addEventListener('click', function() {
                     goToSlide(idx);
-                    startTimer();
                 });
             });
 
             if (sliderWrap) {
-                sliderWrap.addEventListener('mouseenter', stopTimer);
-                sliderWrap.addEventListener('mouseleave', startTimer);
-
                 // Touch Swipe
                 var startX = 0;
                 sliderWrap.addEventListener('touchstart', function(e) {
@@ -3165,12 +3202,17 @@
                         prevSlide();
                     } else if (diffX < -40) {
                         nextSlide();
+                    } else {
+                        scheduleNext(IMAGE_DURATION);
                     }
-                    startTimer();
+                }, { passive: true });
+
+                sliderWrap.addEventListener('touchcancel', function() {
+                    scheduleNext(IMAGE_DURATION);
                 }, { passive: true });
             }
 
-            startTimer();
+            scheduleNext(IMAGE_DURATION);
         })();
 
         /* Homepage FAQ Accordion Toggles */

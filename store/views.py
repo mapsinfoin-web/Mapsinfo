@@ -1983,9 +1983,15 @@ def collection_detail(request, slug):
 
     # A sub-collection page (/collections/studs/) shows only that sub-category; every other
     # filter, including ?sub= on a main collection, is applied in the browser.
+    other_collection_products = []
     if is_subcollection:
         cat_slug = category.slug.lower()
         products = [p for p in all_main_products if p.category_id == category.id or cat_slug in p.style_tags]
+        matched_ids = {p.pk for p in products}
+        other_collection_products = [p for p in all_main_products if p.pk not in matched_ids][:12]
+        if other_collection_products:
+            other_collection_products = attach_offers(other_collection_products)
+            attach_review_stats(other_collection_products)
     else:
         products = all_main_products
     products = attach_offers(products)
@@ -2056,6 +2062,7 @@ def collection_detail(request, slug):
         'category_tagline': category_tagline,
         'category_intro': category_intro,
         'products': products,
+        'other_collection_products': other_collection_products,
     })
 
 

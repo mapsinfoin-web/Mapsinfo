@@ -147,7 +147,8 @@
         }
 
         /* ===== Product grid ===== */
-        .grid { flex: 1; max-width: 1200px; width: 100%; margin: 0 auto; padding: 10px 24px 90px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 26px; align-content: start; }
+        .grid { flex: 0 0 auto; max-width: 1200px; width: 100%; margin: 0 auto; padding: 10px 24px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 26px; align-content: start; }
+        #footer.footer { margin-top: auto !important; }
 {% include 'store/includes/product_card_css.html' %}
         .empty { grid-column: 1 / -1; text-align: center; background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 60px 20px; color: var(--muted); }
         .empty i { font-size: 44px; color: var(--line); margin-bottom: 14px; }
@@ -628,6 +629,13 @@
         {% include 'store/includes/catalog_filters.html' with show_occasion=True show_finish=True show_special=True drawer_inner=True %}
     </div>
 
+    <div class="active-results-banner" data-results-banner hidden>
+        <div class="active-results-pill">
+            <span>Showing <strong data-results-count>0 products</strong> in <strong data-results-label>Selected Filter</strong></span>
+            <span style="font-size: 12.5px; color: var(--muted);">Only exact matches shown below</span>
+        </div>
+    </div>
+
     <section class="grid" id="productsGrid" data-filter-grid>
         <div class="filter-empty" id="filterEmptyMessage" data-filter-empty>
             <i class="fas fa-filter"></i>
@@ -646,6 +654,8 @@
         </div>
         {% endfor %}
     </section>
+
+    {% include 'store/includes/other_products_section.html' %}
 
     {% if category_intro %}
     <section style="max-width: 1152px; margin: 0 auto 24px; padding: 0 24px; width: 100%; box-sizing: border-box;">

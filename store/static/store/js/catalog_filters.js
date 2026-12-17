@@ -198,6 +198,25 @@
         });
     }
 
+    function resetCardDecoration(card) {
+        var imgEl = card.querySelector('.col-img-link img.primary-img') || card.querySelector('.col-img-link img');
+        var defaultImg = card.getAttribute('data-default-img');
+        if (imgEl && defaultImg) imgEl.src = defaultImg;
+        all('.col-img-link, .col-title a, .col-btn-action.detail', card).forEach(function (a) {
+            var base = a.getAttribute('data-base-href');
+            if (base) a.href = base;
+        });
+    }
+
+    function activeFilterLabels() {
+        var labels = [];
+        SINGLE.forEach(function (k) {
+            if (state[k] !== 'all') labels.push(labelFor(k, state[k]));
+        });
+        state.special.forEach(function (v) { labels.push(labelFor('special', v)); });
+        return labels;
+    }
+
     /* ---------- client-side filtering ---------- */
 
     function words(card, attr) {
@@ -225,10 +244,9 @@
         return true;
     }
 
-    function sortCards() {
-        if (!grid || !cards.length) return;
+    function sortCardList(list) {
         var num = function (c, a) { return parseFloat(c.getAttribute(a) || '0') || 0; };
-        var sorted = cards.slice().sort(function (a, b) {
+        return list.slice().sort(function (a, b) {
             var stockDiff = (b.getAttribute('data-in-stock') === 'true' ? 1 : 0) - (a.getAttribute('data-in-stock') === 'true' ? 1 : 0);
             if (stockDiff !== 0) return stockDiff;
             if (state.sort === 'price-asc') return num(a, 'data-price') - num(b, 'data-price') || num(a, 'data-order') - num(b, 'data-order');
@@ -236,17 +254,97 @@
             if (state.sort === 'newest') return num(b, 'data-created') - num(a, 'data-created') || num(a, 'data-order') - num(b, 'data-order');
             return num(a, 'data-order') - num(b, 'data-order'); // featured = original order
         });
-        sorted.forEach(function (c) { grid.appendChild(c); });
+    }
+
+    function updateResultsBanner(visible, hasFilters) {
+        var banner = one('[data-results-banner]');
+        if (!banner) return;
+        if (!hasFilters) {
+            banner.hidden = true;
+            return;
+        }
+        var countEl = banner.querySelector('[data-results-count]');
+        var labelEl = banner.querySelector('[data-results-label]');
+        if (countEl) countEl.textContent = visible + (visible === 1 ? ' product' : ' products');
+        if (labelEl) labelEl.textContent = activeFilterLabels().join(' • ');
+        banner.hidden = false;
     }
 
     function applyClient() {
-        var visible = 0;
+        var hasFilters = activeCount() > 0;
+        var otherSection = one('[data-other-products-section]');
+        var otherGrid = otherSection ? otherSection.querySelector('[data-other-products-grid]') : null;
+        var staticOther = otherSection && otherSection.getAttribute('data-static-other') === 'true';
+
+        var matched = [];
+        var unmatched = [];
         cards.forEach(function (card) {
-            var ok = cardMatches(card);
-            card.classList.toggle('hide', !ok);
-            if (ok) { visible++; decorateCard(card); }
+            if (cardMatches(card)) {
+                matched.push(card);
+            } else {
+                unmatched.push(card);
+            }
         });
-        sortCards();
+
+        if (otherSection && otherGrid && !staticOther) {
+            var sortedMatched = sortCardList(matched);
+            sortedMatched.forEach(function (card) {
+                card.classList.remove('hide');
+                decorateCard(card);
+                grid.appendChild(card);
+            });
+
+            if (hasFilters && unmatched.length > 0) {
+                var preferredParent = '';
+                if (matched.length > 0) {
+                    preferredParent = (matched[0].getAttribute('data-parent-category') || '').toLowerCase();
+                }
+                var num = function (c, a) { return parseFloat(c.getAttribute(a) || '0') || 0; };
+                var sortedOther = unmatched.slice().sort(function (a, b) {
+                    var stockDiff = (b.getAttribute('data-in-stock') === 'true' ? 1 : 0) - (a.getAttribute('data-in-stock') === 'true' ? 1 : 0);
+                    if (stockDiff !== 0) return stockDiff;
+                    if (preferredParent) {
+                        var aPref = ((a.getAttribute('data-parent-category') || '').toLowerCase() === preferredParent) ? 1 : 0;
+                        var bPref = ((b.getAttribute('data-parent-category') || '').toLowerCase() === preferredParent) ? 1 : 0;
+                        if (aPref !== bPref) return bPref - aPref;
+                    }
+                    return num(a, 'data-order') - num(b, 'data-order');
+                });
+                var maxOther = 12;
+                sortedOther.forEach(function (card, idx) {
+                    card.classList.toggle('hide', idx >= maxOther);
+                    resetCardDecoration(card);
+                    otherGrid.appendChild(card);
+                });
+                var descEl = otherSection.querySelector('[data-other-products-desc]');
+                if (descEl) {
+                    var colName = otherSection.getAttribute('data-collection-name') || '';
+                    var labelText = activeFilterLabels().join(', ');
+                    if (colName) {
+                        descEl.textContent = 'Showing only "' + labelText + '" above. Explore other products from our ' + colName + ' collection below.';
+                    } else {
+                        descEl.textContent = 'Showing only "' + labelText + '" above. Explore other products from our collections below.';
+                    }
+                }
+                otherSection.hidden = false;
+            } else {
+                unmatched.forEach(function (card) {
+                    card.classList.add('hide');
+                    grid.appendChild(card);
+                });
+                otherSection.hidden = true;
+            }
+        } else {
+            cards.forEach(function (card) {
+                var ok = cardMatches(card);
+                card.classList.toggle('hide', !ok);
+                if (ok) decorateCard(card);
+            });
+            sortCardList(cards).forEach(function (c) { grid.appendChild(c); });
+        }
+
+        var visible = matched.length;
+        updateResultsBanner(visible, hasFilters);
         var empty = one('[data-filter-empty]');
         if (empty) empty.style.display = (cards.length > 0 && visible === 0) ? 'block' : 'none';
         all('[data-filter-visible-count]').forEach(function (el) { el.textContent = String(visible); });

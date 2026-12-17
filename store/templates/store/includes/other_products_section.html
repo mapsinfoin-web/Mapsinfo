@@ -1,0 +1,169 @@
+{% comment %}
+Separate "See Other Products" section shown below filtered results on collection pages.
+Driven by store/static/store/js/catalog_filters.js (or pre-populated when is_subcollection=True).
+{% endcomment %}
+<style>
+    .active-results-banner {
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto 14px;
+        padding: 0 24px;
+        box-sizing: border-box;
+    }
+    .active-results-pill {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        background: #FFFFFF;
+        border: 1px solid var(--line, #D1DEE8);
+        border-left: 4px solid var(--navy, #1F3A66);
+        border-radius: 14px;
+        padding: 10px 16px;
+        font-size: 13.5px;
+        color: var(--ink, #132639);
+        box-shadow: 0 4px 14px rgba(19, 38, 57, .04);
+    }
+    .active-results-pill strong {
+        color: var(--navy, #1F3A66);
+        font-weight: 700;
+    }
+    .other-products-section {
+        max-width: 1200px;
+        width: 100%;
+        margin: 12px auto 64px;
+        padding: 28px 24px 0;
+        box-sizing: border-box;
+        border-top: 2px dashed var(--line, #D1DEE8);
+    }
+    .other-products-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid var(--line, #D1DEE8);
+        border-radius: 18px;
+        padding: 18px 22px;
+    }
+    .other-products-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+        color: var(--blue, #295CA3);
+        margin-bottom: 4px;
+    }
+    .other-products-title {
+        margin: 0 0 4px;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--ink, #132639);
+        letter-spacing: -.4px;
+    }
+    .other-products-desc {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted, #52637A);
+        line-height: 1.5;
+    }
+    .btn-other-all {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 18px;
+        border-radius: 999px;
+        background: #FFFFFF;
+        border: 1.5px solid var(--navy, #1F3A66);
+        color: var(--navy, #1F3A66);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all .2s ease;
+    }
+    .btn-other-all:hover {
+        background: var(--navy, #1F3A66);
+        color: #FFFFFF;
+        transform: translateY(-1px);
+    }
+    .other-products-section .grid {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+        flex: none;
+    }
+    @media (max-width: 640px) {
+        .active-results-banner { padding: 0 16px; }
+        .other-products-section { padding: 22px 16px 0; margin-bottom: 48px; }
+        .other-products-header { padding: 14px 16px; }
+        .other-products-title { font-size: 20px; }
+    }
+</style>
+
+{% if is_subcollection and other_collection_products %}
+<section class="other-products-section"
+         data-other-products-section
+         data-static-other="true"
+         data-collection-name="{{ parent_category.name|default:'' }}"
+         aria-label="See Other Products">
+    <div class="other-products-header">
+        <div>
+            <span class="other-products-eyebrow"><i class="fas fa-layer-group" aria-hidden="true"></i> Other Products</span>
+            <h2 class="other-products-title" data-other-products-title>See Other Products</h2>
+            <p class="other-products-desc" data-other-products-desc>
+                Showing only <strong>{{ category.name }}</strong> above. Explore more styles from our {{ parent_category.name }} collection below.
+            </p>
+        </div>
+        <a href="{% url 'store:collection_detail' parent_category.slug %}" class="btn-other-all">
+            View All {{ parent_category.name }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+    <div class="grid" data-other-products-grid>
+        {% for product in other_collection_products %}
+            {% with pk_str=product.pk|stringformat:'s' %}
+            {% with other_id='other-product-card-'|add:pk_str %}
+                {% include 'store/includes/product_card.html' with product=product card_id=other_id %}
+            {% endwith %}
+            {% endwith %}
+        {% endfor %}
+    </div>
+</section>
+{% else %}
+<section class="other-products-section"
+         data-other-products-section
+         data-collection-name="{% if category %}{{ category.name }}{% elif active_main_cat %}{{ active_main_cat.name }}{% endif %}"
+         hidden
+         aria-label="See Other Products">
+    <div class="other-products-header">
+        <div>
+            <span class="other-products-eyebrow"><i class="fas fa-layer-group" aria-hidden="true"></i> Other Products</span>
+            <h2 class="other-products-title" data-other-products-title>See Other Products</h2>
+            <p class="other-products-desc" data-other-products-desc>
+                Explore other products outside your current filter.
+            </p>
+        </div>
+        {% if category %}
+        <button type="button" class="btn-other-all" data-filter-reset>
+            View All {{ category.name }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </button>
+        {% elif active_main_cat %}
+        <button type="button" class="btn-other-all" data-filter-reset>
+            View All {{ active_main_cat.name }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </button>
+        {% else %}
+        <button type="button" class="btn-other-all" data-filter-reset>
+            View All Jewellery <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </button>
+        {% endif %}
+    </div>
+    <div class="grid" data-other-products-grid></div>
+</section>
+{% endif %}

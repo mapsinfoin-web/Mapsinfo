@@ -455,6 +455,40 @@ class CatalogFilterTests(TestCase):
         self.assertEqual(opt.slug, 'karva-chauth')
         self.assertIsNone(cache.get('store_filter_options_occasion'))
 
+    def test_explicit_subcategory_not_polluted_by_sibling_keywords(self):
+        necklaces = Category.objects.create(name='Necklaces', slug='necklaces')
+        drop_nk = Category.objects.create(
+            name='Drop Necklace', slug='drop-necklace', parent=necklaces,
+            keywords='Party, Necklace, Crystal, Silver, Wedding',
+        )
+        pendants = Category.objects.create(
+            name='Pendants', slug='pendants', parent=necklaces, keywords='pendant',
+        )
+        p_drop = Product.objects.create(
+            category=drop_nk, title='Verdant Lattice Drop Set', sku='DN-1', price=Decimal('799'), stock=2,
+        )
+        p_pend = Product.objects.create(
+            category=pendants, title='Om Pendant Necklace', sku='PN-1', price=Decimal('599'), stock=2,
+        )
+        self.assertEqual(p_pend.style_tags, ['pendants'])
+        self.assertNotIn('drop-necklace', p_pend.style_tags)
+        self.assertIn('drop-necklace', p_drop.style_tags)
+
+        # Sub-collection page renders matching product in main grid and other parent items in "See Other Products"
+        resp = self.client.get(reverse('store:collection_detail', args=['drop-necklace']))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual([p.title for p in resp.context['products']], ['Verdant Lattice Drop Set'])
+        self.assertEqual([p.title for p in resp.context['other_collection_products']], ['Om Pendant Necklace'])
+        self.assertContains(resp, 'See Other Products')
+        self.assertContains(resp, 'data-other-products-section')
+
+    def test_collections_and_detail_include_other_products_hook(self):
+        for url in (reverse('store:collections'), reverse('store:collection_detail', args=['earrings'])):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'data-other-products-section')
+            self.assertContains(resp, 'data-results-banner')
+
 
 class StockAndCheckoutTests(TestCase):
     """Colour-aware stock, safe checkout, coupons and unpaid-order expiry."""
