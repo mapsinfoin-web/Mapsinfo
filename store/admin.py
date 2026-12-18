@@ -456,11 +456,11 @@ class ProductAdminForm(forms.ModelForm):
 
     def save(self, commit=True):
         instance = super().save(commit=False)
-        instance.occasions = ','.join(self.cleaned_data.get('occasions_list') or [])
-        instance.metal_finish = ','.join(self.cleaned_data.get('metal_finish_list') or [])
+        instance.occasions = ','.join(self.cleaned_data.get('occasions_list') or [])[:255]
+        instance.metal_finish = ','.join(self.cleaned_data.get('metal_finish_list') or [])[:255]
 
         # Direct Cloudinary upload (bypasses Vercel 4.5MB limit)
-        direct_public_id = (self.cleaned_data.get('direct_video_public_id') or '').strip()
+        direct_public_id = (self.cleaned_data.get('direct_video_public_id') or '').strip()[:100]
         if direct_public_id:
             if instance.video and str(instance.video) != direct_public_id:
                 try:
@@ -817,8 +817,10 @@ class ProductAdmin(admin.ModelAdmin):
             if not isinstance(item, dict) or item.get('delete'):
                 continue
             vid = item.get('id')
+            if not isinstance(vid, (int, str)):
+                vid = None
             base = dict(existing_by_id.get(vid, {}))
-            v_pid = (item.get('video_public_id') or '').strip()
+            v_pid = str(item.get('video_public_id') or '').strip()
             v_del = bool(item.get('video_deleted', False))
             if v_del:
                 v_url = ''
@@ -983,12 +985,21 @@ class ProductAdmin(admin.ModelAdmin):
                     color_obj.delete()
                 continue
 
-            name = (v_data.get('name') or '').strip()
+            name = (v_data.get('name') or '').strip()[:60]
             if not name:
                 continue
 
-            sku = (v_data.get('sku') or '').strip()
-            hex_code = (v_data.get('hex_code') or '').strip() or '#D4AF37'
+            if not color_obj:
+                color_obj = ProductColor.objects.filter(product=product, name__iexact=name).first()
+            elif ProductColor.objects.filter(product=product, name__iexact=name).exclude(pk=color_obj.pk).exists():
+                messages.warning(
+                    request,
+                    f"Skipped renaming colour variant to '{name}' because another variant with that name already exists."
+                )
+                name = color_obj.name
+
+            sku = str(v_data.get('sku') or '').strip()[:64]
+            hex_code = (str(v_data.get('hex_code') or '').strip() or '#D4AF37')[:20]
 
             price_val = v_data.get('price')
             if price_val not in (None, '', 'None'):
@@ -1018,7 +1029,7 @@ class ProductAdmin(admin.ModelAdmin):
                 special_offer_price = None
 
             try:
-                stock = int(v_data.get('stock', 0))
+                stock = int(v_data.get('stock') if v_data.get('stock') not in (None, '') else 0)
             except Exception:
                 stock = 0
             if stock < 0:
@@ -1026,7 +1037,10 @@ class ProductAdmin(admin.ModelAdmin):
 
             is_available = bool(v_data.get('is_available', True))
             show_preview_video = bool(v_data.get('show_preview_video', False))
-            order = int(v_data.get('order', idx + 1))
+            try:
+                order = int(v_data.get('order') if v_data.get('order') not in (None, '') else (idx + 1))
+            except Exception:
+                order = idx + 1
 
             if color_obj:
                 color_obj.name = name
@@ -1057,7 +1071,7 @@ class ProductAdmin(admin.ModelAdmin):
                 )
 
             # 0. Handle variant video
-            v_video_pid = (v_data.get('video_public_id') or '').strip()
+            v_video_pid = str(v_data.get('video_public_id') or '').strip()[:100]
             v_video_del = bool(v_data.get('video_deleted', False))
             if v_video_pid and str(color_obj.video) != v_video_pid:
                 if color_obj.video:
@@ -1077,8 +1091,15 @@ class ProductAdmin(admin.ModelAdmin):
 
             # 1. Delete removed gallery images
             deleted_ids = v_data.get('deleted_gallery_ids', [])
-            if deleted_ids:
-                ProductGallery.objects.filter(pk__in=deleted_ids, color=color_obj).delete()
+            if isinstance(deleted_ids, list) and deleted_ids:
+                safe_del_ids = []
+                for gid in deleted_ids:
+                    try:
+                        safe_del_ids.append(int(gid))
+                    except (TypeError, ValueError):
+                        pass
+                if safe_del_ids:
+                    ProductGallery.objects.filter(pk__in=safe_del_ids, color=color_obj).delete()
 
             # 1b. Update ordering of existing gallery images if drag-and-dropped
             gallery_order = v_data.get('gallery_order', [])
@@ -1150,8 +1171,10 @@ class ProductAdmin(admin.ModelAdmin):
                 ProductGallery.objects.filter(color=color_obj).update(is_primary=False)
                 chosen_primary_gallery.is_primary = True
                 chosen_primary_gallery.save(update_fields=['is_primary'])
-                color_obj.image = chosen_primary_gallery.image
-                color_obj.save(update_fields=['image'])
+                img_name = str(getattr(chosen_primary_gallery.image, 'name', '') or '')
+                if len(img_name) <= 100:
+                    color_obj.image = chosen_primary_gallery.image
+                    color_obj.save(update_fields=['image'])
 
             created_or_updated_colors.append(color_obj)
 
@@ -1160,7 +1183,12 @@ class ProductAdmin(admin.ModelAdmin):
         if all_colors.exists():
             total_variant_stock = sum(c.stock for c in all_colors if c.is_available)
             product.stock = total_variant_stock
-            if not product.image and created_or_updated_colors and created_or_updated_colors[0].image:
+            if (
+                not product.image
+                and created_or_updated_colors
+                and created_or_updated_colors[0].image
+                and len(str(getattr(created_or_updated_colors[0].image, 'name', '') or '')) <= 100
+            ):
                 product.image = created_or_updated_colors[0].image
                 product.save(update_fields=['stock', 'image'])
             else:

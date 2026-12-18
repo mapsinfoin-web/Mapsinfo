@@ -1075,4 +1075,49 @@ class ProductVideoAdminTests(TestCase):
         self.assertEqual(c.video.name, 'videos/col_clip')
         self.assertTrue(c.show_preview_video)
 
+    def test_admin_save_handles_duplicate_variant_names_and_null_order(self):
+        import json as _json
+        from store.admin import ProductAdminForm
+
+        p = Product.objects.create(
+            category=self.cat, title='Resilient Ring', sku='RR-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=10, is_active=True,
+        )
+        ProductColor.objects.create(product=p, name='Gold', stock=3, is_available=True)
+
+        client = Client()
+        client.force_login(self.admin_user)
+
+        form_obj = ProductAdminForm(instance=p)
+        post_data = {}
+        for k, f in form_obj.fields.items():
+            if k in ('video', 'image', 'sub_categories', 'pair_with', 'occasions_list', 'metal_finish_list'):
+                continue
+            val = form_obj.initial.get(k)
+            if isinstance(val, bool):
+                if val:
+                    post_data[k] = 'on'
+            elif val is not None:
+                post_data[k] = str(val)
+
+        post_data.update({
+            'gallery_images-TOTAL_FORMS': '0',
+            'gallery_images-INITIAL_FORMS': '0',
+            'gallery_images-MIN_NUM_FORMS': '0',
+            'gallery_images-MAX_NUM_FORMS': '1000',
+            'product_variants_payload': _json.dumps([
+                {
+                    'id': None, 'name': 'Gold', 'sku': 'RR-01-GLD', 'hex_code': '#D4AF37',
+                    'price': '499.00', 'mrp': '699.00', 'special_offer_price': '', 'stock': None,
+                    'is_available': True, 'show_preview_video': False, 'order': None,
+                    'primary_image_choice': None, 'gallery_order': [], 'deleted_gallery_ids': ['bad'],
+                    'uploaded_public_ids': [], 'video_public_id': '', 'video_deleted': False, 'delete': False,
+                },
+            ]),
+        })
+        r = client.post(f'/admin/store/product/{p.pk}/change/', post_data)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(p.colors.count(), 1)
+
+
 

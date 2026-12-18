@@ -1449,6 +1449,7 @@
             var mrp = document.getElementById('vMrp_' + idx) ? document.getElementById('vMrp_' + idx).value.trim() : (v.mrp || '');
             var specialPrice = document.getElementById('vSpecialPrice_' + idx) ? document.getElementById('vSpecialPrice_' + idx).value.trim() : (v.special_offer_price || '');
             var stock = document.getElementById('vStock_' + idx) ? parseInt(document.getElementById('vStock_' + idx).value || '0', 10) : (v.stock || 0);
+            if (isNaN(stock)) stock = 0;
             var isAvail = document.getElementById('vAvail_' + idx) ? document.getElementById('vAvail_' + idx).checked : (v.is_available !== false);
 
             var primaryChoice = null;
@@ -1502,7 +1503,8 @@
             });
         });
 
-        document.getElementById('product_variants_payload').value = JSON.stringify(payload);
+        var payloadField = document.getElementById('product_variants_payload');
+        if (payloadField) payloadField.value = JSON.stringify(payload);
     }
 
     var mainForm = document.getElementById('product_form') || document.querySelector('form[method="post"]');
