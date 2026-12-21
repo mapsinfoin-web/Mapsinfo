@@ -56,17 +56,22 @@ class ProductGalleryInline(admin.TabularInline):
     extra = 2
     fields = ['image', 'color']
 
-    def formfield_for_foreign_key(self, db_field, request, **kwargs):
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "color":
+            product_id = None
             try:
                 from django.urls import resolve
                 resolved = resolve(request.path_info)
                 product_id = resolved.kwargs.get('object_id')
-                if product_id:
-                    kwargs["queryset"] = ProductColor.objects.filter(product_id=product_id)
             except Exception:
-                pass
-        return super().formfield_for_foreign_key(db_field, request, **kwargs)
+                product_id = None
+            if product_id:
+                kwargs["queryset"] = ProductColor.objects.filter(
+                    product_id=product_id
+                ).select_related('product')
+            else:
+                kwargs["queryset"] = ProductColor.objects.none()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
 class ProductColorInline(admin.TabularInline):

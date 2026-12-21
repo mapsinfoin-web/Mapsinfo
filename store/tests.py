@@ -1119,5 +1119,36 @@ class ProductVideoAdminTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(p.colors.count(), 1)
 
+    def test_gallery_inline_color_choices_scoped_to_product(self):
+        from django.contrib.admin.sites import site
+        from django.test import RequestFactory
+        from store.admin import ProductGalleryInline
+        from store.models import ProductGallery
+
+        p1 = Product.objects.create(
+            category=self.cat, title='Ring One', sku='R1-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=5, is_active=True,
+        )
+        p2 = Product.objects.create(
+            category=self.cat, title='Ring Two', sku='R2-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=5, is_active=True,
+        )
+        c1 = ProductColor.objects.create(product=p1, name='Gold', stock=5, is_available=True)
+        ProductColor.objects.create(product=p2, name='Silver', stock=5, is_available=True)
+
+        inline = ProductGalleryInline(Product, site)
+        db_field = ProductGallery._meta.get_field('color')
+        rf = RequestFactory()
+
+        req_change = rf.get(f'/admin/store/product/{p1.pk}/change/')
+        req_change.user = self.admin_user
+        ff_change = inline.formfield_for_foreignkey(db_field, req_change)
+        self.assertEqual(list(ff_change.queryset), [c1])
+
+        req_add = rf.get('/admin/store/product/add/')
+        req_add.user = self.admin_user
+        ff_add = inline.formfield_for_foreignkey(db_field, req_add)
+        self.assertEqual(list(ff_add.queryset), [])
+
 
 
