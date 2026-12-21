@@ -71,6 +71,7 @@ class Product(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Current Sale Price")
     image = models.ImageField(
         upload_to='images/',
+        max_length=255,
         blank=True,
         null=True,
         help_text="1st Image (Main): Upload the closest, clearest jewellery close-up. Upload the model-wearing photo as the 2nd image in Gallery."
@@ -78,6 +79,7 @@ class Product(models.Model):
     video = models.FileField(
         storage=video_storage,
         upload_to='videos/',
+        max_length=255,
         blank=True,
         null=True,
         verbose_name="Product Video Clip",
@@ -224,6 +226,10 @@ class Product(models.Model):
     # ADD THE META CLASS HERE:
     class Meta:
         ordering = ['-created']
+        indexes = [
+            models.Index(fields=['is_active', '-created'], name='prod_active_created_idx'),
+            models.Index(fields=['is_active', 'is_trending'], name='prod_active_trending_idx'),
+        ]
 
     # Show a "Only X left" warning when stock is at or below this number
     LOW_STOCK_THRESHOLD = 5
@@ -383,7 +389,7 @@ class Product(models.Model):
 
     @property
     def display_weight(self):
-        """Returns formatted weight string, or realistic estimate if not yet set in DB."""
+        """Returns formatted weight string, or lightweight/comfort label if not yet set in DB."""
         if self.weight_grams:
             val = f"{self.weight_grams:.1f}".rstrip('0').rstrip('.')
             return f"{val}g"
@@ -391,15 +397,15 @@ class Product(models.Model):
         title_lower = (self.title.lower() if self.title else '')
         if 'earring' in cat_slug or 'earring' in title_lower:
             if 'stud' in cat_slug or 'stud' in title_lower:
-                return "6g (Featherlight)"
-            return "12g (Lightweight Comfort)"
+                return "Featherlight"
+            return "Lightweight"
         if 'necklace' in cat_slug or 'set' in title_lower or 'choker' in title_lower:
-            return "48g (Comfort Fit)"
+            return "Comfort Fit"
         if 'ring' in cat_slug:
-            return "4g (Featherlight)"
+            return "Featherlight"
         if 'bracelet' in cat_slug:
-            return "14g"
-        return "12g (Lightweight)"
+            return "Lightweight"
+        return "Lightweight"
 
     @property
     def display_dimensions(self):
@@ -1012,6 +1018,10 @@ class Cart(models.Model):
         ordering = ['-updated_at']
         verbose_name = 'Cart / Abandoned Cart'
         verbose_name_plural = 'Carts & Abandoned Follow-Ups'
+        indexes = [
+            models.Index(fields=['cart_id'], name='cart_session_idx'),
+            models.Index(fields=['user', 'is_purchased'], name='cart_user_purchased_idx'),
+        ]
 
     def __str__(self):
         user_info = self.customer_name or (self.user.username if self.user else f"Guest ({self.cart_id[:8]})")
@@ -1039,6 +1049,11 @@ class CartItem(models.Model):
     color_name = models.CharField(max_length=60, blank=True, default='', help_text="Colour variant name at time of addition")
     quantity = models.IntegerField(default=1, validators=[MinValueValidator(1)])
     is_active = models.BooleanField(default=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['cart', 'is_active'], name='cartitem_cart_active_idx'),
+        ]
 
     @property
     def unit_price(self):
@@ -1247,10 +1262,11 @@ class ProductColor(models.Model):
         help_text="Units available for this colour variant. 0 = Out of Stock"
     )
     hex_code = models.CharField(max_length=20, default="#D4AF37", help_text="Hex color code for swatch dot (e.g. #D4AF37 for Gold, #C0C0C0 for Silver, #B76E79 for Rose Gold)")
-    image = models.ImageField(upload_to='images/colors/', blank=True, null=True, help_text="Main / cover photo for this color variant (switches main image when selected)")
+    image = models.ImageField(upload_to='images/colors/', max_length=255, blank=True, null=True, help_text="Main / cover photo for this color variant (switches main image when selected)")
     video = models.FileField(
         storage=video_storage,
         upload_to='videos/colors/',
+        max_length=255,
         blank=True,
         null=True,
         verbose_name="Colour Video Clip",
@@ -1267,11 +1283,19 @@ class ProductColor(models.Model):
         ordering = ['order', 'id']
         verbose_name = 'Product Color Option'
         verbose_name_plural = 'Product Color Options'
+        indexes = [
+            models.Index(fields=['product', 'order'], name='color_prod_order_idx'),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=['product', 'name'],
                 name='unique_product_color_name'
-            )
+            ),
+            models.UniqueConstraint(
+                fields=['sku'],
+                condition=models.Q(sku__isnull=False) & ~models.Q(sku=''),
+                name='unique_productcolor_nonempty_sku'
+            ),
         ]
 
     @property
@@ -1432,10 +1456,15 @@ class ProductColor(models.Model):
                 'GOLD': 'GLD', 'ROSEGOLD': 'RGLD', 'SILVER': 'SLV', 'PURPLE': 'PURP',
             }
             code = common_abbr.get(name_clean, name_clean[:4] if name_clean else uuid.uuid4().hex[:4].upper())
-            candidate = f"{base}-{code}"
+            candidate = f"{base}-{code}"[:64]
             if ProductColor.objects.filter(sku=candidate).exclude(pk=self.pk).exists():
-                candidate = f"{base}-{code}-{uuid.uuid4().hex[:3].upper()}"
+                candidate = f"{base[:55]}-{code[:4]}-{uuid.uuid4().hex[:3].upper()}"
             self.sku = candidate
+        else:
+            cleaned_sku = self.sku.strip()[:64]
+            if cleaned_sku and ProductColor.objects.filter(sku=cleaned_sku).exclude(pk=self.pk).exists():
+                cleaned_sku = f"{cleaned_sku[:59]}-{uuid.uuid4().hex[:4].upper()}"
+            self.sku = cleaned_sku or None
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -1585,6 +1614,12 @@ class Order(models.Model):
     tracking_number = models.CharField(max_length=100, blank=True)
 
     date_ordered = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['user', '-date_ordered'], name='order_user_date_idx'),
+            models.Index(fields=['payment_state', 'status'], name='order_pay_status_idx'),
+        ]
 
     def save(self, *args, **kwargs):
         if self.is_paid:

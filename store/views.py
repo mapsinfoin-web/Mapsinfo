@@ -176,19 +176,17 @@ def home(request):
 # Edit the wording here whenever you like: (font-awesome icon, text)
 TRUST_CORE = [
     ('fa-gem', 'Best Quality'),
-    ('fa-shield-halved', 'Quality Assurance'),
+    ('fa-truck-fast', 'Free Delivery'),
     ('fa-tags', 'Best Price'),
 ]
 TRUST_POOL = [
-    ('fa-wand-magic-sparkles', 'Premium Finish'),
-    ('fa-hand-holding-heart', 'Handpicked Design'),
+    ('fa-wand-magic-sparkles', 'Anti-Tarnish Finish'),
+    ('fa-hand-holding-heart', 'Handcrafted Design'),
     ('fa-lock', 'Secure Payment'),
-    ('fa-gift', 'Gift Ready'),
+    ('fa-rotate-left', '7-Day Replacement'),
     ('fa-heart', 'Customer Favourite'),
-    ('fa-box-open', 'Carefully Packed'),
-    ('fa-ring', 'Elegant Design'),
+    ('fa-box-open', 'Velvet Packaging'),
     ('fa-sun', 'Everyday Wear'),
-    ('fa-circle-check', 'Durable Finish'),
     ('fa-fire', 'Trending Now'),
     ('fa-handshake', 'Trusted Seller'),
     ('fa-hourglass-half', 'Made to Last'),

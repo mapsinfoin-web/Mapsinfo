@@ -460,7 +460,7 @@ class ProductAdminForm(forms.ModelForm):
         instance.metal_finish = ','.join(self.cleaned_data.get('metal_finish_list') or [])[:255]
 
         # Direct Cloudinary upload (bypasses Vercel 4.5MB limit)
-        direct_public_id = (self.cleaned_data.get('direct_video_public_id') or '').strip()[:100]
+        direct_public_id = (self.cleaned_data.get('direct_video_public_id') or '').strip()[:255]
         if direct_public_id:
             if instance.video and str(instance.video) != direct_public_id:
                 try:
@@ -1071,7 +1071,7 @@ class ProductAdmin(admin.ModelAdmin):
                 )
 
             # 0. Handle variant video
-            v_video_pid = str(v_data.get('video_public_id') or '').strip()[:100]
+            v_video_pid = str(v_data.get('video_public_id') or '').strip()[:255]
             v_video_del = bool(v_data.get('video_deleted', False))
             if v_video_pid and str(color_obj.video) != v_video_pid:
                 if color_obj.video:
@@ -1172,7 +1172,7 @@ class ProductAdmin(admin.ModelAdmin):
                 chosen_primary_gallery.is_primary = True
                 chosen_primary_gallery.save(update_fields=['is_primary'])
                 img_name = str(getattr(chosen_primary_gallery.image, 'name', '') or '')
-                if len(img_name) <= 100:
+                if len(img_name) <= 255:
                     color_obj.image = chosen_primary_gallery.image
                     color_obj.save(update_fields=['image'])
 
@@ -1187,7 +1187,7 @@ class ProductAdmin(admin.ModelAdmin):
                 not product.image
                 and created_or_updated_colors
                 and created_or_updated_colors[0].image
-                and len(str(getattr(created_or_updated_colors[0].image, 'name', '') or '')) <= 100
+                and len(str(getattr(created_or_updated_colors[0].image, 'name', '') or '')) <= 255
             ):
                 product.image = created_or_updated_colors[0].image
                 product.save(update_fields=['stock', 'image'])
