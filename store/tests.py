@@ -1150,5 +1150,57 @@ class ProductVideoAdminTests(TestCase):
         ff_add = inline.formfield_for_foreignkey(db_field, req_add)
         self.assertEqual(list(ff_add.queryset), [])
 
+    def test_direct_image_upload_signature_targets_and_admin_add_save(self):
+        import json as _json
+        from django.test import override_settings
+        from store.models import ProductGallery
+
+        client = Client()
+        client.force_login(self.admin_user)
+
+        with override_settings(CLOUDINARY_STORAGE={'CLOUD_NAME': 'demo', 'API_KEY': 'k', 'API_SECRET': 's'}):
+            for target, expected_folder in (
+                ('main', 'media/images'),
+                ('gallery', 'media/images/gallery'),
+                ('variant', 'media/products/variants'),
+            ):
+                r = client.get(f'/admin/store/product/cloudinary-image-signature/?target={target}')
+                self.assertEqual(r.status_code, 200)
+                data = _json.loads(r.content)
+                self.assertEqual(data['folder'], expected_folder)
+                self.assertTrue(data['signature'])
+
+        r_add = client.post('/admin/store/product/add/', {
+            'category': self.cat.pk,
+            'title': 'Direct Upload Studs',
+            'sku': 'DUS-001',
+            'price': '499.00',
+            'mrp': '699.00',
+            'stock': '10',
+            'direct_image_public_id': 'media/images/main_direct_test',
+            'is_active': 'on',
+            'offer_type': 'NONE',
+            'gallery_images-TOTAL_FORMS': '4',
+            'gallery_images-INITIAL_FORMS': '0',
+            'gallery_images-MIN_NUM_FORMS': '0',
+            'gallery_images-MAX_NUM_FORMS': '1000',
+            'gallery_images-0-direct_image_public_id': 'media/images/gallery/g0',
+            'gallery_images-1-direct_image_public_id': 'media/images/gallery/g1',
+            'gallery_images-2-direct_image_public_id': 'media/images/gallery/g2',
+            'gallery_images-3-direct_image_public_id': 'media/images/gallery/g3',
+        })
+        self.assertEqual(r_add.status_code, 302)
+        prod = Product.objects.get(sku='DUS-001')
+        self.assertEqual(prod.image.name, 'media/images/main_direct_test')
+        self.assertEqual(
+            list(ProductGallery.objects.filter(product=prod).order_by('id').values_list('image', flat=True)),
+            [
+                'media/images/gallery/g0',
+                'media/images/gallery/g1',
+                'media/images/gallery/g2',
+                'media/images/gallery/g3',
+            ],
+        )
+
 
 
