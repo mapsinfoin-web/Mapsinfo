@@ -1,0 +1,151 @@
+{% extends "admin/index.html" %}
+{% load i18n log %}
+
+{% block content %}
+{% if mc_dash %}
+<div class="mc-dash" id="mc-dash">
+  <div class="mc-quick">
+    {% if perms.store.view_product %}<a href="{% url 'admin:store_inventory' %}">Inventory &amp; stock</a>{% endif %}
+    {% if perms.store.view_order %}<a href="{% url 'admin:store_payments' %}">Payments</a>
+    <a class="alt" href="{% url 'admin:store_order_changelist' %}">All orders</a>{% endif %}
+    {% if perms.store.add_product %}<a class="alt" href="{% url 'admin:store_product_add' %}">+ Add product</a>{% endif %}
+    {% if perms.store.view_coupon %}<a class="alt" href="{% url 'admin:store_coupon_changelist' %}">Coupons</a>{% endif %}
+  </div>
+
+  <div class="mc-tabs" role="tablist">
+    <button type="button" role="tab" data-tab="overview" class="on">Overview</button>
+    <button type="button" role="tab" data-tab="sections">All sections</button>
+    <button type="button" role="tab" data-tab="activity">Recent activity</button>
+  </div>
+
+  <div class="mc-pane on" id="mc-pane-overview">
+  {% if perms.store.view_order %}
+  <div class="mc-tiles">
+    <a class="mc-tile ok" href="{% url 'admin:store_payments' %}?tab=paid&amp;range=today"><span class="n">&#8377;{{ money_today|floatformat:"0g" }}</span><span class="l">Received today</span></a>
+    <a class="mc-tile ok" href="{% url 'admin:store_payments' %}?tab=paid&amp;range=7"><span class="n">&#8377;{{ money_week|floatformat:"0g" }}</span><span class="l">Received, last 7 days</span></a>
+    <a class="mc-tile" href="{% url 'admin:store_order_changelist' %}"><span class="n">{{ orders_today }}</span><span class="l">New orders today</span></a>
+    <a class="mc-tile {% if to_ship %}warn{% else %}zero{% endif %}" href="{% url 'admin:store_order_changelist' %}?status__exact=CONFIRMED&amp;is_paid__exact=1"><span class="n">{{ to_ship }}</span><span class="l">Paid, waiting to ship</span></a>
+    <a class="mc-tile {% if awaiting_payment %}warn{% else %}zero{% endif %}" href="{% url 'admin:store_payments' %}?tab=awaiting&amp;range=all"><span class="n">{{ awaiting_payment }}</span><span class="l">Awaiting payment</span></a>
+    <a class="mc-tile {% if refund_needed %}bad{% else %}zero{% endif %}" href="{% url 'admin:store_payments' %}?tab=refund&amp;range=all"><span class="n">{{ refund_needed }}</span><span class="l">Refunds to pay back</span></a>
+  </div>
+  {% endif %}
+
+  <div class="mc-two">
+    {% if perms.store.view_product %}
+    <div class="mc-card">
+      <h3>Stock alerts
+        {% if out_count %}<span class="mc-badge out">{{ out_count }} sold out</span>{% endif %}
+        {% if low_count %}<span class="mc-badge low">{{ low_count }} running low</span>{% endif %}
+        {% if not out_count and not low_count %}<span class="mc-badge ok">All stocked</span>{% endif %}
+      </h3>
+      {% if alert_rows %}
+      <table class="mc-list">
+        <tr><th>Product</th><th>Colour</th><th class="num">Left</th></tr>
+        {% for r in alert_rows %}
+        <tr><td><a href="{% url 'admin:store_product_change' r.product_id %}">{{ r.title }}</a></td><td>{{ r.colour|default:"-" }}</td>
+            <td class="num"><span class="mc-badge {% if r.stock <= 0 %}out{% else %}low{% endif %}">{{ r.stock }}</span></td></tr>
+        {% endfor %}
+      </table>
+      <p style="margin:10px 0 0"><a href="{% url 'admin:store_inventory' %}?status=out">See all in Inventory &rarr;</a></p>
+      {% else %}<p class="mc-empty">Nothing is running low.</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if perms.store.view_order %}
+    <div class="mc-card">
+      <h3>Latest orders{% if new_inquiries %} <span class="mc-badge grey">{{ new_inquiries }} new message{{ new_inquiries|pluralize }} this week</span>{% endif %}</h3>
+      {% if latest_orders %}
+      <table class="mc-list">
+        <tr><th>Order</th><th>Customer</th><th class="num">Amount</th><th>Payment</th></tr>
+        {% for o in latest_orders %}
+        <tr><td><a href="{% url 'admin:store_order_change' o.pk %}">{{ o.order_code }}</a></td><td>{{ o.full_name }}</td>
+            <td class="num">&#8377;{{ o.amount_paid|floatformat:"0g" }}</td>
+            <td>{% if o.status == "CANCELLED" %}<span class="mc-badge grey">Cancelled</span>{% elif o.is_paid %}<span class="mc-badge ok">Paid</span>{% else %}<span class="mc-badge low">Awaiting</span>{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="mc-empty">No orders yet.</p>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  </div>{# /overview #}
+
+  <div class="mc-pane" id="mc-pane-sections">
+    <input type="search" id="mc-find" class="mc-find" placeholder="Find a section, e.g. orders, coupons, users&hellip;" autocomplete="off">
+    <div class="mc-groups">
+      {% for g in mc_sections %}
+      <div class="mc-card mc-group">
+        <h3>{{ g.title }}</h3>
+        <ul class="mc-links">
+          {% for m in g.items %}
+          <li data-name="{{ m.name|lower }}">
+            {% if m.admin_url %}<a href="{{ m.admin_url }}">{{ m.name }}</a>{% else %}<span>{{ m.name }}</span>{% endif %}
+            {% if m.add_url %}<a class="add" href="{{ m.add_url }}" title="Add new">+ Add</a>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="mc-empty" id="mc-none" style="display:none">No section matches that word.</p>
+  </div>
+
+  <div class="mc-pane" id="mc-pane-activity">
+    {% get_admin_log 15 as admin_log for_user user %}
+    <div class="mc-card">
+      <h3>Your latest changes</h3>
+      {% if admin_log %}
+      <table class="mc-list">
+        <tr><th>What</th><th>Type</th><th>When</th></tr>
+        {% for entry in admin_log %}
+        <tr>
+          <td>{% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}</td>
+          <td>{% if entry.content_type %}{{ entry.content_type.name|capfirst }}{% else %}-{% endif %}</td>
+          <td>{{ entry.action_time|date:"d M, H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="mc-empty">Nothing yet.</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var dash = document.getElementById('mc-dash');
+  if (!dash) return;
+  dash.classList.add('js');
+  var tabs = dash.querySelectorAll('.mc-tabs button');
+  var names = ['overview', 'sections', 'activity'];
+  function show(name) {
+    if (names.indexOf(name) < 0) name = 'overview';
+    tabs.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
+    names.forEach(function (n) {
+      var pane = document.getElementById('mc-pane-' + n);
+      if (pane) pane.classList.toggle('on', n === name);
+    });
+    try { history.replaceState(null, '', '#' + name); } catch (e) {}
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-tab')); }); });
+  show((location.hash || '').replace('#', ''));
+
+  var find = document.getElementById('mc-find');
+  if (find) find.addEventListener('input', function () {
+    var q = find.value.trim().toLowerCase(), any = false;
+    dash.querySelectorAll('.mc-group').forEach(function (g) {
+      var shown = 0;
+      g.querySelectorAll('li').forEach(function (li) {
+        var hit = !q || li.getAttribute('data-name').indexOf(q) >= 0;
+        li.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+      g.style.display = shown ? '' : 'none';
+      if (shown) any = true;
+    });
+    document.getElementById('mc-none').style.display = any ? 'none' : '';
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

@@ -1,0 +1,1359 @@
+import io
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+from PIL import Image
+
+from store.models import (
+    BogoOffer, Cart, CartGift, CartItem, Category, Order, OrderItem,
+    Product, ProductColor, ProductReview, QuantityOffer,
+)
+from store.offers import add_gift, calculate, sync_gifts
+
+
+def _make_test_image(name='test.png'):
+    buf = io.BytesIO()
+    Image.new('RGB', (10, 10), color='gold').save(buf, format='PNG')
+    buf.seek(0)
+    return SimpleUploadedFile(name, buf.read(), content_type='image/png')
+
+
+class ErrorPageTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_unknown_url_displays_custom_not_found_page(self):
+        response = self.client.get('/this-page-does-not-exist/')
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'Page Not Found', status_code=404)
+
+    def test_direct_404_url_displays_custom_not_found_page(self):
+        response = self.client.get('/404/')
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'Page Not Found', status_code=404)
+
+
+class Module1AuthTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username='existinguser',
+            email='existing@example.com',
+            password='StrongPassword123!',
+        )
+
+    def test_auth_01_register_valid(self):
+        resp = self.client.post(reverse('store:register_user'), {
+            'username': 'newcustomer',
+            'email': 'newcustomer@example.com',
+            'phone_number': '9876543210',
+            'password1': 'ValidPass#2026',
+            'password2': 'ValidPass#2026',
+        })
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(User.objects.filter(username='newcustomer').exists())
+
+    def test_auth_02_duplicate_email_case_insensitive_blocked(self):
+        resp = self.client.post(reverse('store:register_user'), {
+            'username': 'anotheruser',
+            'email': 'EXISTING@EXAMPLE.COM',
+            'phone_number': '9876543210',
+            'password1': 'ValidPass#2026',
+            'password2': 'ValidPass#2026',
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(User.objects.filter(username='anotheruser').exists())
+
+    def test_auth_03_invalid_email_rejected(self):
+        resp = self.client.post(reverse('store:register_user'), {
+            'username': 'badmail',
+            'email': 'not-an-email',
+            'phone_number': '9876543210',
+            'password1': 'ValidPass#2026',
+            'password2': 'ValidPass#2026',
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(User.objects.filter(username='badmail').exists())
+
+    def test_auth_04_weak_password_rejected(self):
+        resp = self.client.post(reverse('store:register_user'), {
+            'username': 'weakpassuser',
+            'email': 'weak@example.com',
+            'phone_number': '9876543210',
+            'password1': '123',
+            'password2': '123',
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(User.objects.filter(username='weakpassuser').exists())
+
+    def test_auth_06_07_10_11_login_logout_protected_pages(self):
+        resp = self.client.post(reverse('store:login_user'), {
+            'username': 'existinguser',
+            'password': 'wrongpassword',
+        })
+        self.assertEqual(resp.status_code, 200)
+
+        resp = self.client.post(reverse('store:login_user'), {
+            'username': 'existinguser',
+            'password': 'StrongPassword123!',
+        })
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(self.client.get(reverse('store:my_orders')).status_code, 200)
+
+        self.client.get(reverse('store:logout_user'))
+        for name in ('store:my_orders', 'store:account_profile', 'store:checkout', 'store:wishlist'):
+            r = self.client.get(reverse(name))
+            self.assertEqual(r.status_code, 302)
+            self.assertIn('/login/', r['Location'])
+
+    def test_auth_12_customer_login_rate_limited(self):
+        for _ in range(5):
+            r = self.client.post(reverse('store:login_user'), {
+                'username': 'existinguser',
+                'password': 'wrongpassword',
+            })
+        self.assertEqual(r.status_code, 429)
+
+
+class Module2And3CatalogSearchTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.cat = Category.objects.create(name='Earrings', slug='earrings')
+        self.in_stock = Product.objects.create(
+            category=self.cat,
+            title='Royal Kundan Jhumka',
+            sku='SKU-JHM-001',
+            price=Decimal('999.00'),
+            mrp=Decimal('1499.00'),
+            stock=5,
+            is_active=True,
+            image=_make_test_image('jhumka.png'),
+        )
+        self.out_of_stock = Product.objects.create(
+            category=self.cat,
+            title='Sold Out Studs',
+            sku='SKU-STD-002',
+            price=Decimal('499.00'),
+            stock=0,
+            is_active=True,
+            image=_make_test_image('studs.png'),
+        )
+
+    def test_prod_01_02_listing_and_detail(self):
+        self.assertEqual(self.client.get(reverse('store:all_products')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('store:product_detail', args=[self.in_stock.pk])).status_code, 200)
+
+    def test_prod_08_out_of_stock_add_blocked(self):
+        resp = self.client.post(
+            reverse('store:add_cart', args=[self.out_of_stock.pk]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    def test_search_by_name_and_sku(self):
+        r_name = self.client.get(reverse('store:search'), {'q': 'Kundan'})
+        self.assertEqual(r_name.status_code, 200)
+        self.assertContains(r_name, 'Royal Kundan Jhumka')
+
+        r_sku = self.client.get(reverse('store:search'), {'q': 'SKU-JHM-001'})
+        self.assertEqual(r_sku.status_code, 200)
+        found_pks = [p.pk for p in r_sku.context['page_obj']]
+        self.assertIn(self.in_stock.pk, found_pks)
+
+
+class Module4And5CartOffersPricingTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.cat = Category.objects.create(name='Necklaces', slug='necklaces')
+        self.p1 = Product.objects.create(
+            category=self.cat, title='Pearl Choker', sku='PC-01',
+            price=Decimal('1000.00'), stock=10, is_active=True,
+            image=_make_test_image('p1.png'),
+        )
+        self.p2 = Product.objects.create(
+            category=self.cat, title='Gold Bracelet', sku='GB-01',
+            price=Decimal('500.00'), stock=1, is_active=True,
+            image=_make_test_image('p2.png'),
+        )
+        self.gift = Product.objects.create(
+            category=self.cat, title='Free Pouch', sku='FP-01',
+            price=Decimal('200.00'), stock=3, is_active=True,
+            image=_make_test_image('gift.png'),
+        )
+
+    def test_tiered_quantity_offer_calculation(self):
+        q_offer = QuantityOffer.objects.create(
+            name='Progressive Tiered',
+            is_active=True,
+            apply_to_all=True,
+            tier_1_discount=Decimal('0'),
+            tier_2_discount=Decimal('10'),
+            tier_3_discount=Decimal('25'),
+            tier_4_discount=Decimal('80'),
+        )
+        cart = Cart.objects.create(cart_id='test-tiered')
+        item = CartItem.objects.create(cart=cart, product=self.p1, quantity=4)
+        res = calculate([item], quantity_offers=[q_offer])
+        self.assertEqual(res['subtotal'], Decimal('4000.00'))
+        self.assertEqual(res['discount'], Decimal('1150.00'))
+        self.assertEqual(res['total'], Decimal('2850.00'))
+
+    def test_bogo_gift_removed_when_main_removed(self):
+        bogo = BogoOffer.objects.create(name='BOGO', main_product=self.p1, is_active=True)
+        bogo.free_products.add(self.gift)
+        cart = Cart.objects.create(cart_id='test-bogo')
+        main_item = CartItem.objects.create(cart=cart, product=self.p1, quantity=1)
+        ok, _ = add_gift(cart, bogo, self.gift.pk)
+        self.assertTrue(ok)
+        self.assertEqual(CartGift.objects.filter(cart=cart).count(), 1)
+
+        main_item.delete()
+        notes = sync_gifts(cart)
+        self.assertEqual(CartGift.objects.filter(cart=cart).count(), 0)
+        self.assertTrue(len(notes) >= 1)
+
+    def test_add_combo_cart_respects_stock_limit(self):
+        self.client.post(reverse('store:add_cart', args=[self.p2.pk]), {'quantity': 1})
+        self.client.post(reverse('store:add_combo_cart', args=[self.p1.pk, self.p2.pk]))
+        p2_item = CartItem.objects.filter(product=self.p2).first()
+        self.assertLessEqual(p2_item.quantity, self.p2.stock)
+
+    def test_cart_mutations_require_post(self):
+        self.assertEqual(self.client.get(reverse('store:add_cart', args=[self.p1.pk])).status_code, 405)
+        self.assertEqual(self.client.get(reverse('store:add_combo_cart', args=[self.p1.pk, self.p2.pk])).status_code, 405)
+        self.assertEqual(self.client.get(reverse('store:remove_cart', args=[self.p1.pk])).status_code, 405)
+        self.assertEqual(self.client.get(reverse('store:remove_cart_item', args=[self.p1.pk])).status_code, 405)
+
+
+class Module6And7CheckoutPaymentSecurityTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.cat = Category.objects.create(name='Rings', slug='rings')
+        self.prod = Product.objects.create(
+            category=self.cat, title='Solitaire Ring', sku='SR-01',
+            price=Decimal('1000.00'), stock=1, is_active=True,
+            image=_make_test_image('ring.png'),
+        )
+        self.user_a = User.objects.create_user(username='usera', email='a@example.com', password='PassUserA!1')
+        self.user_b = User.objects.create_user(username='userb', email='b@example.com', password='PassUserB!1')
+        self.staff_no_perm = User.objects.create_user(
+            username='staff_limited', email='staff@example.com', password='StaffPass!1', is_staff=True
+        )
+
+    def _checkout_payload(self, expected_total='1000.00'):
+        return {
+            'full_name': 'Alice Tester',
+            'email': 'a@example.com',
+            'mobile_number': '9876543210',
+            'flat_no': '101',
+            'street_area': 'MG Road',
+            'landmark': 'Near Metro',
+            'city': 'Mumbai',
+            'state': 'Maharashtra',
+            'postal_code': '400001',
+            'payment_method': 'COD',
+            'expected_total': expected_total,
+        }
+
+    def test_checkout_tampered_total_rejected_and_server_total_enforced(self):
+        c = Client()
+        c.force_login(self.user_a)
+        c.post(reverse('store:add_cart', args=[self.prod.pk]), {'quantity': 1})
+
+        resp = c.post(reverse('store:checkout'), self._checkout_payload(expected_total='1.00'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(Order.objects.count(), 0)
+
+        resp2 = c.post(reverse('store:checkout'), self._checkout_payload(expected_total='1000.00'))
+        self.assertEqual(resp2.status_code, 302)
+        order = Order.objects.get()
+        self.assertEqual(order.amount_paid, Decimal('1000.00'))
+        self.assertEqual(order.payment_method, 'RAZORPAY')
+
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.stock, 0)
+
+        order.restore_stock()
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.stock, 1)
+
+    def test_idor_order_payment_blocked(self):
+        order = Order.objects.create(
+            user=self.user_a, full_name='Alice', email='a@example.com',
+            mobile_number='9876543210', shipping_address='101 MG Rd',
+            city='Mumbai', postal_code='400001', amount_paid=Decimal('1000.00'),
+        )
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        resp = c_b.get(reverse('store:order_payment', args=[order.pk]))
+        self.assertEqual(resp.status_code, 404)
+
+    def test_last_item_race_prevents_oversell(self):
+        c_a = Client()
+        c_a.force_login(self.user_a)
+        c_a.post(reverse('store:add_cart', args=[self.prod.pk]), {'quantity': 1})
+
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        c_b.post(reverse('store:add_cart', args=[self.prod.pk]), {'quantity': 1})
+
+        r_a = c_a.post(reverse('store:checkout'), self._checkout_payload('1000.00'))
+        self.assertEqual(r_a.status_code, 302)
+        self.assertEqual(Order.objects.count(), 1)
+
+        r_b = c_b.post(reverse('store:checkout'), self._checkout_payload('1000.00'))
+        self.assertEqual(r_b.status_code, 302)
+        self.assertIn('/cart/', r_b['Location'])
+        self.assertEqual(Order.objects.count(), 1)
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.stock, 0)
+
+    def test_review_verification_and_invalid_image_rejected(self):
+        c = Client()
+        # Anonymous review -> is_verified must be False
+        r1 = c.post(reverse('store:add_product_review', args=[self.prod.pk]), {
+            'name': 'Anon', 'rating': '5', 'review_text': 'Nice!',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(r1.status_code, 200)
+        self.assertFalse(ProductReview.objects.get().is_verified)
+
+        # Malicious non-image file rejected
+        bad_file = SimpleUploadedFile('evil.exe', b'not-an-image', content_type='application/octet-stream')
+        r2 = c.post(reverse('store:add_product_review', args=[self.prod.pk]), {
+            'name': 'Attacker', 'rating': '5', 'review_text': 'Test', 'image': bad_file,
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(r2.status_code, 400)
+
+    def test_admin_rbac_and_rate_limit_ignores_xff_spoof(self):
+        c_cust = Client()
+        c_cust.force_login(self.user_a)
+        self.assertEqual(c_cust.get('/admin/store/order/').status_code, 302)
+
+        c_staff = Client()
+        c_staff.force_login(self.staff_no_perm)
+        self.assertEqual(c_staff.get('/admin/store/order/').status_code, 403)
+
+        c_anon = Client()
+        for i in range(5):
+            r = c_anon.post(
+                '/admin/login/',
+                {'username': 'admin', 'password': 'wrong'},
+                HTTP_X_FORWARDED_FOR=f'10.0.0.{i}',
+            )
+        self.assertEqual(r.status_code, 429)
+
+
+class CatalogFilterTests(TestCase):
+    """Shared listing filters (store/catalog.py + catalog_filters.js)."""
+
+    def setUp(self):
+        from store.models import ProductColor
+        cache.clear()
+        self.earrings = Category.objects.create(name='Earrings', slug='earrings')
+        self.studs = Category.objects.create(name='Studs', slug='studs', parent=self.earrings)
+        self.chandelier = Category.objects.create(name='Chandelier', slug='Chandelier', parent=self.earrings)
+        self.rings = Category.objects.create(name='Rings', slug='rings')
+        self.green = Product.objects.create(
+            category=self.studs, title='Verdant Studs', sku='F-1', price=Decimal('399'), stock=5,
+        )
+        ProductColor.objects.create(product=self.green, name='Emerald Green', stock=3)
+        ProductColor.objects.create(product=self.green, name='Blue', stock=0)
+        self.multi = Product.objects.create(
+            category=self.chandelier, title='Festive Chandelier', sku='F-2', price=Decimal('1499'),
+            mrp=Decimal('1999'), stock=2,
+        )
+        ProductColor.objects.create(product=self.multi, name='Multi Colour', stock=2)
+        self.ring = Product.objects.create(
+            category=self.rings, title='Plain Ring', sku='F-3', price=Decimal('2500'), stock=1,
+        )
+        # Enough filler products to push matches onto page 2 of the home "Shop All" grid
+        for i in range(30):
+            Product.objects.create(category=self.rings, title=f'Filler Ring {i}', sku=f'FILL-{i}',
+                                   price=Decimal('2100'), stock=1)
+
+    def test_color_slug_normalises_variants(self):
+        from store.catalog import color_slug
+        self.assertEqual(color_slug('Emerald Green'), 'emerald-green')
+        for name in ('Multi Colour', 'Multi color', 'Multicolor', 'multicolour', 'Multi-Colour'):
+            self.assertEqual(color_slug(name), 'multicolour', name)
+        self.assertEqual(color_slug('Yello'), 'yellow')
+
+    def test_color_tags_use_in_stock_variants_only(self):
+        p = Product.objects.prefetch_related('colors').get(pk=self.green.pk)
+        self.assertEqual(p.color_tags, ['emerald-green'])  # sold-out Blue excluded
+
+    def test_multi_word_colour_filters_on_collections(self):
+        resp = self.client.get(reverse('store:collections') + '?color=Emerald%20Green')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context['filter_state']['color'], 'emerald-green')
+        self.assertContains(resp, 'data-colors="emerald-green"')
+
+    def test_home_filters_apply_before_pagination(self):
+        # Without filters the green studs could sit on any page; with ?color= they must be on page 1
+        resp = self.client.get('/?color=emerald-green')
+        titles = [p.title for p in resp.context['page_obj']]
+        self.assertEqual(titles, ['Verdant Studs'])
+
+    def test_home_pagination_links_keep_filters(self):
+        resp = self.client.get('/?cat=rings&sort=price-asc')
+        self.assertTrue(resp.context['page_obj'].has_next())
+        self.assertContains(resp, 'href="?cat=rings&amp;sort=price-asc&amp;page=2#all-products"')
+
+    def test_category_tab_includes_subcategory_products(self):
+        resp = self.client.get('/?cat=earrings')
+        titles = {p.title for p in resp.context['page_obj']}
+        self.assertEqual(titles, {'Verdant Studs', 'Festive Chandelier'})
+
+    def test_url_values_are_validated_not_echoed(self):
+        evil = '<img src=x onerror=alert(1)>'
+        for url in ('/', reverse('store:collections'), reverse('store:collection_detail', args=['earrings'])):
+            resp = self.client.get(url, {'style': evil, 'color': evil, 'price': evil, 'occasion': evil, 'finish': evil})
+            self.assertEqual(resp.status_code, 200, url)
+            self.assertNotContains(resp, 'onerror=alert', msg_prefix=url)
+            state = resp.context['filter_state']
+            self.assertEqual([state[k] for k in ('sub', 'color', 'price', 'occasion', 'finish')], ['all'] * 5)
+
+    def test_legacy_style_param_and_mixed_case_sub(self):
+        resp = self.client.get(reverse('store:collection_detail', args=['earrings']) + '?style=Chandelier')
+        self.assertEqual(resp.context['filter_state']['sub'], 'chandelier')
+        # sub is applied in the browser, so every product of the collection is still rendered
+        self.assertEqual(len(resp.context['products']), 2)
+        resp = self.client.get(reverse('store:collection_detail', args=['earrings']) + '?sub=xyz')
+        self.assertEqual(resp.context['filter_state']['sub'], 'all')
+        self.assertEqual(len(resp.context['products']), 2)
+
+    def test_price_buckets_and_specials(self):
+        resp = self.client.get('/?price=under-499')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Verdant Studs'])
+        resp = self.client.get('/?special=sale,instock')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Festive Chandelier'])
+        resp = self.client.get('/?price=above-1499&cat=earrings')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Festive Chandelier'])
+
+    def test_search_nul_byte_and_filters(self):
+        self.assertEqual(self.client.get(reverse('store:search'), {'q': 'a\x00b'}).status_code, 200)
+        resp = self.client.get(reverse('store:search'), {'q': 'ring', 'sort': 'price-asc', 'page': '2'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'href="?q=ring&amp;sort=price-asc&amp;page=1"')
+
+    def test_sale_page_parent_category_and_no_fallback(self):
+        resp = self.client.get(reverse('store:sale') + '?category=earrings')
+        self.assertEqual([p.title for p in resp.context['page_obj']], ['Festive Chandelier'])
+        self.assertEqual([c.slug for c in resp.context['categories']], ['earrings'])
+        Product.objects.filter(pk=self.multi.pk).update(mrp=None)
+        resp = self.client.get(reverse('store:sale'))
+        self.assertEqual(list(resp.context['page_obj']), [])
+
+    def test_filter_option_slug_and_cache(self):
+        from store.models import FilterOption
+        cache.set('store_filter_options_occasion', ['stale'], 60)
+        opt = FilterOption.objects.create(filter_type='occasion', name='Karva Chauth')
+        self.assertEqual(opt.slug, 'karva-chauth')
+        self.assertIsNone(cache.get('store_filter_options_occasion'))
+
+    def test_explicit_subcategory_not_polluted_by_sibling_keywords(self):
+        necklaces = Category.objects.create(name='Necklaces', slug='necklaces')
+        drop_nk = Category.objects.create(
+            name='Drop Necklace', slug='drop-necklace', parent=necklaces,
+            keywords='Party, Necklace, Crystal, Silver, Wedding',
+        )
+        pendants = Category.objects.create(
+            name='Pendants', slug='pendants', parent=necklaces, keywords='pendant',
+        )
+        p_drop = Product.objects.create(
+            category=drop_nk, title='Verdant Lattice Drop Set', sku='DN-1', price=Decimal('799'), stock=2,
+        )
+        p_pend = Product.objects.create(
+            category=pendants, title='Om Pendant Necklace', sku='PN-1', price=Decimal('599'), stock=2,
+        )
+        self.assertEqual(p_pend.style_tags, ['pendants'])
+        self.assertNotIn('drop-necklace', p_pend.style_tags)
+        self.assertIn('drop-necklace', p_drop.style_tags)
+
+        # Sub-collection page renders matching product in main grid and other parent items in "See Other Products"
+        resp = self.client.get(reverse('store:collection_detail', args=['drop-necklace']))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual([p.title for p in resp.context['products']], ['Verdant Lattice Drop Set'])
+        self.assertEqual([p.title for p in resp.context['other_collection_products']], ['Om Pendant Necklace'])
+        self.assertContains(resp, 'See Other Products')
+        self.assertContains(resp, 'data-other-products-section')
+
+    def test_collections_and_detail_include_other_products_hook(self):
+        for url in (reverse('store:collections'), reverse('store:collection_detail', args=['earrings'])):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'data-other-products-section')
+            self.assertContains(resp, 'data-results-banner')
+
+
+class StockAndCheckoutTests(TestCase):
+    """Colour-aware stock, safe checkout, coupons and unpaid-order expiry."""
+
+    def setUp(self):
+        from store.models import ProductColor
+        cache.clear()
+        self.cat = Category.objects.create(name='Earrings', slug='earrings')
+        self.prod = Product.objects.create(category=self.cat, title='Drop Earrings', sku='DE-1',
+                                           price=Decimal('500.00'), stock=3)
+        self.red = ProductColor.objects.create(product=self.prod, name='Red', stock=1, order=1)
+        self.blue = ProductColor.objects.create(product=self.prod, name='Blue', stock=2, order=2)
+        self.plain = Product.objects.create(category=self.cat, title='Plain Studs', sku='PS-1',
+                                            price=Decimal('300.00'), stock=5)
+        self.user = User.objects.create_user(username='buyer', email='buyer@example.com', password='BuyerPass!1')
+        self.c = Client()
+        self.c.force_login(self.user)
+
+    def _payload(self, total, **over):
+        data = {
+            'full_name': 'Buyer One', 'email': 'buyer@example.com', 'mobile_number': '9876543210',
+            'flat_no': '12', 'street_area': 'MG Road', 'landmark': '', 'city': 'Delhi', 'state': 'Delhi',
+            'postal_code': '110001', 'expected_total': total,
+        }
+        data.update(over)
+        return data
+
+    def _refresh(self):
+        for obj in (self.prod, self.red, self.blue, self.plain):
+            obj.refresh_from_db()
+
+    def test_card_add_without_colour_uses_default_colour(self):
+        self.c.post(reverse('store:add_cart', args=[self.prod.pk]))
+        item = CartItem.objects.get(product=self.prod)
+        self.assertEqual(item.variant, self.red)   # first in-stock colour, as on the product page
+
+    def test_buying_a_colour_lowers_colour_and_product_stock_and_cancel_restores(self):
+        self.c.post(reverse('store:add_cart', args=[self.prod.pk]), {'variant_id': self.blue.pk, 'quantity': 2})
+        resp = self.c.post(reverse('store:checkout'), self._payload('1000.00'))
+        self.assertEqual(resp.status_code, 302)
+        self._refresh()
+        self.assertEqual((self.blue.stock, self.prod.stock), (0, 1))
+        order = Order.objects.get()
+        self.assertEqual(order.items.get().variant, self.blue)
+
+        self.assertTrue(order.cancel())
+        self.assertFalse(order.cancel())  # second cancel must not restore twice
+        self._refresh()
+        self.assertEqual((self.blue.stock, self.prod.stock), (2, 3))
+
+    def test_sold_out_colours_cannot_be_bought_without_a_colour(self):
+        from store.models import ProductColor
+        ProductColor.objects.filter(product=self.prod).update(stock=0)   # Product.stock still says 3
+        resp = self.c.post(reverse('store:add_cart', args=[self.prod.pk]))
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(CartItem.objects.filter(product=self.prod).exists())
+        # A legacy colour-less line can't slip through checkout either
+        cart = Cart.objects.create(cart_id='legacy', user=self.user)
+        CartItem.objects.create(cart=cart, product=self.prod, quantity=1)
+        resp = self.c.post(reverse('store:checkout'), self._payload('500.00'))
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_combo_add_uses_default_colour_and_reports_honestly(self):
+        from store.models import ProductColor
+        ProductColor.objects.filter(product=self.prod).update(stock=0)
+        resp = self.c.post(reverse('store:add_combo_cart', args=[self.prod.pk, self.plain.pk]), follow=True)
+        msgs = [str(m) for m in resp.context['messages']]
+        self.assertFalse(any('combo added' in m for m in msgs), msgs)
+        self.assertEqual(list(CartItem.objects.values_list('product_id', flat=True)), [self.plain.pk])
+
+    def test_double_submit_creates_one_order(self):
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        self.assertEqual(Order.objects.count(), 1)
+        self.plain.refresh_from_db()
+        self.assertEqual(self.plain.stock, 4)
+
+    def test_overlong_input_and_bad_email_do_not_crash(self):
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        resp = self.c.post(reverse('store:checkout'), self._payload('300.00', city='x' * 500))
+        self.assertEqual(resp.status_code, 200)
+        resp = self.c.post(reverse('store:checkout'), self._payload('300.00', email='not-an-email'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(Order.objects.count(), 0)
+        resp = self.c.post(reverse('store:save_cart_contact'), {'mobile_number': '9' * 200})
+        self.assertEqual(resp.status_code, 200)
+
+    def test_coupon_claim_respects_usage_limit(self):
+        from store.models import Coupon
+        coupon = Coupon.objects.create(code='ONCE', discount_type='FLAT', discount_value=Decimal('50'), usage_limit=1)
+        self.assertTrue(coupon.claim())
+        self.assertFalse(coupon.claim())
+        coupon.refresh_from_db()
+        self.assertEqual(coupon.times_used, 1)
+
+    def test_coupon_per_user_limit_and_release_on_cancel(self):
+        from store.models import Coupon
+        coupon = Coupon.objects.create(code='WELCOME', discount_type='FLAT', discount_value=Decimal('50'),
+                                       per_user_limit=1)
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        self.c.post(reverse('store:apply_coupon'), {'code': 'welcome'})
+        self.c.post(reverse('store:checkout'), self._payload('250.00'))
+        order = Order.objects.get()
+        self.assertEqual(order.coupon_code, 'WELCOME')
+
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        resp = self.c.post(reverse('store:apply_coupon'), {'code': 'WELCOME'})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('already used', resp.json()['error'])
+
+        order.cancel()
+        coupon.refresh_from_db()
+        self.assertEqual(coupon.times_used, 0)
+        resp = self.c.post(reverse('store:apply_coupon'), {'code': 'WELCOME'})
+        self.assertEqual(resp.status_code, 200)
+
+    def test_percent_coupon_capped(self):
+        from django.core.exceptions import ValidationError
+        from store.models import Coupon
+        coupon = Coupon(code='HUGE', discount_type='PERCENT', discount_value=Decimal('150'))
+        with self.assertRaises(ValidationError):
+            coupon.full_clean()
+        disc, err = coupon.calculate_discount(Decimal('200'))
+        self.assertIsNone(err)
+        self.assertEqual(disc, Decimal('200.00'))
+
+    def test_unpaid_orders_expire_and_are_capped(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        order = Order.objects.get()
+        Order.objects.filter(pk=order.pk).update(date_ordered=timezone.now() - timedelta(hours=49))
+        fresh = Order.objects.create(user=self.user, full_name='x', email='x@example.com', shipping_address='a',
+                                     city='c', postal_code='110001', amount_paid=Decimal('1'))
+        self.assertEqual(Order.expire_unpaid(), 1)
+        order.refresh_from_db(); fresh.refresh_from_db(); self.plain.refresh_from_db()
+        self.assertEqual((order.status, fresh.status, self.plain.stock), ('CANCELLED', 'PENDING', 5))
+
+        for _ in range(2):
+            Order.objects.create(user=self.user, full_name='x', email='x@example.com', shipping_address='a',
+                                 city='c', postal_code='110001', amount_paid=Decimal('1'))
+        self.c.post(reverse('store:add_cart', args=[self.plain.pk]))
+        resp = self.c.post(reverse('store:checkout'), self._payload('300.00'))
+        self.assertRedirects(resp, reverse('store:my_orders'), fetch_redirect_response=False)
+        self.assertEqual(Order.objects.exclude(status='CANCELLED').count(), 3)
+
+    def test_sync_product_stock_command(self):
+        from django.core.management import call_command
+        Product.objects.filter(pk=self.prod.pk).update(stock=99)
+        call_command('sync_product_stock', stdout=io.StringIO())
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.stock, 3)
+
+
+class OfferMathTests(TestCase):
+    def setUp(self):
+        from store.models import ProductColor
+        self.cat = Category.objects.create(name='Sets', slug='sets')
+        self.a = Product.objects.create(category=self.cat, title='A', sku='A', price=Decimal('100'), stock=10)
+        self.b = Product.objects.create(category=self.cat, title='B', sku='B', price=Decimal('200'), stock=10)
+        self.a_red = ProductColor.objects.create(product=self.a, name='Red', stock=5)
+        self.a_blue = ProductColor.objects.create(product=self.a, name='Blue', stock=5)
+        self.cart = Cart.objects.create(cart_id='offers')
+
+    def test_mutual_combo_partners_discount_each_unit_once(self):
+        Product.objects.filter(pk=self.a.pk).update(offer_type='CROSS_10_OFF', offer_partner_product=self.b)
+        Product.objects.filter(pk=self.b.pk).update(offer_type='CROSS_10_OFF', offer_partner_product=self.a)
+        items = [CartItem.objects.create(cart=self.cart, product=Product.objects.get(pk=self.a.pk), variant=self.a_red, quantity=1),
+                 CartItem.objects.create(cart=self.cart, product=Product.objects.get(pk=self.b.pk), quantity=1)]
+        res = calculate(items, offers=[], quantity_offers=[])
+        self.assertEqual(res['discount'], Decimal('30.00'))   # 10% of 100 + 10% of 200, once
+
+    def test_bundle_discount_not_multiplied_by_colour_lines(self):
+        offer = BogoOffer.objects.create(name='Bundle', main_product=self.a, is_active=True,
+                                         discount_percentage=Decimal('10'), free_per_main=1)
+        offer.free_products.add(self.b)
+        items = [CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_red, quantity=1),
+                 CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_blue, quantity=1),
+                 CartItem.objects.create(cart=self.cart, product=self.b, quantity=1)]
+        res = calculate(items, offers=[offer], quantity_offers=[])
+        self.assertEqual(res['discount'], Decimal('20.00'))   # one B unit, 10% off, once
+
+    def test_gift_entitlement_counts_all_colour_lines(self):
+        gift = Product.objects.create(category=self.cat, title='Pouch', sku='G', price=Decimal('50'), stock=10)
+        offer = BogoOffer.objects.create(name='Gift', main_product=self.a, is_active=True, free_per_main=1)
+        offer.free_products.add(gift)
+        CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_red, quantity=1)
+        CartItem.objects.create(cart=self.cart, product=self.a, variant=self.a_blue, quantity=1)
+        from store.offers import gift_slots_left
+        self.assertEqual(gift_slots_left(self.cart, offer), 2)
+
+
+class PrivateNotificationsAndRestockTests(TestCase):
+    def setUp(self):
+        from store.models import Notification
+        self.Notification = Notification
+        self.user_a = User.objects.create_user(username='notif_a', password='pw', email='a@example.com')
+        self.user_b = User.objects.create_user(username='notif_b', password='pw', email='b@example.com')
+        self.cat = Category.objects.create(name='Earrings', slug='earrings')
+        self.prod = Product.objects.create(category=self.cat, title='Halo Stud', sku='HS-1', price=Decimal('1000'), stock=2)
+        self.oos_prod = Product.objects.create(category=self.cat, title='OOS Drop', sku='OD-1', price=Decimal('700'), stock=0)
+
+    def test_order_placed_and_cancelled_create_private_notifications_only_for_buyer(self):
+        from unittest.mock import patch
+        c = Client()
+        c.force_login(self.user_a)
+        c.post(reverse('store:add_cart', args=[self.prod.pk]), {'quantity': 1})
+
+        with patch('store.emails.send_resend_email', return_value=True) as mock_mail:
+            resp = c.post(reverse('store:checkout'), {
+                'full_name': 'Alice',
+                'email': 'a@example.com',
+                'mobile_number': '9876543210',
+                'flat_no': '101',
+                'street_area': 'MG Road',
+                'landmark': 'Near Metro',
+                'city': 'Mumbai',
+                'state': 'Maharashtra',
+                'postal_code': '400001',
+                'payment_method': 'COD',
+                'expected_total': '1000.00',
+            })
+        self.assertEqual(resp.status_code, 302)
+        order = Order.objects.get(user=self.user_a)
+
+        # Confirmation email includes exact phrase
+        self.assertTrue(any('You have successfully placed an order' in call.args[2] for call in mock_mail.call_args_list))
+
+        # Private notification created only for user_a
+        placed_notif = self.Notification.objects.filter(user=self.user_a, badge_text='ORDER PLACED').first()
+        self.assertIsNotNone(placed_notif)
+        self.assertIn('You have successfully placed an order', placed_notif.message)
+        self.assertFalse(placed_notif.show_in_announcement_bar)
+
+        # user_b cannot see user_a's notification
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        r_b = c_b.get(reverse('store:all_products'))
+        self.assertNotIn(placed_notif, r_b.context['store_notifications'])
+
+        # Cancelling order notifies user_a by email and private bell notification
+        with patch('store.emails.send_resend_email', return_value=True) as mock_cancel_mail:
+            r_cancel = c.post(reverse('store:cancel_order', args=[order.pk]))
+        self.assertEqual(r_cancel.status_code, 302)
+        self.assertTrue(any('Cancelled' in call.args[1] for call in mock_cancel_mail.call_args_list))
+        cancel_notif = self.Notification.objects.filter(user=self.user_a, badge_text='CANCELLED').first()
+        self.assertIsNotNone(cancel_notif)
+        r_b2 = c_b.get(reverse('store:all_products'))
+        self.assertNotIn(cancel_notif, r_b2.context['store_notifications'])
+
+    def test_restock_notifies_only_subscribed_user_not_everyone(self):
+        from unittest.mock import patch
+        from store.models import RestockAlert
+        c_a = Client()
+        c_a.force_login(self.user_a)
+
+        # Subscribing does NOT immediately trigger any restock email or notification
+        with patch('store.emails.send_resend_email', return_value=True) as mock_sub_mail:
+            resp = c_a.post(reverse('store:subscribe_restock_alert', args=[self.oos_prod.pk]), {'email': 'a@example.com'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(mock_sub_mail.call_count, 0)
+        self.assertEqual(self.Notification.objects.filter(notification_type='restock').count(), 0)
+        self.assertEqual(RestockAlert.objects.filter(product=self.oos_prod, user=self.user_a).count(), 1)
+
+        # When restocked, ONLY user_a receives email and private bell notification
+        with patch('store.emails.send_resend_email', return_value=True) as mock_restock_mail:
+            self.oos_prod.stock = 5
+            self.oos_prod.save()
+
+        self.assertEqual(mock_restock_mail.call_count, 1)
+        self.assertEqual(mock_restock_mail.call_args[0][0], 'a@example.com')
+
+        restock_notif = self.Notification.objects.filter(user=self.user_a, notification_type='restock').first()
+        self.assertIsNotNone(restock_notif)
+        self.assertFalse(restock_notif.show_in_announcement_bar)
+
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        r_b = c_b.get(reverse('store:all_products'))
+        self.assertNotIn(restock_notif, r_b.context['store_notifications'])
+
+
+class RazorpayCheckoutIntegrationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.cat = Category.objects.create(name='Bracelets', slug='bracelets')
+        self.prod = Product.objects.create(
+            category=self.cat, title='Tennis Bracelet', sku='TB-01',
+            price=Decimal('1500.00'), stock=3, is_active=True,
+            image=_make_test_image('bracelet.png'),
+        )
+        self.user_a = User.objects.create_user(username='rzp_a', email='rzpa@example.com', password='PassUserA!1')
+        self.user_b = User.objects.create_user(username='rzp_b', email='rzpb@example.com', password='PassUserB!1')
+
+    def _checkout_payload(self, expected_total='1500.00'):
+        return {
+            'full_name': 'Riya Sharma',
+            'email': 'rzpa@example.com',
+            'mobile_number': '9876543210',
+            'flat_no': '22B',
+            'street_area': 'Connaught Place',
+            'landmark': 'Near Gate 2',
+            'city': 'New Delhi',
+            'state': 'Delhi',
+            'postal_code': '110001',
+            'expected_total': expected_total,
+        }
+
+    def _make_order(self, user, amount='500.00'):
+        return Order.objects.create(
+            user=user, full_name='Riya Sharma', email=user.email, mobile_number='9876543210',
+            shipping_address='22B Connaught Place', city='New Delhi, Delhi', postal_code='110001',
+            amount_paid=Decimal(amount), payment_method='RAZORPAY', payment_state='AWAITING',
+        )
+
+    @override_settings(RAZORPAY_KEY_ID='rzp_test_key', RAZORPAY_KEY_SECRET='rzp_test_secret')
+    def test_create_order_requires_login_and_own_order_and_handles_errors(self):
+        from unittest.mock import patch
+        from razorpay.errors import BadRequestError, ServerError
+
+        order = self._make_order(self.user_a, '500.00')
+        anon = Client()
+        # Not signed in -> 401 (nobody can create orders on the shop's Razorpay account)
+        r_anon = anon.post('/api/create-order', data={'django_order_id': order.pk}, content_type='application/json')
+        self.assertEqual(r_anon.status_code, 401)
+
+        c = Client()
+        c.force_login(self.user_a)
+        # No order id (the old "any amount" call) -> 400
+        r_free = c.post('/api/create-order', data={'amount': 50000, 'currency': 'INR'}, content_type='application/json')
+        self.assertEqual(r_free.status_code, 400)
+
+        # Order below the minimum amount -> 400
+        tiny = self._make_order(self.user_a, '0.50')
+        r_low = c.post('/api/create-order', data={'django_order_id': tiny.pk}, content_type='application/json')
+        self.assertEqual(r_low.status_code, 400)
+
+        # Auth failure from Razorpay -> 401
+        with patch('razorpay.resources.Order.create', side_effect=BadRequestError('Authentication failed')):
+            r_auth = c.post('/api/create-order', data={'django_order_id': order.pk}, content_type='application/json')
+        self.assertEqual(r_auth.status_code, 401)
+
+        # Upstream Razorpay error -> 500
+        with patch('razorpay.resources.Order.create', side_effect=ServerError('Upstream down')):
+            r_err = c.post('/api/create-order', data={'django_order_id': order.pk}, content_type='application/json')
+        self.assertEqual(r_err.status_code, 500)
+
+        # Valid create-order -> 200, amount comes from the shop order
+        with patch('razorpay.resources.Order.create', return_value={
+            'id': 'order_Test123456', 'amount': 50000, 'currency': 'INR',
+        }):
+            r_ok = c.post('/api/create-order', data={'django_order_id': order.pk}, content_type='application/json')
+        self.assertEqual(r_ok.status_code, 200)
+        body = r_ok.json()
+        self.assertEqual(body['order_id'], 'order_Test123456')
+        self.assertEqual(body['amount'], 50000)
+        self.assertEqual(body['currency'], 'INR')
+        self.assertEqual(body['key_id'], 'rzp_test_key')
+        self.assertNotIn('rzp_test_secret', r_ok.content.decode('utf-8'))
+
+    @override_settings(RAZORPAY_KEY_ID='rzp_test_key', RAZORPAY_KEY_SECRET='rzp_test_secret',
+                       RAZORPAY_WEBHOOK_SECRET='whsec_test')
+    def test_webhook_marks_order_paid_and_rejects_bad_signature(self):
+        import hashlib
+        import hmac
+        import json
+
+        order = self._make_order(self.user_a, '500.00')
+        body = json.dumps({
+            'event': 'order.paid',
+            'payload': {
+                'order': {'entity': {'id': 'order_W1', 'receipt': f'order_{order.pk}', 'amount_paid': 50000, 'currency': 'INR'}},
+                'payment': {'entity': {'id': 'pay_W1'}},
+            },
+        })
+        good = hmac.new(b'whsec_test', body.encode(), hashlib.sha256).hexdigest()
+        c = Client()
+
+        r_bad = c.post('/api/razorpay-webhook/', data=body, content_type='application/json',
+                       HTTP_X_RAZORPAY_SIGNATURE='nope')
+        self.assertEqual(r_bad.status_code, 400)
+        order.refresh_from_db()
+        self.assertFalse(order.is_paid)
+
+        r_ok = c.post('/api/razorpay-webhook/', data=body, content_type='application/json',
+                      HTTP_X_RAZORPAY_SIGNATURE=good)
+        self.assertEqual(r_ok.status_code, 200)
+        order.refresh_from_db()
+        self.assertTrue(order.is_paid)
+        self.assertEqual(order.status, 'CONFIRMED')
+
+        # Calling it twice is harmless
+        r_again = c.post('/api/razorpay-webhook/', data=body, content_type='application/json',
+                         HTTP_X_RAZORPAY_SIGNATURE=good)
+        self.assertEqual(r_again.status_code, 200)
+
+    @override_settings(RAZORPAY_WEBHOOK_SECRET='')
+    def test_webhook_is_off_without_a_secret(self):
+        r = Client().post('/api/razorpay-webhook/', data='{}', content_type='application/json')
+        self.assertEqual(r.status_code, 503)
+
+    def test_contact_name_accepts_letters_of_any_language(self):
+        from store.views import _validate_contact_inquiry
+        for name in ('José Müller', '李明', 'محمد علي', 'अनिल कुमार', "Anne-Marie O'Neil"):
+            ok, err, _ = _validate_contact_inquiry(name, 'person@gmail.com', '9876501234', 'Hello there', 'A message long enough to pass.')
+            self.assertTrue(ok, f"{name}: {err}")
+        ok, _, _ = _validate_contact_inquiry('Jo3 ##', 'person@gmail.com', '9876501234', 'Hello there', 'A message long enough to pass.')
+        self.assertFalse(ok)
+
+    def test_newsletter_signup_is_saved(self):
+        from store.models import ContactInquiry
+        c = Client()
+        r = c.post(reverse('store:newsletter_subscribe'), {'email': 'Fan@Example.com'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(ContactInquiry.objects.filter(email='fan@example.com', subject='Newsletter signup').count(), 1)
+        c.post(reverse('store:newsletter_subscribe'), {'email': 'fan@example.com'})   # twice -> still one row
+        self.assertEqual(ContactInquiry.objects.filter(subject='Newsletter signup').count(), 1)
+        c.post(reverse('store:newsletter_subscribe'), {'email': 'not-an-email'})
+        self.assertEqual(ContactInquiry.objects.filter(subject='Newsletter signup').count(), 1)
+
+    @override_settings(RAZORPAY_KEY_ID='rzp_test_key', RAZORPAY_KEY_SECRET='rzp_test_secret')
+    def test_full_checkout_create_order_and_verify_signature_flow(self):
+        import hashlib
+        import hmac
+        from unittest.mock import patch
+
+        c = Client()
+        c.force_login(self.user_a)
+        c.post(reverse('store:add_cart', args=[self.prod.pk]), {'quantity': 1})
+
+        # Checkout page includes Razorpay script and key_id, never key_secret
+        r_page = c.get(reverse('store:checkout'))
+        self.assertEqual(r_page.status_code, 200)
+        html = r_page.content.decode('utf-8')
+        self.assertIn('https://checkout.razorpay.com/v1/checkout.js', html)
+        self.assertIn('rzp_test_key', html)
+        self.assertNotIn('rzp_test_secret', html)
+
+        # AJAX checkout creates unpaid Order and returns JSON
+        with patch('store.emails.send_resend_email', return_value=True):
+            r_chk = c.post(
+                reverse('store:checkout'),
+                self._checkout_payload('1500.00'),
+                HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            )
+        self.assertEqual(r_chk.status_code, 200)
+        chk_data = r_chk.json()
+        self.assertTrue(chk_data['ok'])
+        self.assertEqual(chk_data['amount_paise'], 150000)
+        order = Order.objects.get(pk=chk_data['order_id'])
+        self.assertFalse(order.is_paid)
+        self.assertEqual(order.payment_method, 'RAZORPAY')
+
+        # Other user cannot create Razorpay order for user_a's order
+        c_b = Client()
+        c_b.force_login(self.user_b)
+        r_idor = c_b.post(
+            '/api/create-order',
+            data={'django_order_id': order.pk},
+            content_type='application/json',
+        )
+        self.assertEqual(r_idor.status_code, 404)
+
+        # Create Razorpay order using server-authoritative amount
+        with patch('razorpay.resources.Order.create', return_value={
+            'id': 'order_RzpMap999',
+            'amount': 150000,
+            'currency': 'INR',
+        }) as mock_create:
+            r_create = c.post(
+                '/api/create-order',
+                data={'django_order_id': order.pk, 'amount': 100},
+                content_type='application/json',
+            )
+        self.assertEqual(r_create.status_code, 200)
+        self.assertEqual(mock_create.call_args.kwargs['data']['amount'], 150000)
+
+        # Missing fields -> 400
+        r_missing = c.post(
+            '/api/verify-payment',
+            data={'razorpay_order_id': 'order_RzpMap999'},
+            content_type='application/json',
+        )
+        self.assertEqual(r_missing.status_code, 400)
+
+        # Bad signature -> 400 and order stays unpaid
+        r_bad = c.post(
+            '/api/verify-payment',
+            data={
+                'razorpay_order_id': 'order_RzpMap999',
+                'razorpay_payment_id': 'pay_Test999',
+                'razorpay_signature': 'invalid_sig',
+                'django_order_id': order.pk,
+            },
+            content_type='application/json',
+        )
+        self.assertEqual(r_bad.status_code, 400)
+        order.refresh_from_db()
+        self.assertFalse(order.is_paid)
+        self.assertEqual(order.payment_state, 'AWAITING')
+
+        # Valid HMAC-SHA256 signature -> 200 and order marked PAID & CONFIRMED
+        valid_sig = hmac.new(
+            b'rzp_test_secret',
+            b'order_RzpMap999|pay_Test999',
+            hashlib.sha256,
+        ).hexdigest()
+        with patch('store.emails.send_resend_email', return_value=True):
+            r_good = c.post(
+                '/api/verify-payment',
+                data={
+                    'razorpay_order_id': 'order_RzpMap999',
+                    'razorpay_payment_id': 'pay_Test999',
+                    'razorpay_signature': valid_sig,
+                    'django_order_id': order.pk,
+                },
+                content_type='application/json',
+            )
+        self.assertEqual(r_good.status_code, 200)
+        self.assertTrue(r_good.json()['success'])
+        order.refresh_from_db()
+        self.assertTrue(order.is_paid)
+        self.assertEqual(order.payment_state, 'CONFIRMED')
+        self.assertEqual(order.status, 'CONFIRMED')
+        self.assertEqual(order.payment_method, 'RAZORPAY')
+
+
+class ProductVideoAdminTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.cat = Category.objects.create(name='Earrings', slug='earrings')
+        self.admin_user = User.objects.create_superuser('vid_admin', 'vidadm@example.com', 'PassAdmin!1')
+
+    def test_preview_video_urls_fallback_and_selective_variant_mode(self):
+        p = Product.objects.create(
+            category=self.cat, title='Cascade Set', sku='CS-01',
+            price=Decimal('1500.00'), stock=10, is_active=True, show_preview_video=True,
+        )
+        c1 = ProductColor.objects.create(product=p, name='Emerald', stock=5, order=1, show_preview_video=False)
+        c1.video.name = 'videos/var_one'
+        c1.save(update_fields=['video'])
+        c2 = ProductColor.objects.create(product=p, name='Blue', stock=5, order=2, show_preview_video=False)
+        c2.video.name = 'videos/var_two'
+        c2.save(update_fields=['video'])
+
+        # Product show_preview_video=True with no base video falls back to all variant videos in order
+        urls = p.preview_video_urls
+        self.assertEqual(len(urls), 2)
+        self.assertIn('videos/var_one', urls[0])
+        self.assertIn('videos/var_two', urls[1])
+
+        # Explicitly ticking a single variant shows only that variant
+        c2.show_preview_video = True
+        c2.save(update_fields=['show_preview_video'])
+        urls_sel = p.preview_video_urls
+        self.assertEqual(len(urls_sel), 1)
+        self.assertIn('videos/var_two', urls_sel[0])
+
+    def test_admin_save_and_validation_error_preserve_videos(self):
+        import json as _json
+        import re as _re
+        from store.admin import ProductAdminForm
+
+        p = Product.objects.create(
+            category=self.cat, title='Studs', sku='ST-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=10,
+            is_active=True, show_preview_video=True,
+        )
+        p.video.name = 'videos/base_clip'
+        p.save(update_fields=['video'])
+        c = ProductColor.objects.create(
+            product=p, name='Gold', hex_code='#D4AF37', stock=5, is_available=True, show_preview_video=False,
+        )
+        c.video.name = 'videos/col_clip'
+        c.save(update_fields=['video'])
+
+        client = Client()
+        client.force_login(self.admin_user)
+
+        # Validation error re-render preserves posted variant video_public_id and show_preview_video
+        bad_payload = [{
+            'id': c.id, 'name': 'Gold', 'sku': c.sku, 'hex_code': '#D4AF37',
+            'price': '499.00', 'mrp': '699.00', 'special_offer_price': '', 'stock': 5,
+            'is_available': True, 'show_preview_video': True, 'order': 1,
+            'primary_image_choice': None, 'gallery_order': [], 'deleted_gallery_ids': [],
+            'uploaded_public_ids': [], 'video_public_id': 'videos/unsaved_new_col_clip',
+            'video_deleted': False, 'delete': False,
+        }]
+        r_err = client.post(f'/admin/store/product/{p.pk}/change/', {
+            'category': str(self.cat.pk),
+            'title': '',  # Missing required title triggers validation error
+            'sku': p.sku,
+            'mrp': '699.00',
+            'price': '499.00',
+            'stock': '10',
+            'offer_type': p.offer_type,
+            'gallery_images-TOTAL_FORMS': '0',
+            'gallery_images-INITIAL_FORMS': '0',
+            'gallery_images-MIN_NUM_FORMS': '0',
+            'gallery_images-MAX_NUM_FORMS': '1000',
+            'product_variants_payload': _json.dumps(bad_payload),
+        })
+        self.assertEqual(r_err.status_code, 200)
+        m = _re.search(r'var initialVariants = (.*?);\s*var variantsList', r_err.content.decode('utf-8'), _re.S)
+        self.assertIsNotNone(m)
+        rerendered = _json.loads(m.group(1))
+        self.assertEqual(rerendered[0]['video_public_id'], 'videos/unsaved_new_col_clip')
+        self.assertTrue(rerendered[0]['show_preview_video'])
+
+        # Valid edit save preserves both product video and colour video
+        form_obj = ProductAdminForm(instance=p)
+        post_data = {}
+        for k, f in form_obj.fields.items():
+            if k in ('video', 'image', 'sub_categories', 'pair_with', 'occasions_list', 'metal_finish_list'):
+                continue
+            val = form_obj.initial.get(k)
+            if isinstance(val, bool):
+                if val:
+                    post_data[k] = 'on'
+            elif val is not None:
+                post_data[k] = str(val)
+        post_data.update({
+            'title': 'Studs Updated',
+            'gallery_images-TOTAL_FORMS': '0',
+            'gallery_images-INITIAL_FORMS': '0',
+            'gallery_images-MIN_NUM_FORMS': '0',
+            'gallery_images-MAX_NUM_FORMS': '1000',
+            'product_variants_payload': _json.dumps([{
+                'id': c.id, 'name': 'Gold', 'sku': c.sku, 'hex_code': '#D4AF37',
+                'price': '499.00', 'mrp': '699.00', 'special_offer_price': '', 'stock': 5,
+                'is_available': True, 'show_preview_video': True, 'order': 1,
+                'primary_image_choice': None, 'gallery_order': [], 'deleted_gallery_ids': [],
+                'uploaded_public_ids': [], 'video_public_id': str(c.video),
+                'video_deleted': False, 'delete': False,
+            }]),
+        })
+        r_ok = client.post(f'/admin/store/product/{p.pk}/change/', post_data)
+        self.assertEqual(r_ok.status_code, 302)
+        p.refresh_from_db()
+        c.refresh_from_db()
+        self.assertEqual(p.video.name, 'videos/base_clip')
+        self.assertEqual(c.video.name, 'videos/col_clip')
+        self.assertTrue(c.show_preview_video)
+
+    def test_admin_save_handles_duplicate_variant_names_and_null_order(self):
+        import json as _json
+        from store.admin import ProductAdminForm
+
+        p = Product.objects.create(
+            category=self.cat, title='Resilient Ring', sku='RR-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=10, is_active=True,
+        )
+        ProductColor.objects.create(product=p, name='Gold', stock=3, is_available=True)
+
+        client = Client()
+        client.force_login(self.admin_user)
+
+        form_obj = ProductAdminForm(instance=p)
+        post_data = {}
+        for k, f in form_obj.fields.items():
+            if k in ('video', 'image', 'sub_categories', 'pair_with', 'occasions_list', 'metal_finish_list'):
+                continue
+            val = form_obj.initial.get(k)
+            if isinstance(val, bool):
+                if val:
+                    post_data[k] = 'on'
+            elif val is not None:
+                post_data[k] = str(val)
+
+        post_data.update({
+            'gallery_images-TOTAL_FORMS': '0',
+            'gallery_images-INITIAL_FORMS': '0',
+            'gallery_images-MIN_NUM_FORMS': '0',
+            'gallery_images-MAX_NUM_FORMS': '1000',
+            'product_variants_payload': _json.dumps([
+                {
+                    'id': None, 'name': 'Gold', 'sku': 'RR-01-GLD', 'hex_code': '#D4AF37',
+                    'price': '499.00', 'mrp': '699.00', 'special_offer_price': '', 'stock': None,
+                    'is_available': True, 'show_preview_video': False, 'order': None,
+                    'primary_image_choice': None, 'gallery_order': [], 'deleted_gallery_ids': ['bad'],
+                    'uploaded_public_ids': [], 'video_public_id': '', 'video_deleted': False, 'delete': False,
+                },
+            ]),
+        })
+        r = client.post(f'/admin/store/product/{p.pk}/change/', post_data)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(p.colors.count(), 1)
+
+    def test_gallery_inline_color_choices_scoped_to_product(self):
+        from django.contrib.admin.sites import site
+        from django.test import RequestFactory
+        from store.admin import ProductGalleryInline
+        from store.models import ProductGallery
+
+        p1 = Product.objects.create(
+            category=self.cat, title='Ring One', sku='R1-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=5, is_active=True,
+        )
+        p2 = Product.objects.create(
+            category=self.cat, title='Ring Two', sku='R2-01',
+            price=Decimal('499.00'), mrp=Decimal('699.00'), stock=5, is_active=True,
+        )
+        c1 = ProductColor.objects.create(product=p1, name='Gold', stock=5, is_available=True)
+        ProductColor.objects.create(product=p2, name='Silver', stock=5, is_available=True)
+
+        inline = ProductGalleryInline(Product, site)
+        db_field = ProductGallery._meta.get_field('color')
+        rf = RequestFactory()
+
+        req_change = rf.get(f'/admin/store/product/{p1.pk}/change/')
+        req_change.user = self.admin_user
+        ff_change = inline.formfield_for_foreignkey(db_field, req_change)
+        self.assertEqual(list(ff_change.queryset), [c1])
+
+        req_add = rf.get('/admin/store/product/add/')
+        req_add.user = self.admin_user
+        ff_add = inline.formfield_for_foreignkey(db_field, req_add)
+        self.assertEqual(list(ff_add.queryset), [])
+
+
+
+
+
+class OwnerDashboardTests(TestCase):
+    """The dashboard, Inventory and Payments pages inside /admin/."""
+
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_superuser(username='boss', email='boss@example.com', password='BossPass!1')
+        self.shopper = User.objects.create_user(username='shopper', email='shopper@example.com', password='ShopPass!1')
+        self.cat = Category.objects.create(name='Rings', slug='rings')
+        self.prod = Product.objects.create(category=self.cat, title='Halo Ring', sku='HR-1', price=Decimal('900.00'), stock=7)
+        self.gold = ProductColor.objects.create(product=self.prod, name='Gold', stock=2, order=1)
+        self.silver = ProductColor.objects.create(product=self.prod, name='Silver', stock=5, order=2)
+        self.plain = Product.objects.create(category=self.cat, title='Plain Band', sku='PB-1', price=Decimal('400.00'), stock=1)
+        self.c = Client()
+        self.c.force_login(self.admin)
+
+    def _order(self, **kw):
+        data = dict(user=self.shopper, full_name='Asha Rao', email='shopper@example.com', mobile_number='9876543210',
+                    shipping_address='1 Main Road', city='Delhi', postal_code='110001', amount_paid=Decimal('900.00'))
+        data.update(kw)
+        return Order.objects.create(**data)
+
+    def test_dashboard_inventory_and_payments_pages_open(self):
+        self._order(is_paid=True)
+        for url in ('/admin/', '/admin/inventory/', '/admin/payments/', '/admin/payments/?tab=refund&range=all'):
+            r = self.c.get(url)
+            self.assertEqual(r.status_code, 200, url)
+        self.assertContains(self.c.get('/admin/'), 'Stock alerts')
+
+    def test_regular_customers_cannot_open_them(self):
+        c = Client()
+        c.force_login(self.shopper)
+        for url in ('/admin/inventory/', '/admin/payments/'):
+            self.assertNotEqual(c.get(url).status_code, 200, url)
+
+    def test_inventory_saves_stock_as_a_change_and_updates_product_total(self):
+        url = '/admin/inventory/'
+        # A sale happens (gold 2 -> 1) while the page still shows 2; the owner then sets gold to 4.
+        ProductColor.objects.filter(pk=self.gold.pk).update(stock=1)
+        r = self.c.post(url, {
+            f's_c_{self.gold.pk}': '4', f'o_c_{self.gold.pk}': '2',
+            f's_c_{self.silver.pk}': '5', f'o_c_{self.silver.pk}': '5',     # unchanged -> ignored
+            f's_p_{self.plain.pk}': '9', f'o_p_{self.plain.pk}': '1',
+        })
+        self.assertEqual(r.status_code, 302)
+        self.gold.refresh_from_db(); self.silver.refresh_from_db(); self.plain.refresh_from_db(); self.prod.refresh_from_db()
+        self.assertEqual(self.gold.stock, 3)      # 1 (after the sale) + (4 - 2) = 3, the sale is not lost
+        self.assertEqual(self.silver.stock, 5)
+        self.assertEqual(self.plain.stock, 9)
+        self.assertEqual(self.prod.stock, 8)      # product total = 3 + 5
+
+    def test_inventory_rejects_bad_numbers(self):
+        self.c.post('/admin/inventory/', {f's_c_{self.gold.pk}': '-3', f'o_c_{self.gold.pk}': '2'})
+        self.c.post('/admin/inventory/', {f's_c_{self.gold.pk}': 'abc', f'o_c_{self.gold.pk}': '2'})
+        self.gold.refresh_from_db()
+        self.assertEqual(self.gold.stock, 2)
+
+    def test_refund_list_and_mark_refunded(self):
+        paid_then_cancelled = self._order(is_paid=True, status='CANCELLED')
+        self.assertContains(self.c.get('/admin/payments/?tab=refund&range=all'), paid_then_cancelled.order_code)
+        self.c.post('/admin/payments/', {'mark_refunded': paid_then_cancelled.pk})
+        paid_then_cancelled.refresh_from_db()
+        self.assertIsNotNone(paid_then_cancelled.refunded_at)
+        self.assertNotContains(self.c.get('/admin/payments/?tab=refund&range=all'),
+                               f'name="mark_refunded" value="{paid_then_cancelled.pk}"')
+
+    def test_editing_a_colour_in_the_admin_list_updates_the_product_total(self):
+        from store.inventory import recalc_product_stock
+        ProductColor.objects.filter(pk=self.gold.pk).update(stock=10)
+        recalc_product_stock(self.prod.pk)
+        self.prod.refresh_from_db()
+        self.assertEqual(self.prod.stock, 15)
+
+
+class CancelWindowTests(TestCase):
+    """Customers may cancel only inside the 1-hour window; the My Orders page shows a countdown."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('cw', 'cw@example.com', 'pass12345')
+        self.c = Client()
+        self.c.login(username='cw', password='pass12345')
+
+    def _order(self, minutes_ago):
+        from datetime import timedelta
+        from django.utils import timezone
+        o = Order.objects.create(
+            user=self.user, full_name='Riya Sharma', email='cw@example.com', mobile_number='9876543210',
+            shipping_address='22B Connaught Place', city='New Delhi, Delhi', postal_code='110001',
+            amount_paid=Decimal('500.00'), payment_method='RAZORPAY', payment_state='AWAITING',
+        )
+        Order.objects.filter(pk=o.pk).update(date_ordered=timezone.now() - timedelta(minutes=minutes_ago))
+        o.refresh_from_db()
+        return o
+
+    def test_window_is_one_hour(self):
+        self.assertEqual(Order.CANCEL_WINDOW_HOURS, 1)
+        self.assertTrue(self._order(59).can_customer_cancel)
+        self.assertFalse(self._order(61).can_customer_cancel)
+
+    def test_cannot_cancel_after_the_window(self):
+        from unittest.mock import patch
+        late = self._order(120)
+        with patch('store.emails.send_resend_email', return_value=True):
+            self.c.post(reverse('store:cancel_order', args=[late.pk]))
+        late.refresh_from_db()
+        self.assertNotEqual(late.status, 'CANCELLED')
+
+    def test_can_cancel_inside_the_window(self):
+        from unittest.mock import patch
+        fresh = self._order(10)
+        with patch('store.emails.send_resend_email', return_value=True):
+            self.c.post(reverse('store:cancel_order', args=[fresh.pk]))
+        fresh.refresh_from_db()
+        self.assertEqual(fresh.status, 'CANCELLED')
+
+    def test_my_orders_shows_countdown_or_closed_note(self):
+        fresh = self._order(10)
+        page = self.c.get(reverse('store:my_orders'))
+        self.assertContains(page, 'data-deadline-ts="')
+        self.assertContains(page, 'data-window-sec="3600"')
+        fresh.delete()
+        self._order(120)
+        page = self.c.get(reverse('store:my_orders'))
+        self.assertNotContains(page, 'data-deadline-ts="')
+        self.assertContains(page, 'Cancellation window (1 hour) has closed')
+
+
+class AdminHomeLayoutTests(TestCase):
+    """The admin home is split into tabs so the owner does not have to scroll."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(username='boss2', email='b2@example.com', password='BossPass!1')
+        self.c = Client()
+        self.c.force_login(self.admin)
+
+    def test_home_has_tabs_and_grouped_sections(self):
+        page = self.c.get('/admin/')
+        self.assertEqual(page.status_code, 200)
+        for text in ('mc-tabs', 'data-tab="sections"', 'data-tab="activity"', 'Orders &amp; customers',
+                     'Products &amp; categories', 'Login &amp; security'):
+            self.assertContains(page, text)
+        self.assertContains(page, '/admin/store/order/')
+        self.assertContains(page, '/admin/store/product/add/')
