@@ -1609,6 +1609,11 @@ class Order(models.Model):
     payment_screenshot = models.ImageField(upload_to='payments/', blank=True, null=True,
                                            help_text="Uploaded by the customer after paying on Paytm.")
     payment_submitted_at = models.DateTimeField(null=True, blank=True)
+    # Razorpay references, saved when a payment succeeds (used to find and refund a payment)
+    razorpay_order_id = models.CharField(max_length=64, blank=True, default='')
+    razorpay_payment_id = models.CharField(max_length=64, blank=True, default='')
+    # Set when the shop owner has paid a refund back (hides the order from the "Refund needed" list)
+    refunded_at = models.DateTimeField(null=True, blank=True)
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
     tracking_number = models.CharField(max_length=100, blank=True)
@@ -1636,16 +1641,19 @@ class Order(models.Model):
             self.payment_state = 'VERIFYING'
         super().save(*args, **kwargs)
 
+    # The ONE place that sets how long a customer may cancel after placing an order.
+    CANCEL_WINDOW_HOURS = 1
+
     @property
     def cancel_deadline(self):
-        """Deadline (5 hours after placement) until which the customer can cancel."""
+        """Deadline (CANCEL_WINDOW_HOURS after placement) until which the customer can cancel."""
         if self.status not in ('PENDING', 'CONFIRMED') or not self.date_ordered:
             return None
-        return self.date_ordered + timezone.timedelta(hours=5)
+        return self.date_ordered + timezone.timedelta(hours=self.CANCEL_WINDOW_HOURS)
 
     @property
     def can_customer_cancel(self):
-        """Customers can cancel PENDING/CONFIRMED orders only within 5 hours of placing them."""
+        """Customers can cancel PENDING/CONFIRMED orders only within CANCEL_WINDOW_HOURS of placing them."""
         deadline = self.cancel_deadline
         if not deadline:
             return False

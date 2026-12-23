@@ -1,0 +1,74 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Payments</div>{% endblock %}
+
+{% block content %}
+<h1>Payments</h1>
+<p class="mc-note">Money is counted as received only for paid orders that were not cancelled. Razorpay payment IDs appear for new payments.</p>
+
+<div class="mc-pills">
+  <span style="align-self:center;font-weight:600">Period:</span>
+  <a href="?tab={{ tab }}&amp;range=today{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="{% if span == 'today' %}on{% endif %}">Today</a>
+  <a href="?tab={{ tab }}&amp;range=7{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="{% if span == '7' %}on{% endif %}">7 days</a>
+  <a href="?tab={{ tab }}&amp;range=30{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="{% if span == '30' %}on{% endif %}">30 days</a>
+  <a href="?tab={{ tab }}&amp;range=all{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="{% if span == 'all' %}on{% endif %}">All time</a>
+</div>
+
+<div class="mc-tiles">
+  <a class="mc-tile ok" href="?tab=paid&amp;range={{ span }}"><span class="n">&#8377;{{ summary.paid.amount|floatformat:"0g" }}</span><span class="l">Received ({{ summary.paid.count }} orders)</span></a>
+  <a class="mc-tile {% if summary.awaiting.count %}warn{% else %}zero{% endif %}" href="?tab=awaiting&amp;range={{ span }}"><span class="n">&#8377;{{ summary.awaiting.amount|floatformat:"0g" }}</span><span class="l">Awaiting payment ({{ summary.awaiting.count }})</span></a>
+  <a class="mc-tile {% if summary.refund.count %}bad{% else %}zero{% endif %}" href="?tab=refund&amp;range={{ span }}"><span class="n">&#8377;{{ summary.refund.amount|floatformat:"0g" }}</span><span class="l">Refunds to pay back ({{ summary.refund.count }})</span></a>
+  <a class="mc-tile zero" href="?tab=rejected&amp;range={{ span }}"><span class="n">{{ summary.rejected.count }}</span><span class="l">Payments rejected</span></a>
+</div>
+
+<div class="mc-pills">
+  <a href="?tab=all&amp;range={{ span }}" class="{% if tab == 'all' %}on{% endif %}">All orders ({{ total_orders }})</a>
+  <a href="?tab=paid&amp;range={{ span }}" class="{% if tab == 'paid' %}on{% endif %}">Paid</a>
+  <a href="?tab=awaiting&amp;range={{ span }}" class="{% if tab == 'awaiting' %}on{% endif %}">Awaiting</a>
+  <a href="?tab=refund&amp;range={{ span }}" class="{% if tab == 'refund' %}on{% endif %}">Refund needed</a>
+  <a href="?tab=rejected&amp;range={{ span }}" class="{% if tab == 'rejected' %}on{% endif %}">Rejected</a>
+</div>
+
+<form method="get" class="mc-bar">
+  <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="range" value="{{ span }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name, email, phone, order no. or payment ID">
+  <input type="submit" value="Search">
+</form>
+
+{% if tab == 'refund' %}
+<p class="mc-note"><b>How to refund:</b> open the Razorpay Dashboard &rarr; Transactions &rarr; Payments, find the payment ID shown below, press <b>Refund</b>. Then press <b>Mark refunded</b> here so it leaves this list.</p>
+{% endif %}
+
+<table class="mc-table">
+  <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th class="num">Amount</th><th>Payment</th><th>Razorpay payment ID</th>{% if tab == 'refund' and can_edit %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for o in page.object_list %}
+    <tr>
+      <td><a href="{% url 'admin:store_order_change' o.pk %}">{{ o.order_code }}</a></td>
+      <td>{{ o.date_ordered|date:"d M Y, H:i" }}</td>
+      <td>{{ o.full_name }}<br><span style="color:var(--body-quiet-color);font-size:12.5px">{{ o.email }}</span></td>
+      <td class="num">&#8377;{{ o.amount_paid|floatformat:"2g" }}</td>
+      <td>
+        {% if o.status == "CANCELLED" %}<span class="mc-badge grey">Cancelled</span>{% if o.is_paid or o.razorpay_payment_id %}{% if o.refunded_at %}<span class="mc-badge ok">Refunded</span>{% else %}<span class="mc-badge bad">Refund needed</span>{% endif %}{% endif %}
+        {% elif o.is_paid %}<span class="mc-badge ok">Paid</span>
+        {% elif o.payment_state == "REJECTED" %}<span class="mc-badge bad">Rejected</span>
+        {% else %}<span class="mc-badge low">Awaiting</span>{% endif %}
+      </td>
+      <td><code>{{ o.razorpay_payment_id|default:"-" }}</code></td>
+      {% if tab == 'refund' and can_edit %}
+      <td>{% if not o.refunded_at %}<form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="mark_refunded" value="{{ o.pk }}"><input type="submit" value="Mark refunded"></form>{% endif %}</td>
+      {% endif %}
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="mc-empty" style="padding:18px">No orders here.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if page.has_other_pages %}
+<p style="margin-top:14px">
+  {% if page.has_previous %}<a class="button" href="?tab={{ tab }}&amp;range={{ span }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}&amp;page={{ page.previous_page_number }}">&larr; Newer</a>{% endif %}
+  Page {{ page.number }} of {{ page.paginator.num_pages }}
+  {% if page.has_next %}<a class="button" href="?tab={{ tab }}&amp;range={{ span }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}&amp;page={{ page.next_page_number }}">Older &rarr;</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

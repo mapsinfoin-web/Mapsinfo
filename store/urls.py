@@ -36,6 +36,7 @@ urlpatterns = [
     path('terms-and-conditions/', views.terms_conditions, name='terms'),
     path('buy/<int:pk>/', views.buy_now, name='buy_now'),
     path('search/', views.search_products, name='search'),
+    path('newsletter/', views.newsletter_subscribe, name='newsletter_subscribe'),
     path('sale/', views.sale_products, name='sale'),
     # Wishlist
     path('wishlist/', views.wishlist, name='wishlist'),
@@ -47,5 +48,6 @@ urlpatterns = [
     path('api/create-order/', views.api_create_order, name='api_create_order_slash'),
     path('api/verify-payment', views.api_verify_payment, name='api_verify_payment'),
     path('api/verify-payment/', views.api_verify_payment, name='api_verify_payment_slash'),
+    path('api/razorpay-webhook/', views.razorpay_webhook, name='razorpay_webhook'),
     path('404/', views.page_not_found, name='404'),
 ]

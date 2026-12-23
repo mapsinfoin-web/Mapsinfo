@@ -652,7 +652,7 @@
             line-height: 1.2;
         }
         .tier-tag.save {
-            color: #059669;
+            color: #047857;
             font-weight: 700;
         }
         .tier-tag.mega {
@@ -681,7 +681,7 @@
         }
         .tiered-old-total {
             font-size: 13px;
-            color: #94a3b8;
+            color: #64748B;
             text-decoration: line-through;
         }
         .tiered-final-total {
@@ -990,7 +990,7 @@
         }
         .swatch-stock-badge.low {
             background: #fef3c7;
-            color: #d97706;
+            color: #B45309;
         }
         .disabled-btn {
             opacity: 0.55 !important;
@@ -1571,7 +1571,7 @@
             text-transform: uppercase;
         }
         .complete-look-title i {
-            color: #d97706;
+            color: #B45309;
             font-size: 15px;
         }
         .complete-look-badge {
@@ -1697,7 +1697,7 @@
         .combo-saved-label {
             font-size: 12px;
             font-weight: 600;
-            color: #16a34a;
+            color: #15803D;
         }
         .combo-add-btn {
             background: #C6A66B;
@@ -2358,7 +2358,7 @@
         .review-buyer-badge {
             font-size: 11px;
             font-weight: 600;
-            color: #059669;
+            color: #047857;
             display: inline-flex;
             align-items: center;
             gap: 4px;
@@ -2369,7 +2369,7 @@
         }
         .review-date {
             font-size: 12px;
-            color: #94a3b8;
+            color: #64748B;
         }
         .review-stars-row {
             display: flex;
@@ -2452,7 +2452,7 @@
         }
         .helpful-vote-btn.voted {
             background: #ecfdf5;
-            color: #059669;
+            color: #047857;
             border-color: #6ee7b7;
         }
 
@@ -2985,7 +2985,7 @@
                     <span>{{ rating_stats.average }}</span>
                     <span style="color:#b45309; font-weight:500;">({{ rating_stats.total }} Review{{ rating_stats.total|pluralize }})</span>
                 </a>
-                <span class="rating-verified-tag" style="font-size:12px; color:#059669; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                <span class="rating-verified-tag" style="font-size:12px; color:#047857; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
                     <i class="fas fa-check-circle"></i> 100% Verified Buyers
                 </span>
                 {% else %}
@@ -3218,7 +3218,7 @@
                                     {% if p.image %}<img src="{{ p.image.url }}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;" />{% endif %}
                                     <div>
                                         <div style="font-size:13.5px;font-weight:600;color:var(--ink);">{{ p.title }}</div>
-                                        <div style="font-size:12px;color:var(--muted);"><s>₹{{ p.price }}</s> <b style="color:#16a34a;">Save {{ offer.discount_percentage|floatformat:0 }}%</b></div>
+                                        <div style="font-size:12px;color:var(--muted);"><s>₹{{ p.price }}</s> <b style="color:#15803D;">Save {{ offer.discount_percentage|floatformat:0 }}%</b></div>
                                     </div>
                                 </div>
                                 <form action="{% url 'store:add_cart' p.id %}" method="POST" style="display:inline;margin:0;">
@@ -3450,7 +3450,7 @@
 
             <div class="notes">
                 <div class="note"><i class="fas fa-truck-fast"></i> Delhi NCR Atelier: Fast &amp; Insured Dispatch (Same-day before 1 PM)</div>
-                <div class="note"><i class="fas fa-shield-heart"></i> 7-Day Instant Replacement for Transit Defects &amp; Quality Guarantee</div>
+                <div class="note"><i class="fas fa-shield-heart"></i> Damaged in Transit? We Replace It &amp; Stand Behind Our Quality</div>
                 <div class="note"><i class="fas fa-qrcode"></i> Pay securely with Paytm QR / UPI &amp; Cards</div>
             </div>
         </div>
@@ -3499,7 +3499,7 @@
                     <i class="fas fa-wand-magic-sparkles"></i> Social Proof &middot; Real Customer Looks
                 </span>
                 <h2>Customer Reviews &amp; Styling Looks</h2>
-                <p>Verified buyers sharing feedback and how this jewellery pairs with sarees, lehengas, and everyday outfits.</p>
+                <p>Customers sharing feedback and how this jewellery pairs with sarees, lehengas, and everyday outfits.</p>
             </div>
             <button type="button" class="write-review-btn" onclick="openReviewModal()">
                 <i class="fas fa-pen-nib"></i> Write a Review &amp; Add Photo
@@ -3519,7 +3519,7 @@
                     <i class="fas fa-star"></i>
                     <i class="fas fa-star"></i>
                 </div>
-                <div class="overview-count">Based on {{ rating_stats.total }} verified buyer review{{ rating_stats.total|pluralize }}</div>
+                <div class="overview-count">Based on {{ rating_stats.total }} customer review{{ rating_stats.total|pluralize }}</div>
                 <div class="overview-badge">
                     <i class="fas fa-thumbs-up"></i> {{ rating_stats.recommended_pct }}% would recommend
                 </div>
@@ -3687,7 +3687,7 @@
                         <button type="button" class="helpful-vote-btn" onclick="voteHelpful({{ rev.pk }}, this)" title="Vote this review as helpful">
                             <i class="fas fa-thumbs-up"></i> Helpful (<span class="vote-cnt">{{ rev.helpful_count }}</span>)
                         </button>
-                        <span style="font-size:11.5px; color:#94a3b8;"><i class="fas fa-shield-alt"></i> MAPSCART Quality Verified</span>
+                        <span style="font-size:11.5px; color:#64748B;"><i class="fas fa-shield-alt"></i> MAPSCART Quality Verified</span>
                     </div>
                 </div>
                 {% endfor %}
@@ -3781,12 +3781,12 @@
                 <!-- FAQ 6 -->
                 <div class="pdp-faq-item">
                     <button class="pdp-faq-btn" type="button" aria-expanded="false">
-                        <span class="pdp-faq-title">What is your 7-day transit replacement policy?</span>
+                        <span class="pdp-faq-title">What if my piece arrives damaged?</span>
                         <span class="pdp-faq-icon"><i class="fas fa-chevron-down"></i></span>
                     </button>
                     <div class="pdp-faq-ans">
                         <div class="pdp-faq-ans-inner">
-                            If your piece arrives damaged or defective, send a photo or video to our WhatsApp (+91 99535 95557) within 7 days, and we will send a brand-new replacement immediately at no extra cost.
+                            If your piece arrives damaged or defective, send a photo or video to our WhatsApp (+91 99535 95557) as soon as you open the parcel, and we will send a brand-new replacement immediately at no extra cost.
                         </div>
                     </div>
                 </div>
@@ -3838,13 +3838,13 @@
 
                 <!-- Customer Email (Private) -->
                 <div class="form-group">
-                    <label class="form-label" for="reviewEmail">Email Address <span style="font-weight:normal; color:#94a3b8;">(Private, for purchase verification)</span></label>
+                    <label class="form-label" for="reviewEmail">Email Address <span style="font-weight:normal; color:#64748B;">(Private, for purchase verification)</span></label>
                     <input type="email" class="form-input" id="reviewEmail" name="email" placeholder="e.g. pooja@example.com" value="{% if request.user.is_authenticated %}{{ request.user.email }}{% endif %}">
                 </div>
 
                 <!-- Outfit Styled With -->
                 <div class="form-group">
-                    <label class="form-label" for="reviewOutfitTag">Outfit Styled With <span style="font-weight:normal; color:#94a3b8;">(Helps other shoppers)</span></label>
+                    <label class="form-label" for="reviewOutfitTag">Outfit Styled With <span style="font-weight:normal; color:#64748B;">(Helps other shoppers)</span></label>
                     <select class="form-select" id="reviewOutfitTag" name="outfit_tag">
                         <option value="">-- Select Outfit Type --</option>
                         <option value="Saree / Traditional">👗 Saree / Traditional</option>
@@ -3872,7 +3872,7 @@
 
                 <!-- Customer UGC Photo Upload -->
                 <div class="form-group">
-                    <label class="form-label">Upload Outfit Styling Photo <span style="font-weight:normal; color:#94a3b8;">(Optional)</span></label>
+                    <label class="form-label">Upload Outfit Styling Photo <span style="font-weight:normal; color:#64748B;">(Optional)</span></label>
                     <div class="file-upload-box" onclick="document.getElementById('reviewPhotoInput').click()">
                         <i class="fas fa-cloud-arrow-up" style="font-size:26px; color:#2563eb; margin-bottom:6px;"></i>
                         <p style="margin:0 0 4px; font-weight:600; font-size:13px; color:#1e293b;">Click to upload or drag &amp; drop photo</p>
@@ -3881,7 +3881,7 @@
                     </div>
                     <div class="preview-thumb-container" id="previewThumbContainer">
                         <img id="previewThumbImg" src="#" alt="Selected photo preview">
-                        <p style="font-size:11.5px; color:#059669; margin:4px 0 0;"><i class="fas fa-check-circle"></i> Photo ready to upload</p>
+                        <p style="font-size:11.5px; color:#047857; margin:4px 0 0;"><i class="fas fa-check-circle"></i> Photo ready to upload</p>
                     </div>
                 </div>
 
@@ -3912,7 +3912,7 @@
                 <div id="ugcModalStars" class="review-stars" style="margin-bottom:10px; font-size:15px;"></div>
                 <div id="ugcModalOutfit" style="margin-bottom:12px;"></div>
                 <p id="ugcModalReview" style="font-size:13.5px; color:#334155; line-height:1.6; margin:0 0 16px; flex:1;"></p>
-                <div style="border-top:1px solid #f1f5f9; padding-top:12px; font-size:11.5px; color:#94a3b8;">
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; font-size:11.5px; color:#64748B;">
                     <i class="fas fa-gem"></i> Authentic MAPSCART Customer Look
                 </div>
             </div>

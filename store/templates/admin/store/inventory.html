@@ -1,0 +1,72 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Inventory</div>{% endblock %}
+
+{% block content %}
+<h1>Inventory &amp; stock</h1>
+<p class="mc-note">Change a number and press <b>Save stock</b>. A sale that happens while this page is open is never overwritten. "Low" means {{ low_limit }} or fewer left.</p>
+
+<div class="mc-pills">
+  <a href="?status=all{% if filt.q %}&amp;q={{ filt.q|urlencode }}{% endif %}{% if filt.hidden %}&amp;hidden=1{% endif %}" class="{% if filt.status == 'all' %}on{% endif %}">All</a>
+  <a href="?status=out{% if filt.q %}&amp;q={{ filt.q|urlencode }}{% endif %}{% if filt.hidden %}&amp;hidden=1{% endif %}" class="{% if filt.status == 'out' %}on{% endif %}">Sold out ({{ n_out }})</a>
+  <a href="?status=low{% if filt.q %}&amp;q={{ filt.q|urlencode }}{% endif %}{% if filt.hidden %}&amp;hidden=1{% endif %}" class="{% if filt.status == 'low' %}on{% endif %}">Running low ({{ n_low }})</a>
+  <a href="?status=ok{% if filt.q %}&amp;q={{ filt.q|urlencode }}{% endif %}{% if filt.hidden %}&amp;hidden=1{% endif %}" class="{% if filt.status == 'ok' %}on{% endif %}">Well stocked ({{ n_ok }})</a>
+</div>
+
+<form method="get" class="mc-bar">
+  <input type="search" name="q" value="{{ filt.q }}" placeholder="Search name, SKU or colour">
+  <input type="hidden" name="status" value="{{ filt.status }}">
+  <label><input type="checkbox" name="hidden" value="1" {% if filt.hidden %}checked{% endif %}> Include hidden products</label>
+  <input type="submit" value="Search">
+</form>
+
+<form method="post" id="invForm">
+  {% csrf_token %}
+  <table class="mc-table">
+    <thead><tr><th>Product / colour</th><th>SKU</th><th>Status</th><th class="num">In stock</th></tr></thead>
+    <tbody>
+    {% for g in groups %}
+      <tr class="ph">
+        <td colspan="3"><a href="{% url 'admin:store_product_change' g.product.pk %}">{{ g.product.title }}</a>
+          {% if g.product.category %}<span class="mc-badge grey">{{ g.product.category.name }}</span>{% endif %}
+          {% if not g.product.is_active %}<span class="mc-badge grey">Hidden</span>{% endif %}</td>
+        <td class="num">Total {{ g.total }}</td>
+      </tr>
+      {% for ln in g.lines %}
+      <tr>
+        <td style="padding-left:28px">{{ ln.name }}{% if not ln.available %} <span class="mc-badge grey">Switched off</span>{% endif %}</td>
+        <td><code>{{ ln.sku|default:"-" }}</code></td>
+        <td>{% if ln.state == 'out' %}<span class="mc-badge out">Sold out</span>{% elif ln.state == 'low' %}<span class="mc-badge low">Low</span>{% else %}<span class="mc-badge ok">In stock</span>{% endif %}</td>
+        <td class="num">
+          {% if can_edit %}
+          <input type="hidden" name="o_{{ ln.kind }}_{{ ln.id }}" value="{{ ln.stock }}">
+          <input class="qty" type="number" min="0" max="100000" step="1" name="s_{{ ln.kind }}_{{ ln.id }}" value="{{ ln.stock }}" aria-label="Stock for {{ g.product.title }} {{ ln.name }}">
+          {% else %}{{ ln.stock }}{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    {% empty %}
+      <tr><td colspan="4" class="mc-empty" style="padding:18px">Nothing matches. Try another search or filter.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if can_edit and groups %}
+  <div class="mc-sticky">
+    <input type="submit" class="default" value="Save stock">
+    <span class="mc-note" id="invCount" style="margin:0">No changes yet</span>
+  </div>
+  {% endif %}
+</form>
+<script>
+(function () {
+  var form = document.getElementById('invForm'), out = document.getElementById('invCount');
+  if (!form) return;
+  form.addEventListener('input', function (e) {
+    if (!e.target.classList.contains('qty')) return;
+    var orig = form.querySelector('input[name="o_' + e.target.name.slice(2) + '"]');
+    e.target.closest('tr').classList.toggle('changed', orig && orig.value !== e.target.value);
+    var n = form.querySelectorAll('tr.changed').length;
+    if (out) out.textContent = n ? n + ' change' + (n > 1 ? 's' : '') + ' not saved yet' : 'No changes yet';
+  });
+})();
+</script>
+{% endblock %}

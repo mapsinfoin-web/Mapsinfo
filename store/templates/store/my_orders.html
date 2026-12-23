@@ -61,6 +61,15 @@
         .cancel-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 8px; vertical-align: bottom; }
         .cancel-countdown { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
         .cancel-countdown.expired { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
+        .cancel-countdown.warn { color: #9a3412; background: #ffedd5; border-color: #fdba74; }
+        .cancel-countdown.urgent { color: #991b1b; background: #fee2e2; border-color: #fca5a5; }
+        .cancel-bar { width: 100%; min-width: 190px; height: 6px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+        .cancel-bar > i { display: block; height: 100%; width: 100%; background: #16a34a; border-radius: 999px; transition: width .9s linear, background-color .3s; }
+        .cancel-countdown.warn ~ .cancel-bar > i { background: #ea580c; }
+        .cancel-countdown.urgent ~ .cancel-bar > i, .cancel-countdown.expired ~ .cancel-bar > i { background: #dc2626; }
+        .cancel-countdown .cancel-timer-text { font-size: 15px; letter-spacing: .3px; }
+        .cancel-closed { font-size: 12px; color: #64748B; margin-top: 8px; }
+        .cancel-closed i { margin-right: 4px; }
         .cancel-order-btn {
             position: relative;
             background: #fff;
@@ -275,15 +284,18 @@
                     {% endif %}
                     {% if order.can_customer_cancel %}
                     <div class="cancel-wrap" data-cancel-box>
-                        <div class="cancel-countdown" data-deadline-ts="{{ order.cancel_deadline|date:'U' }}">
+                        <div class="cancel-countdown" data-deadline-ts="{{ order.cancel_deadline|date:'U' }}" data-window-sec="{% widthratio 3600 1 order.CANCEL_WINDOW_HOURS %}" role="timer" aria-live="off">
                             <i class="fas fa-hourglass-half"></i>
-                            <span class="cancel-timer-label">Cancel within: <strong class="cancel-timer-text">--h --m --s</strong></span>
+                            <span class="cancel-timer-label">Time left to cancel: <strong class="cancel-timer-text">--:--</strong></span>
                         </div>
+                        <div class="cancel-bar" aria-hidden="true"><i></i></div>
                         <form method="POST" action="{% url 'store:cancel_order' order.id %}" onsubmit="return confirm('Cancel Order {{ order.order_code }}? This cannot be undone.');" style="margin:0;">
                             {% csrf_token %}
-                            <button type="submit" class="btn cancel-order-btn" title="Cancel order within 5 hours of placing" data-tooltip="You can cancel this order within 5 hours of placing (before shipping). This action cannot be undone."><i class="fas fa-times-circle"></i> Cancel Order</button>
+                            <button type="submit" class="btn cancel-order-btn" title="Cancel order within 1 hour of placing" data-tooltip="You can cancel this order within 1 hour of placing (before shipping). This action cannot be undone."><i class="fas fa-times-circle"></i> Cancel Order</button>
                         </form>
                     </div>
+                    {% elif order.status == 'PENDING' or order.status == 'CONFIRMED' %}
+                    <div class="cancel-closed"><i class="fas fa-clock"></i>Cancellation window (1 hour) has closed for this order.</div>
                     {% endif %}
                 </div>
             </div>
@@ -308,39 +320,48 @@ if (h) {
                 window.addEventListener('scroll', function () { h.classList.toggle('scrolled', window.scrollY > 10); }, { passive: true });
             }
 
-            // Live 5-hour cancellation countdown per eligible order
+            // Live cancellation countdown per eligible order (counts DOWN to zero).
+            // It uses the server's clock, so a wrong time on the customer's phone cannot change it.
             var countdowns = document.querySelectorAll('.cancel-countdown[data-deadline-ts]');
             if (countdowns.length) {
+                var serverNowMs = parseInt('{% now "U" %}', 10) * 1000;
+                var clockOffsetMs = serverNowMs ? (serverNowMs - Date.now()) : 0;
                 function pad2(n) { return n < 10 ? '0' + n : String(n); }
+                function fmt(sec) {
+                    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+                    return h > 0 ? (h + 'h ' + pad2(m) + 'm ' + pad2(s) + 's') : (pad2(m) + 'm ' + pad2(s) + 's');
+                }
                 function updateCountdowns() {
-                    var nowMs = Date.now();
+                    var nowMs = Date.now() + clockOffsetMs;
                     countdowns.forEach(function (el) {
                         var deadlineSec = parseInt(el.getAttribute('data-deadline-ts'), 10);
+                        var windowSec = parseInt(el.getAttribute('data-window-sec'), 10) || 3600;
                         if (!deadlineSec) return;
                         var diffSec = Math.floor((deadlineSec * 1000 - nowMs) / 1000);
                         var timerText = el.querySelector('.cancel-timer-text');
                         var label = el.querySelector('.cancel-timer-label');
                         var box = el.closest('[data-cancel-box]');
                         var btn = box ? box.querySelector('.cancel-order-btn') : null;
+                        var bar = box ? box.querySelector('.cancel-bar > i') : null;
 
                         if (diffSec <= 0) {
+                            el.classList.remove('warn', 'urgent');
                             el.classList.add('expired');
-                            if (label) label.textContent = 'Cancellation window closed (5h elapsed)';
+                            if (label) label.textContent = 'Cancellation window closed';
+                            if (bar) bar.style.width = '0%';
                             if (btn) {
                                 btn.disabled = true;
                                 btn.style.opacity = '0.5';
                                 btn.style.cursor = 'not-allowed';
-                                btn.setAttribute('data-tooltip', 'Cancellation window closed (5 hours elapsed).');
+                                btn.setAttribute('data-tooltip', 'Cancellation window closed (1 hour has passed).');
                             }
                             return;
                         }
 
-                        var hrs = Math.floor(diffSec / 3600);
-                        var mins = Math.floor((diffSec % 3600) / 60);
-                        var secs = diffSec % 60;
-                        if (timerText) {
-                            timerText.textContent = pad2(hrs) + 'h ' + pad2(mins) + 'm ' + pad2(secs) + 's';
-                        }
+                        if (timerText) timerText.textContent = fmt(diffSec);
+                        if (bar) bar.style.width = Math.max(0, Math.min(100, (diffSec / windowSec) * 100)) + '%';
+                        el.classList.toggle('urgent', diffSec <= 300);
+                        el.classList.toggle('warn', diffSec > 300 && diffSec <= 900);
                     });
                 }
                 updateCountdowns();

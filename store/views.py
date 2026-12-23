@@ -1,9 +1,11 @@
+import logging
 import re
 import time
+import unicodedata
 import uuid
-from django.utils.html import escape, strip_tags
+from django.utils.html import strip_tags
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 import random
@@ -15,7 +17,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django import forms
 from django.urls import reverse
 from django.utils import timezone
-from urllib.parse import quote
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -41,6 +42,7 @@ from .offers import (
     get_quantity_offer_for_product, gift_slots_left, live_offers, live_quantity_offers, offer_by_main, sync_gifts,
 )
 
+logger = logging.getLogger(__name__)
 
 from .inventory import OutOfStock, available_quantity, resolve_variant, take as take_stock  # noqa: E402
 
@@ -163,13 +165,6 @@ def all_products(request):
         'user_wishlist': user_wishlist,
     })
 
-def home(request):
-    recent_products = attach_offers(list(Product.objects.filter(is_active=True).order_by('-created')[:4]))
-    return render(request, 'store/home.html', {
-        'recent_products': recent_products,
-
-    })
-
 # Trust words shown on every product page.
 # The first three are shown on EVERY product. Each product also gets a few extra words picked
 # from the pool below. The pick is "random" but fixed per product (it does not change on refresh).
@@ -183,7 +178,7 @@ TRUST_POOL = [
     ('fa-wand-magic-sparkles', 'Anti-Tarnish Finish'),
     ('fa-hand-holding-heart', 'Handcrafted Design'),
     ('fa-lock', 'Secure Payment'),
-    ('fa-rotate-left', '7-Day Replacement'),
+    ('fa-headset', 'Quick WhatsApp Support'),
     ('fa-heart', 'Customer Favourite'),
     ('fa-box-open', 'Velvet Packaging'),
     ('fa-sun', 'Everyday Wear'),
@@ -342,12 +337,20 @@ def add_product_review(request, pk):
     """
     product = get_object_or_404(Product, pk=pk, is_active=True)
 
-    name = request.POST.get('name', '').strip()
-    email = request.POST.get('email', '').strip()
+    # Trim to the database column sizes (a too-long value used to crash the save) and strip HTML
+    name = strip_tags(request.POST.get('name', '')).strip()[:120]
+    email = request.POST.get('email', '').strip()[:254]
     rating_raw = request.POST.get('rating', '5').strip()
-    headline = request.POST.get('headline', '').strip()
-    review_text = request.POST.get('review_text', '').strip()
+    headline = strip_tags(request.POST.get('headline', '')).strip()[:200]
+    review_text = strip_tags(request.POST.get('review_text', '')).strip()[:3000]
     outfit_tag = request.POST.get('outfit_tag', '').strip()
+    if outfit_tag not in {choice[0] for choice in ProductReview.OUTFIT_TAG_CHOICES}:
+        outfit_tag = ''
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError:
+            email = ''   # the email is optional and private: drop an invalid one instead of failing
     uploaded_image = request.FILES.get('image')
 
     is_ajax = (
@@ -1336,38 +1339,27 @@ def api_create_order(request):
     if payload is None:
         return JsonResponse({'error': 'Invalid JSON payload.'}, status=400)
 
+    # Only a signed-in customer paying for one of their OWN orders may create a Razorpay order.
+    # (Before, anyone could create orders of any amount on the shop's Razorpay account.)
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required.'}, status=401)
     django_order_id = payload.get('django_order_id')
-    order = None
-    if django_order_id is not None and str(django_order_id).strip() != '':
-        if not request.user.is_authenticated:
-            return JsonResponse({'error': 'Authentication required.'}, status=401)
-        try:
-            order_pk = int(django_order_id)
-        except (TypeError, ValueError):
-            return JsonResponse({'error': 'Invalid order ID.'}, status=400)
+    if django_order_id is None or str(django_order_id).strip() == '':
+        return JsonResponse({'error': 'Order ID is required.'}, status=400)
+    try:
+        order_pk = int(django_order_id)
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'Invalid order ID.'}, status=400)
 
-        order = Order.objects.filter(pk=order_pk, user=request.user).first()
-        if not order:
-            return JsonResponse({'error': 'Order not found.'}, status=404)
-        if order.status == 'CANCELLED' or order.is_paid:
-            return JsonResponse({'error': 'This order cannot be paid.'}, status=400)
+    order = Order.objects.filter(pk=order_pk, user=request.user).first()
+    if not order:
+        return JsonResponse({'error': 'Order not found.'}, status=404)
+    if order.status == 'CANCELLED' or order.is_paid:
+        return JsonResponse({'error': 'This order cannot be paid.'}, status=400)
 
-        amount_paise = int((order.amount_paid * Decimal('100')).quantize(Decimal('1')))
-        currency = 'INR'
-        receipt = f"order_{order.pk}"
-    else:
-        raw_amount = payload.get('amount')
-        if raw_amount is None or isinstance(raw_amount, bool):
-            return JsonResponse({'error': 'Amount in paise is required (minimum 100 paise).'}, status=400)
-        try:
-            amount_paise = int(raw_amount)
-            if isinstance(raw_amount, float) and raw_amount != amount_paise:
-                return JsonResponse({'error': 'Amount must be an integer in paise.'}, status=400)
-        except (TypeError, ValueError):
-            return JsonResponse({'error': 'Invalid amount. Provide an integer amount in paise.'}, status=400)
-
-        currency = str(payload.get('currency') or 'INR').strip().upper()
-        receipt = str(payload.get('receipt') or f"rcpt_{uuid.uuid4().hex[:12]}").strip()[:40]
+    amount_paise = int((order.amount_paid * Decimal('100')).quantize(Decimal('1')))
+    currency = 'INR'
+    receipt = f"order_{order.pk}"
 
     if amount_paise < MIN_ORDER_AMOUNT_PAISE:
         return JsonResponse(
@@ -1403,6 +1395,87 @@ def api_create_order(request):
         'currency': rz_order['currency'],
         'key_id': key_id,
     })
+
+
+def _order_meta_from_razorpay(razorpay_order_id):
+    """Look a Razorpay order up on Razorpay and map it to our shop order via its receipt ("order_<id>")."""
+    from .razorpay_service import fetch_razorpay_order
+    remote = fetch_razorpay_order(razorpay_order_id)
+    receipt = str((remote or {}).get('receipt') or '')
+    m = re.fullmatch(r'order_(\d+)', receipt)
+    if not m:
+        return None
+    return {'django_order_id': int(m.group(1)), 'amount': remote.get('amount')}
+
+
+@csrf_exempt
+@require_POST
+def razorpay_webhook(request):
+    """Razorpay calls this by itself when a payment succeeds, even if the customer closed the browser.
+
+    Setup: Razorpay Dashboard > Settings > Webhooks > Add. URL: https://<your-site>/api/razorpay-webhook/
+    Event: order.paid. Secret: the same text as RAZORPAY_WEBHOOK_SECRET in the environment variables.
+    """
+    import hashlib
+    import hmac
+    import json
+
+    secret = getattr(settings, 'RAZORPAY_WEBHOOK_SECRET', '')
+    if not secret:
+        return JsonResponse({'ok': False, 'error': 'Webhook is not configured.'}, status=503)
+
+    signature = request.headers.get('X-Razorpay-Signature', '')
+    expected = hmac.new(secret.encode('utf-8'), request.body, hashlib.sha256).hexdigest()
+    if not signature or not hmac.compare_digest(expected, signature):
+        return JsonResponse({'ok': False, 'error': 'Bad signature.'}, status=400)
+
+    try:
+        event = json.loads(request.body.decode('utf-8'))
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'ok': False, 'error': 'Invalid JSON.'}, status=400)
+
+    if event.get('event') != 'order.paid':
+        return JsonResponse({'ok': True, 'ignored': True})   # other events: nothing to do
+
+    try:
+        rz_order = event['payload']['order']['entity']
+        payment = event['payload']['payment']['entity']
+    except (KeyError, TypeError):
+        return JsonResponse({'ok': False, 'error': 'Unexpected payload.'}, status=400)
+
+    m = re.fullmatch(r'order_(\d+)', str(rz_order.get('receipt') or ''))
+    if not m:
+        return JsonResponse({'ok': True, 'ignored': True})   # not one of this shop's orders
+
+    with transaction.atomic():
+        order = Order.objects.select_for_update().filter(pk=int(m.group(1))).first()
+        if order is None:
+            return JsonResponse({'ok': True, 'ignored': True})
+        expected_paise = int((order.amount_paid * Decimal('100')).quantize(Decimal('1')))
+        if rz_order.get('amount_paid') != expected_paise or rz_order.get('currency') != 'INR':
+            logger.error("Webhook amount mismatch for order %s (paid %s, expected %s).",
+                         order.pk, rz_order.get('amount_paid'), expected_paise)
+            return JsonResponse({'ok': False, 'error': 'Amount mismatch.'}, status=400)
+        if order.status == 'CANCELLED':
+            logger.error("PAID BUT CANCELLED: order %s received Razorpay payment %s. Refund it in the Razorpay Dashboard.",
+                         order.pk, payment.get('id'))
+            if not order.razorpay_payment_id:
+                order.razorpay_order_id = str(rz_order.get('id') or '')[:64]
+                order.razorpay_payment_id = str(payment.get('id') or '')[:64]
+                order.save(update_fields=['razorpay_order_id', 'razorpay_payment_id'])   # shows under Admin > Payments > Refund needed
+            return JsonResponse({'ok': True, 'cancelled_order': True})
+        if not order.is_paid:
+            order.payment_method = 'RAZORPAY'
+            order.is_paid = True
+            order.payment_state = 'CONFIRMED'
+            order.payment_submitted_at = timezone.now()
+            order.payment_rejection_reason = ''
+            order.razorpay_order_id = str(rz_order.get('id') or '')[:64]
+            order.razorpay_payment_id = str(payment.get('id') or '')[:64]
+            if order.status == 'PENDING':
+                order.status = 'CONFIRMED'
+            order.save()
+    return JsonResponse({'ok': True})
 
 
 @csrf_exempt
@@ -1441,21 +1514,10 @@ def api_verify_payment(request):
     order_meta = cache.get(f"rzp_order:{razorpay_order_id}") or rzp_map.get(razorpay_order_id)
 
     req_django_order_id = payload.get('django_order_id')
-    if not order_meta and req_django_order_id is not None and str(req_django_order_id).strip() != '' and request.user.is_authenticated:
-        try:
-            fallback_pk = int(req_django_order_id)
-            fallback_order = Order.objects.filter(pk=fallback_pk, user=request.user).first()
-            if fallback_order:
-                from .razorpay_service import fetch_razorpay_order
-                rz_remote = fetch_razorpay_order(razorpay_order_id)
-                if rz_remote and rz_remote.get('receipt') == f"order_{fallback_order.pk}":
-                    order_meta = {
-                        'django_order_id': fallback_order.pk,
-                        'user_id': request.user.pk,
-                        'amount': rz_remote.get('amount'),
-                    }
-        except (TypeError, ValueError):
-            pass
+    if not order_meta:
+        # The server's memory of this payment is gone (cold start, other device, session cleared).
+        # Ask Razorpay itself which shop order it belongs to: the signature already proves it is genuine.
+        order_meta = _order_meta_from_razorpay(razorpay_order_id)
 
     if order_meta and req_django_order_id is not None and str(req_django_order_id).strip() != '':
         try:
@@ -1470,7 +1532,17 @@ def api_verify_payment(request):
             if not order:
                 return JsonResponse({'success': False, 'error': 'Order not found.'}, status=404)
             if order.status == 'CANCELLED':
-                return JsonResponse({'success': False, 'error': 'Cannot mark a cancelled order as paid.'}, status=400)
+                logger.error("PAID BUT CANCELLED: order %s received Razorpay payment %s. Refund it in the Razorpay Dashboard.",
+                             order.pk, razorpay_payment_id)
+                if not order.razorpay_payment_id:
+                    order.razorpay_order_id = razorpay_order_id[:64]
+                    order.razorpay_payment_id = razorpay_payment_id[:64]
+                    order.save(update_fields=['razorpay_order_id', 'razorpay_payment_id'])   # shows under Admin > Payments > Refund needed
+                return JsonResponse({
+                    'success': False,
+                    'error': ('This order was cancelled before your payment arrived. Your money will be refunded. '
+                              f'If it is not, contact us and quote payment ID {razorpay_payment_id}.'),
+                }, status=400)
 
             expected_paise = int((order.amount_paid * Decimal('100')).quantize(Decimal('1')))
             if order_meta.get('amount') != expected_paise:
@@ -1482,6 +1554,8 @@ def api_verify_payment(request):
                 order.payment_state = 'CONFIRMED'
                 order.payment_submitted_at = timezone.now()
                 order.payment_rejection_reason = ''
+                order.razorpay_order_id = razorpay_order_id[:64]
+                order.razorpay_payment_id = razorpay_payment_id[:64]
                 if order.status == 'PENDING':
                     order.status = 'CONFIRMED'
                 order.save()
@@ -1503,10 +1577,14 @@ def api_verify_payment(request):
             'redirect_url': reverse('store:checkout_success'),
         })
 
+    # Signature is genuine but we could not tell which order it belongs to: do NOT claim success silently.
+    logger.error("Razorpay payment %s (order %s) verified but no shop order matched. Check it by hand.",
+                 razorpay_payment_id, razorpay_order_id)
     return JsonResponse({
-        'success': True,
-        'message': 'Payment signature verified successfully.',
-    })
+        'success': False,
+        'error': ('Your payment was received but we could not match it to your order yet. '
+                  f'Please contact us and quote payment ID {razorpay_payment_id}.'),
+    }, status=409)
 
 
 @login_required(login_url='store:login_user')
@@ -1559,7 +1637,7 @@ def cancel_order(request, order_id):
             messages.error(request, f"Order {order.order_code} cannot be cancelled because it is already {order.get_status_display()}.")
             return redirect('store:my_orders')
         if not order.can_customer_cancel:
-            messages.error(request, f"Order {order.order_code} can only be cancelled within 5 hours of placing the order.")
+            messages.error(request, f"Order {order.order_code} can only be cancelled within {Order.CANCEL_WINDOW_HOURS} hour of placing the order.")
             return redirect('store:my_orders')
 
         order.status = 'CANCELLED'
@@ -2113,11 +2191,13 @@ def _validate_contact_inquiry(name, email, phone, subject, message):
         return False, "Full name must be between 2 and 60 characters.", None
 
     # Only alphabetic letters, spaces, dots, hyphens, and apostrophes
-    if not re.match(r"^[a-zA-Z\s.'\-]+$", cleaned_name):
+    # (letters of ANY language are fine: José, Müller, 李明, محمد, अनिल ...)
+    # (category L = letters, M = the vowel signs / accents that go with them)
+    if not all(unicodedata.category(ch)[0] in 'LM' or ch in " .'\u2019-" for ch in cleaned_name):
         return False, "Full name may only contain letters, spaces, dots, hyphens, and apostrophes.", None
 
-    # Must contain at least two actual alphabetic letters
-    letters = re.findall(r"[a-zA-Z]", cleaned_name)
+    # Must contain at least two actual letters
+    letters = [ch for ch in cleaned_name if unicodedata.category(ch)[0] == 'L']
     if len(letters) < 2:
         return False, "Please enter a genuine full name with at least 2 letters.", None
 
@@ -2259,6 +2339,26 @@ def contact(request):
         return redirect('store:contact')
 
     return render(request, 'store/contact.html', {'form_data': form_data})
+
+@require_POST
+def newsletter_subscribe(request):
+    """Home-page "Get 10% off" box. The address is saved as an inquiry, so the shop owner can see it in the admin."""
+    email = (request.POST.get('email') or '').strip().lower()[:254]
+    back = request.META.get('HTTP_REFERER', '')
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        back = reverse('store:all_products')
+    try:
+        validate_email(email)
+    except ValidationError:
+        messages.error(request, "Please enter a valid email address.")
+        return redirect(back.split('#')[0] + '#newsletter')
+    if not ContactInquiry.objects.filter(email__iexact=email, subject='Newsletter signup').exists():
+        ContactInquiry.objects.create(
+            name='Newsletter subscriber', email=email, subject='Newsletter signup',
+            message='Asked to join the list (home page "10% off your first order" box).')
+    messages.success(request, "Thank you! You are on our list. We will email you about new drops and private sales.")
+    return redirect(back.split('#')[0] + '#newsletter')
+
 
 def search_products(request):
     query = clean_search_query(request.GET.get('q', ''))

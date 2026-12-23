@@ -1582,6 +1582,8 @@
         .news-form { display: flex; gap: 10px; max-width: 500px; margin: 0 auto; background: #fff; padding: 6px; border-radius: 999px; border: 1px solid #E8DFD2; box-shadow: var(--shadow); }
         .news-form input { flex: 1; min-width: 0; border: none; padding: 0 20px; font-size: 15px; font-family: inherit; background: transparent; color: #29251F; }
         .news-form input:focus { outline: none; }
+        .news-msg { margin: 14px auto 0; max-width: 500px; font-size: 14.5px; font-weight: 600; color: #166534; }
+        .news-msg.error { color: #B42318; }
 
         /* ===== HOMEPAGE FAQ SECTION ===== */
         .home-faq-accordion { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
@@ -1967,7 +1969,7 @@
                         <div class="wedding-card-bg" style="background-image:url('https://res.cloudinary.com/dddvvn0s/image/upload/v1/media/images/WhatsApp_Image_2026-11-06_at_1.12.53_PM_1_we9wvh')"></div>
                         <div class="wedding-card-overlay"></div>
                         <div class="wedding-card-content">
-                            <span class="wedding-pill" style="background:#FEF3C7; color:#D97706;">Auspicious Yellow</span>
+                            <span class="wedding-pill" style="background:#FEF3C7; color:#B45309;">Auspicious Yellow</span>
                             <h3>Haldi Ceremony</h3>
                             <p>Warm gold tones, floral kundan &amp; pearls</p>
                             <span class="wedding-link">Shop Haldi &rarr;</span>
@@ -1979,7 +1981,7 @@
                         <div class="wedding-card-bg" style="background-image:url('https://res.cloudinary.com/dddvvn0s/image/upload/v1/media/images/colors/WhatsApp_Image_2026-11-17_at_12.12.32_PM_shjbnm')"></div>
                         <div class="wedding-card-overlay"></div>
                         <div class="wedding-card-content">
-                            <span class="wedding-pill" style="background:#D1FAE5; color:#059669;">Verdant Greens</span>
+                            <span class="wedding-pill" style="background:#D1FAE5; color:#047857;">Verdant Greens</span>
                             <h3>Mehendi Ceremony</h3>
                             <p>Emerald crystals, verdant drops &amp; statement cuffs</p>
                             <span class="wedding-link">Shop Mehendi &rarr;</span>
@@ -2309,7 +2311,7 @@
                     <div class="stats">
                         <div><strong>Anti-Tarnish</strong><span>Protective plating</span></div>
                         <div><strong>Skin-Safe</strong><span>Comfortable wear</span></div>
-                        <div><strong>7-Day</strong><span>Damage replacement</span></div>
+                        <div><strong>1-Hour</strong><span>Order cancellation</span></div>
                     </div>
                     <a href="{% url 'store:about' %}" class="btn btn-dark">Read our story <i class="fas fa-arrow-right"></i></a>
                 </div>
@@ -2478,13 +2480,13 @@
                         <button class="home-faq-trigger" type="button" aria-expanded="false">
                             <span class="home-faq-q">
                                 <span class="home-faq-badge">6</span>
-                                What is your 7-day replacement guarantee?
+                                What if my piece arrives damaged?
                             </span>
                             <span class="home-faq-icon"><i class="fas fa-chevron-down"></i></span>
                         </button>
                         <div class="home-faq-body">
                             <div class="home-faq-body-inner">
-                                In the rare event your piece arrives damaged or defective in transit, message our WhatsApp support (+91 99535 95557) with an unboxing photo/video within 7 days, and our atelier will dispatch a fresh replacement immediately.
+                                In the rare event your piece arrives damaged or defective in transit, message our WhatsApp support (+91 99535 95557) with an unboxing photo/video as soon as you open the parcel, and our atelier will dispatch a fresh replacement immediately.
                             </div>
                         </div>
                     </div>
@@ -2502,17 +2504,22 @@
         </section>
 
         <!-- ===== NEWSLETTER ===== -->
-        <section class="news">
+        <section class="news" id="newsletter">
             <div class="container">
                 <div class="news-box reveal">
                     <span class="eyebrow">Stay in the loop</span>
                     <h2>Get 10% Off Your First Order</h2>
                     <p>Join our list for early access to limited drops and private sales. No spam, ever.</p>
-                    <form class="news-form" action="#" method="post">
+                    <form class="news-form" action="{% url 'store:newsletter_subscribe' %}" method="post">
                         {% csrf_token %}
                         <input type="email" name="email" placeholder="Your email address" required aria-label="Email address" autocomplete="email" />
                         <button type="submit" class="btn btn-dark">Subscribe</button>
                     </form>
+                    {% if messages %}
+                    <div class="news-msgs" role="status" aria-live="polite">
+                        {% for message in messages %}<p class="news-msg {{ message.tags }}">{{ message }}</p>{% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </section>
@@ -2702,7 +2709,7 @@
         }
         body.home-warm-theme .col-title a:hover,
         body.home-warm-theme .card .card-body h3 a:hover {
-            color: #9A793F !important;
+            color: #7F5F25 !important;
         }
         body.home-warm-theme .col-wish,
         body.home-warm-theme .card .wish {
@@ -2852,7 +2859,7 @@
             color: #29251F !important;
         }
         body.home-warm-theme #footer.footer .fcol a::after {
-            color: #9C7A3C !important;
+            color: #7F5F25 !important;
         }
         body.home-warm-theme #footer.footer .fcol a:hover {
             background: #F8F5EF !important;
@@ -2867,7 +2874,7 @@
             color: #29251F !important;
         }
         body.home-warm-theme #footer.footer .legal a:hover {
-            color: #9C7A3C !important;
+            color: #7F5F25 !important;
         }
         body.home-warm-theme #footer.footer .footer-bottom .pay,
         body.home-warm-theme #footer.footer .pay,

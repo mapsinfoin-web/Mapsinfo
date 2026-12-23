@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 import dj_database_url
 import os
+import sys
+import tempfile
 import cloudinary
 import cloudinary.uploader
 from cloudinary.utils import cloudinary_url
@@ -30,6 +32,9 @@ if _env_path.exists():
             _k, _v = _line.split('=', 1)
             os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
+
+# True only when running `python manage.py test`: tests must never touch the live database or Cloudinary
+RUNNING_TESTS = 'test' in sys.argv
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
@@ -127,7 +132,7 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 # Pulls the database URL from environment variables (.env locally, Vercel dashboard in production)
-_database_url = os.environ.get('DATABASE_URL', '').strip()
+_database_url = '' if RUNNING_TESTS else os.environ.get('DATABASE_URL', '').strip()
 if not _database_url and IS_VERCEL:
     raise RuntimeError("DATABASE_URL environment variable must be set.")
 
@@ -228,10 +233,18 @@ STORAGES = {
     },
 }
 
-STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
+if RUNNING_TESTS:
+    # Pictures made by tests are kept in a temporary folder on this computer, never uploaded to Cloudinary
+    STORAGES['default'] = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+    MEDIA_ROOT = Path(tempfile.gettempdir()) / 'mapscart_test_media'
+    # Fake Cloudinary names so picture and video links can be built without internet (nothing is uploaded)
+    CLOUDINARY_STORAGE = {'CLOUD_NAME': 'test-cloud', 'API_KEY': 'test', 'API_SECRET': 'test'}
+    CLOUDINARY_VIDEO_STORAGE = {'CLOUD_NAME': 'test-cloud', 'API_KEY': 'test', 'API_SECRET': 'test'}
+
 WHITENOISE_MANIFEST_STRICT = False
 WHITENOISE_USE_FINDERS = True
-WHITENOISE_AUTOREFRESH = True
+# Re-scan static files on every request ONLY while developing (it is slow in production)
+WHITENOISE_AUTOREFRESH = DEBUG
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
@@ -248,7 +261,10 @@ if IS_VERCEL:
     ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-SOCIALACCOUNT_LOGIN_ON_GET = True
+    # Tell browsers to always use https for this site (1 year)
+    SECURE_HSTS_SECONDS = 31536000
+# The Google buttons are POST forms, so a plain link must not start a login (blocks cross-site login tricks)
+SOCIALACCOUNT_LOGIN_ON_GET = False
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_AUTO_SIGNUP = True
 
@@ -278,6 +294,8 @@ SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://mapscart.com').strip()
 # Razorpay Standard Checkout
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '').strip()
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
+# Secret for the payment webhook (Razorpay Dashboard > Settings > Webhooks). Leave empty to switch the webhook off.
+RAZORPAY_WEBHOOK_SECRET = os.environ.get('RAZORPAY_WEBHOOK_SECRET', '').strip()
 
 # Allow Razorpay 3DS / bank / UPI popups to communicate back via window.opener
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'

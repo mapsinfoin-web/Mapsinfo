@@ -84,3 +84,15 @@ def give_back(product_id, variant_id, quantity, color_name=''):
     # The colour total (or the plain product count) goes back up either way
     Product.objects.filter(pk=product_id).update(stock=F('stock') + quantity)
     return updated
+
+
+def recalc_product_stock(product_id):
+    """A product WITH colours shows the total of its available colours: recompute it after any colour change."""
+    from django.db.models import Sum
+    from .models import Product, ProductColor
+
+    colours = ProductColor.objects.filter(product_id=product_id)
+    if not colours.exists():
+        return
+    total = colours.filter(is_available=True).aggregate(s=Sum('stock'))['s'] or 0
+    Product.objects.filter(pk=product_id).update(stock=total)

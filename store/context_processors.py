@@ -3,7 +3,7 @@ import sys
 import requests
 from django.core.cache import cache
 from django.db.models import Prefetch, Sum
-from .models import Cart, CartGift, CartItem, Category, Notification, Product, Wishlist
+from .models import Cart, CartItem, Category, Notification, Product, Wishlist
 from .views import _cart_id
 
 WEDDING_OCCASIONS = [
@@ -51,7 +51,7 @@ WEDDING_OCCASIONS = [
 
 def cart_item_count(request):
     # Don't run this logic if we are in the Django admin panel
-    if 'admin' in request.path:
+    if request.path.startswith('/admin/'):
         return {}
 
     count = 0
