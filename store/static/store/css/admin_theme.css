@@ -298,3 +298,42 @@ ul.object-tools li { float: none !important; margin: 0 !important; }
 .module .form-row:has(> div + div) .fieldBox textarea { width: 100%; box-sizing: border-box; }
 .module .form-row:has(> div + div) .fieldBox .related-widget-wrapper { width: 100%; }
 .module .form-row:has(> div + div) .help { margin: 4px 0 0; padding: 0; color: var(--body-quiet-color); font-size: 12.5px; }
+
+
+/* ================= v4.5 polish ================= */
+
+/* ---- page titles: one bold heading ---- */
+#content h1 { font-size: 26px; font-weight: 800 !important; color: var(--body-loud-color); letter-spacing: -.01em; margin: 0 0 18px; }
+
+/* ---- clear hover on EVERY button: bright gold with dark text (readable on light and dark buttons) ---- */
+.button:not(.deletelink):hover, input[type=submit]:hover, input[type=button]:hover, input[type=reset]:hover, a.button:not(.deletelink):hover,
+.submit-row input:hover, .submit-row a.button:hover, .mc-act button:hover, .mc-act a.button:hover, .mc-quick a:hover,
+ul.object-tools a:hover, .mc-links a.add:hover, .mc-pills a:hover, .mc-pills a.on:hover {
+  background: #E6CB8C !important; color: #1F1F1F !important; border-color: #B8913F !important;
+  box-shadow: 0 0 0 3px rgba(184,145,63,.5), 0 4px 10px rgba(0,0,0,.2) !important; text-decoration: none !important; }
+a.button:not(.deletelink), .mc-pills a { text-decoration: none; }
+.button:not(.deletelink):active, input[type=submit]:active, input[type=button]:active, a.button:not(.deletelink):active { background: #C9A557 !important; color: #1F1F1F !important; }
+a.deletelink:hover { box-shadow: 0 0 0 3px rgba(143,27,18,.35) !important; }
+
+/* ---- compact forms: several fields per line, boxes only as wide as needed ---- */
+.module.aligned { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); column-gap: 28px; align-items: start; }
+.module.aligned > h2, .module.aligned > .description,
+.module.aligned > .form-row:has(> div + div),
+.module.aligned > .form-row:has(textarea), .module.aligned > .form-row:has(.selector), .module.aligned > .form-row:has(ul),
+.module.aligned > .form-row:has(input[type=file]), .module.aligned > .form-row:has(input[maxlength="255"]),
+.module.aligned > .form-row:not(:has(input, select, textarea)) { grid-column: 1 / -1; }
+.module.aligned > .form-row:has(.datetime) { grid-column: span 2; }
+.module.aligned > .form-row { border-bottom: 0; padding: 10px 14px; }
+.module.aligned > .form-row input[maxlength="255"] { max-width: 640px; }
+.module.aligned > .form-row textarea { max-width: 760px; width: 100%; }
+.module.aligned > .form-row:has(> div + div) { grid-template-columns: repeat(auto-fill, minmax(240px, 340px)); justify-content: start; }
+@media (max-width: 800px) { .module.aligned > .form-row:has(.datetime) { grid-column: 1 / -1; } }
+
+/* ---- date + time side by side ---- */
+.module.aligned fieldset, .form-row fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: block; }
+.module.aligned legend, .form-row legend { float: none !important; display: block !important; width: auto !important; padding: 0 0 5px !important; margin: 0 !important; font-size: inherit; font-weight: 700; color: var(--body-loud-color); }
+.datetime { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.datetime br { display: none; }
+.module.aligned .datetime label { display: inline-block !important; padding: 0 4px 0 0 !important; margin: 0 !important; font-weight: 700; }
+.datetime input { width: 130px !important; }
+.datetimeshortcuts { white-space: nowrap; }

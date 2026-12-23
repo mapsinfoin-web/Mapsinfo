@@ -1600,3 +1600,13 @@ class PickListFieldTests(TestCase):
         page = c.get('/admin/store/product/add/')
         self.assertContains(page, '+ Add new...')
         self.assertContains(page, 'store/js/admin_new_choice.js')
+
+
+class PageTitleOnceTests(TestCase):
+    def test_custom_admin_pages_show_their_title_once(self):
+        admin = User.objects.create_superuser(username='boss6', email='b6@example.com', password='BossPass!1')
+        c = Client(); c.force_login(admin)
+        for url in ('/admin/ship/', '/admin/payments/', '/admin/inventory/'):
+            page = c.get(url)
+            self.assertEqual(page.status_code, 200, url)
+            self.assertEqual(page.content.decode().count('<h1'), 1, url + ' shows its title more than once')

@@ -219,7 +219,7 @@ def inventory_view(request):
     all_lines = [ln for g in groups for ln in g['lines']]
     context = {
         **dj_admin.site.each_context(request),
-        'title': 'Inventory',
+        'title': 'Inventory & stock',
         'groups': groups,
         'filt': filt,
         'n_out': sum(1 for ln in all_lines if ln['state'] == 'out'),
