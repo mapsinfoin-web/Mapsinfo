@@ -1339,3 +1339,197 @@ class CancelWindowTests(TestCase):
         page = self.c.get(reverse('store:my_orders'))
         self.assertNotContains(page, 'data-deadline-ts="')
         self.assertContains(page, 'Cancellation window (1 hour) has closed')
+
+
+class AdminHomeLayoutTests(TestCase):
+    """The admin home is split into tabs so the owner does not have to scroll."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(username='boss2', email='b2@example.com', password='BossPass!1')
+        self.c = Client()
+        self.c.force_login(self.admin)
+
+    def test_home_has_tabs_and_grouped_sections(self):
+        page = self.c.get('/admin/')
+        self.assertEqual(page.status_code, 200)
+        for text in ('mc-tabs', 'data-tab="sections"', 'data-tab="activity"', 'Orders &amp; customers',
+                     'Products &amp; categories', 'Login &amp; security'):
+            self.assertContains(page, text)
+        self.assertContains(page, '/admin/store/order/')
+        self.assertContains(page, '/admin/store/product/add/')
+
+
+class ShippingPageAndProductFormTests(TestCase):
+    """Orders-to-ship page, packing slips, e-mailing bulk actions, and the tabbed product form."""
+
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_superuser(username='boss3', email='b3@example.com', password='BossPass!1')
+        self.shopper = User.objects.create_user(username='shop3', email='s3@example.com', password='ShopPass!1')
+        self.cat = Category.objects.create(name='Rings', slug='rings3')
+        self.prod = Product.objects.create(category=self.cat, title='Halo Ring', sku='HR-3', price=Decimal('900.00'), stock=7)
+        self.c = Client()
+        self.c.force_login(self.admin)
+
+    def _order(self, **kw):
+        data = dict(user=self.shopper, full_name='Asha Rao', email='s3@example.com', mobile_number='9876543210',
+                    shipping_address='1 Main Road', city='Delhi', postal_code='110001', amount_paid=Decimal('900.00'),
+                    payment_method='RAZORPAY')
+        data.update(kw)
+        o = Order.objects.create(**data)
+        OrderItem.objects.create(order=o, product=self.prod, quantity=1, price=Decimal('900.00'))
+        return o
+
+    def test_ship_page_lists_paid_orders_only_and_is_staff_only(self):
+        paid = self._order(is_paid=True)
+        unpaid = self._order()
+        page = self.c.get('/admin/ship/')
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, paid.order_code)
+        self.assertNotContains(page, unpaid.order_code)
+        self.assertContains(page, 'Mark shipped')
+        shopper = Client()
+        shopper.force_login(self.shopper)
+        self.assertEqual(shopper.get('/admin/ship/').status_code, 302)
+
+    def test_one_click_ship_saves_tracking_and_emails_the_customer(self):
+        from unittest.mock import patch
+        o = self._order(is_paid=True)
+        with patch('store.emails.send_order_status_email') as mail:
+            r = self.c.post('/admin/ship/', {'ship': o.pk, f'tracking_{o.pk}': 'DTDC12345'})
+        self.assertEqual(r.status_code, 302)
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+        self.assertEqual(o.tracking_number, 'DTDC12345')
+        self.assertEqual(mail.call_count, 1)
+
+    def test_unpaid_or_cancelled_order_cannot_be_shipped(self):
+        unpaid = self._order()
+        self.c.post('/admin/ship/', {'ship': unpaid.pk})
+        unpaid.refresh_from_db()
+        self.assertNotEqual(unpaid.status, 'SHIPPED')
+        cancelled = self._order(is_paid=True, status='CANCELLED')
+        self.c.post('/admin/ship/', {'ship': cancelled.pk})
+        cancelled.refresh_from_db()
+        self.assertEqual(cancelled.status, 'CANCELLED')
+
+    def test_mark_delivered_and_save_tracking(self):
+        o = self._order(is_paid=True, status='SHIPPED')
+        self.c.post('/admin/ship/?tab=shipped', {'save_tracking': o.pk, f'tracking_{o.pk}': 'ABC999'})
+        o.refresh_from_db()
+        self.assertEqual(o.tracking_number, 'ABC999')
+        self.assertEqual(o.status, 'SHIPPED')
+        self.c.post('/admin/ship/?tab=shipped', {'delivered': o.pk})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'DELIVERED')
+
+    def test_packing_slip_shows_address_items_and_prints_several(self):
+        a = self._order(is_paid=True)
+        b = self._order(is_paid=True, full_name='Meera Iyer')
+        page = self.c.get(f'/admin/orders/slip/?ids={a.pk},{b.pk}')
+        self.assertEqual(page.status_code, 200)
+        for text in (a.order_code, b.order_code, 'Asha Rao', 'Meera Iyer', '1 Main Road', 'Halo Ring'):
+            self.assertContains(page, text)
+
+    def test_bulk_mark_shipped_action_now_emails_the_customer(self):
+        from unittest.mock import patch
+        o = self._order(is_paid=True)
+        with patch('store.emails.send_order_status_email') as mail:
+            self.c.post('/admin/store/order/', {'action': 'mark_shipped', '_selected_action': [o.pk]})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+        self.assertEqual(mail.call_count, 1)
+
+    def test_print_slips_action_redirects_to_slip_page(self):
+        o = self._order(is_paid=True)
+        r = self.c.post('/admin/store/order/', {'action': 'print_packing_slips', '_selected_action': [o.pk]})
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(f'/admin/orders/slip/?ids={o.pk}', r['Location'])
+
+    def test_dashboard_links_to_ship_page(self):
+        self._order(is_paid=True)
+        home = self.c.get('/admin/')
+        self.assertContains(home, '/admin/ship/')
+        self.assertContains(home, 'Orders to ship')
+
+    def test_product_form_is_split_into_named_groups_with_tabs_script(self):
+        page = self.c.get('/admin/store/product/add/')
+        self.assertEqual(page.status_code, 200)
+        for text in ('Basic Details', 'Price &amp; Stock', 'Photos &amp; Video', 'admin_product_tabs.js'):
+            self.assertContains(page, text)
+        change = self.c.get(f'/admin/store/product/{self.prod.pk}/change/')
+        self.assertEqual(change.status_code, 200)
+        self.assertContains(change, 'id_price')
+        self.assertContains(change, 'id_stock')
+
+
+class ProductFormChecksTests(TestCase):
+    """Safety checks on the Add/Edit product form."""
+
+    def setUp(self):
+        self.cat = Category.objects.create(name='Rings', slug='rings-fc')
+
+    def _form(self, **over):
+        from store.admin import ProductAdminForm
+        data = {'category': self.cat.pk, 'title': 'Test Ring', 'price': '499.00', 'mrp': '699.00', 'stock': '5',
+                'offer_type': 'NONE', 'brand': 'MAPSCART'}
+        data.update(over)
+        return ProductAdminForm(data=data)
+
+    def test_normal_prices_are_accepted(self):
+        f = self._form()
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+
+    def test_mrp_lower_than_price_is_rejected(self):
+        f = self._form(price='999.00', mrp='500.00')
+        self.assertFalse(f.is_valid())
+        self.assertIn('mrp', f.errors)
+
+    def test_zero_price_is_rejected_and_blank_mrp_is_fine(self):
+        self.assertIn('price', self._form(price='0').errors)
+        self.assertTrue(self._form(mrp='').is_valid())
+
+    def test_every_editable_product_field_is_on_the_form_exactly_once(self):
+        from store.admin import ProductAdmin
+        names = []
+        for _title, opts in ProductAdmin.fieldsets:
+            for item in opts['fields']:
+                names.extend(item if isinstance(item, (tuple, list)) else [item])
+        self.assertEqual(len(names), len(set(names)), 'a field appears twice in the product fieldsets')
+        model_fields = {f.name for f in Product._meta.get_fields()
+                        if getattr(f, 'editable', False) and not f.auto_created and not f.is_relation or
+                        f.name in ('category', 'sub_categories', 'pair_with', 'offer_partner_product')}
+        covered = set(names)
+        for f in model_fields:
+            if f in ('occasions', 'metal_finish'):           # edited through occasions_list / metal_finish_list
+                continue
+            self.assertIn(f, covered, f'{f} is missing from the product page')
+        self.assertTrue({'occasions_list', 'metal_finish_list'} <= covered)
+
+
+class AdminTopMenuTests(TestCase):
+    """The menu bar that stays at the top of every admin page."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(username='boss4', email='b4@example.com', password='BossPass!1')
+        self.c = Client()
+        self.c.force_login(self.admin)
+
+    def test_menu_is_on_home_list_form_and_custom_pages(self):
+        for url in ('/admin/', '/admin/store/product/', '/admin/store/product/add/', '/admin/store/order/',
+                    '/admin/inventory/', '/admin/payments/', '/admin/ship/'):
+            page = self.c.get(url)
+            self.assertEqual(page.status_code, 200, url)
+            self.assertContains(page, 'id="mc-nav"', msg_prefix=url)
+
+    def test_menu_links_reach_every_main_area(self):
+        page = self.c.get('/admin/')
+        for href in ('/admin/ship/', '/admin/payments/', '/admin/inventory/', '/admin/store/order/',
+                     '/admin/store/product/', '/admin/store/product/add/', '/admin/store/coupon/',
+                     '/admin/auth/user/', '/admin/store/paymentsettings/'):
+            self.assertContains(page, f'href="{href}"')
+
+    def test_no_menu_for_anonymous_visitors_and_left_list_is_gone(self):
+        anon = Client().get('/admin/login/')
+        self.assertNotContains(anon, 'id="mc-nav"')
+        self.assertNotContains(self.c.get('/admin/'), 'id="nav-sidebar"')

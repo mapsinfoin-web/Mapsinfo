@@ -452,6 +452,8 @@ class ProductAdminForm(forms.ModelForm):
                 self.fields['metal_finish_list'].choices = met_qs
         except Exception:
             pass
+        if 'description' in self.fields:
+            self.fields['description'].widget.attrs.update({'rows': 5})   # was 10 lines tall
         if 'sub_categories' in self.fields:
             self.fields['sub_categories'].widget = forms.CheckboxSelectMultiple()
             self.fields['sub_categories'].queryset = Category.objects.filter(parent__isnull=False).select_related('parent').order_by('parent__order', 'order', 'name')
@@ -472,6 +474,15 @@ class ProductAdminForm(forms.ModelForm):
                 self.fields['metal_finish_list'].initial = [
                     x.strip() for x in self.instance.metal_finish.split(',') if x.strip()
                 ]
+
+    def clean(self):
+        cleaned = super().clean()
+        price, mrp = cleaned.get('price'), cleaned.get('mrp')
+        if price is not None and price <= 0:
+            self.add_error('price', 'Selling price must be more than 0.')
+        elif price is not None and mrp not in (None, '') and mrp < price:
+            self.add_error('mrp', 'MRP (the crossed-out price) cannot be lower than the selling price.')
+        return cleaned
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -517,17 +528,22 @@ class ProductAdmin(admin.ModelAdmin):
     actions = ['remove_video_action']
 
     class Media:
-        js = ('store/js/admin_prevent_double_submit.js',)
+        # admin_product_tabs.js turns the long form into tabs (Basics, Price & stock, Photos, Colours ...)
+        js = ('store/js/admin_prevent_double_submit.js', 'store/js/admin_product_tabs.js')
 
     fieldsets = (
         ('Basic Details', {
-            'fields': (
-                'category', 'sub_categories', 'title', 'brand', 'product_type', 'sku', 'description',
-                'mrp', 'price', 'stock', 'image', 'video', 'direct_video_public_id', 'video_player_preview', 'is_active', 'is_trending', 'show_preview_video'
-            )
+            'fields': ('title', ('category', 'brand'), ('product_type', 'sku'), 'sub_categories', 'description',
+                       ('is_active', 'is_trending')),
+        }),
+        ('Price & Stock', {
+            'fields': (('mrp', 'price', 'stock'),),
+        }),
+        ('Photos & Video', {
+            'fields': ('image', 'video', 'direct_video_public_id', 'video_player_preview', 'show_preview_video'),
         }),
         ('Product Offer (Select One Offer for This Product)', {
-            'fields': ('offer_type', 'offer_partner_product'),
+            'fields': (('offer_type', 'offer_partner_product'),),
             'description': (
                 'Choose one offer for this product:<br>'
                 '• <b>Offer 1 (Buy 1 Get 1 Free)</b>: Customer purchases 1, gets the 2nd item FREE (same product, or Partner Product Y if chosen).<br>'
@@ -1484,7 +1500,7 @@ class OrderAdmin(admin.ModelAdmin):
 
     # One list: a second `actions = [...]` assignment used to silently drop the two actions above
     actions = ['confirm_payments', 'reject_payments', 'mark_payment_verified', 'mark_confirmed',
-               'mark_shipped', 'mark_delivered', 'cancel_and_restore_stock']
+               'mark_shipped', 'mark_delivered', 'print_packing_slips', 'cancel_and_restore_stock']
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related('items__product')
@@ -1694,17 +1710,32 @@ class OrderAdmin(admin.ModelAdmin):
             count += 1
         self.message_user(request, f"{count} order(s) marked as paid and confirmed.", messages.SUCCESS)
 
+    def _set_status(self, request, queryset, status, label):
+        # save() one by one (NOT queryset.update): the customer's e-mail/notification is sent by a save signal
+        count = 0
+        for order in queryset.exclude(status='CANCELLED').exclude(status=status):
+            order.status = status
+            order.save()
+            count += 1
+        self.message_user(request, f"{count} order(s) marked as {label}.", messages.SUCCESS)
+
     @admin.action(description='Mark selected orders as Confirmed')
     def mark_confirmed(self, request, queryset):
-        queryset.exclude(status='CANCELLED').update(status='CONFIRMED')
+        self._set_status(request, queryset, 'CONFIRMED', 'Confirmed')
 
-    @admin.action(description='Mark selected orders as Shipped')
+    @admin.action(description='Mark selected orders as Shipped (customer is e-mailed)')
     def mark_shipped(self, request, queryset):
-        queryset.exclude(status='CANCELLED').update(status='SHIPPED')
+        self._set_status(request, queryset, 'SHIPPED', 'Shipped')
 
     @admin.action(description='Mark selected orders as Delivered')
     def mark_delivered(self, request, queryset):
-        queryset.exclude(status='CANCELLED').update(status='DELIVERED')
+        self._set_status(request, queryset, 'DELIVERED', 'Delivered')
+
+    @admin.action(description='Print packing slips for selected orders')
+    def print_packing_slips(self, request, queryset):
+        from django.http import HttpResponseRedirect
+        ids = ','.join(str(pk) for pk in queryset.values_list('pk', flat=True)[:60])
+        return HttpResponseRedirect(reverse('admin:store_slip') + '?ids=' + ids)
 
     @admin.action(description='Cancel selected orders and restore stock')
     def cancel_and_restore_stock(self, request, queryset):
