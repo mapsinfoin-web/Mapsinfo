@@ -170,7 +170,7 @@ a.button { display: inline-block; text-decoration: none; padding: 9px 14px; bord
 /* ---- logo in the header ---- */
 #site-name { margin: 0; }
 .mc-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
-.mc-logo { height: 42px; width: auto; display: block; }
+.mc-logo { height: 40px; width: auto; display: block; box-sizing: content-box; padding: 4px 12px; background: #FDFAF4; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }  /* cream badge so the logo keeps its true colours */
 .mc-brand span { font-size: 20px; font-weight: 800; letter-spacing: .06em; color: #E8CF9C; text-transform: uppercase; }
 
 /* ---- top menu bar (always visible) ---- */
