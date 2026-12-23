@@ -1,0 +1,69 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Orders to ship</div>{% endblock %}
+
+{% block content %}
+<h1>Orders to ship</h1>
+<p class="mc-note">Type the courier tracking number, then press <b>Mark shipped</b>. The customer gets the "shipped" e-mail automatically. Oldest paid orders are listed first.</p>
+
+<div class="mc-pills">
+  <a href="?tab=toship" class="{% if tab == 'toship' %}on{% endif %}">To ship ({{ counts.toship }})</a>
+  <a href="?tab=shipped" class="{% if tab == 'shipped' %}on{% endif %}">Shipped ({{ counts.shipped }})</a>
+  <a href="?tab=delivered" class="{% if tab == 'delivered' %}on{% endif %}">Delivered ({{ counts.delivered }})</a>
+</div>
+
+<form method="get" class="mc-bar">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name, phone, city, order no. or tracking no.">
+  <input type="submit" value="Search">
+  {% if page.object_list %}<a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={% for o in page %}{{ o.pk }}{% if not forloop.last %},{% endif %}{% endfor %}">Print all slips on this page</a>{% endif %}
+</form>
+
+{% if page.object_list %}
+<table class="mc-table mc-ship">
+  <tr><th>Order</th><th>Customer</th><th>Items</th><th>Deliver to</th><th class="num">Amount</th><th>{% if tab == 'toship' %}Ship it{% else %}Tracking &amp; actions{% endif %}</th></tr>
+  {% for o in page %}
+  <tr>
+    <td><a href="{% url 'admin:store_order_change' o.pk %}"><b>{{ o.order_code }}</b></a><br><small>{{ o.date_ordered|date:"d M, H:i" }}</small></td>
+    <td><b>{{ o.full_name }}</b><br>{{ o.mobile_number }}<br><small>{{ o.email }}</small></td>
+    <td>{% for it in o.items.all %}<div><b>{{ it.quantity }}&times;</b> {{ it.product.title }}{% if it.color %} <small>[{{ it.color }}]</small>{% endif %}{% if it.is_free_gift %} <span class="mc-badge ok">FREE</span>{% endif %}</div>{% endfor %}</td>
+    <td>{{ o.shipping_address }}<br><small>{{ o.city }} - {{ o.postal_code }}</small></td>
+    <td class="num">&#8377;{{ o.amount_paid|floatformat:"0g" }}</td>
+    <td class="mc-act">
+      {% if can_edit and tab == 'toship' %}
+      <form method="post" onsubmit="var t=this.querySelector('input[type=text]');return t.value.trim()!==''||confirm('No tracking number entered. Mark as shipped anyway?');">
+        {% csrf_token %}
+        <input type="text" name="tracking_{{ o.pk }}" value="{{ o.tracking_number }}" placeholder="Tracking number" maxlength="100">
+        <button type="submit" name="ship" value="{{ o.pk }}" class="default">Mark shipped</button>
+        <a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={{ o.pk }}">Packing slip</a>
+      </form>
+      {% elif can_edit and tab == 'shipped' %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="text" name="tracking_{{ o.pk }}" value="{{ o.tracking_number }}" placeholder="Tracking number" maxlength="100">
+        <button type="submit" name="save_tracking" value="{{ o.pk }}">Save tracking</button>
+        <button type="submit" name="delivered" value="{{ o.pk }}" class="default">Mark delivered</button>
+        {{ o.wa_button }}
+        <a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={{ o.pk }}">Packing slip</a>
+      </form>
+      {% else %}
+      {% if o.tracking_number %}<b>{{ o.tracking_number }}</b><br>{% endif %}
+      <a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={{ o.pk }}">Packing slip</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% if page.has_other_pages %}
+<p class="mc-note" style="margin-top:12px">
+  Page {{ page.number }} of {{ page.paginator.num_pages }}
+  {% if page.has_previous %}&nbsp;<a href="?tab={{ tab }}&amp;q={{ q|urlencode }}&amp;page={{ page.previous_page_number }}">&larr; Newer</a>{% endif %}
+  {% if page.has_next %}&nbsp;<a href="?tab={{ tab }}&amp;q={{ q|urlencode }}&amp;page={{ page.next_page_number }}">Next &rarr;</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p class="mc-empty" style="font-size:15px;padding:24px 0">
+  {% if tab == 'toship' %}Nothing waiting to ship. New paid orders will appear here.{% else %}No orders here yet.{% endif %}
+</p>
+{% endif %}
+{% endblock %}
