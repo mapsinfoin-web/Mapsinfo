@@ -429,6 +429,17 @@ class ProductAdminForm(forms.ModelForm):
         widget=forms.HiddenInput(),
     )
 
+    # Pick-from-a-list fields: no spelling mistakes. "+ Add new..." opens a small box; the spelling is tidied automatically.
+    product_type = forms.ChoiceField(required=False, label='Product type',
+                                     help_text='Pick the main type. Use "+ Add new..." only for a truly new kind of product.')
+    product_type_new = forms.CharField(required=False, max_length=120, label='New product type')
+    brand = forms.ChoiceField(required=False, label='Brand')
+    brand_new = forms.CharField(required=False, max_length=120, label='New brand')
+
+    NEW_VALUE = '__new__'
+    STANDARD_PRODUCT_TYPES = ['Necklace', 'Earrings', 'Bracelet', 'Ring', 'Jewellery Set']
+    DEFAULT_BRAND = 'MAPSCART'
+
     class Meta:
         model = Product
         fields = [
@@ -452,6 +463,13 @@ class ProductAdminForm(forms.ModelForm):
                 self.fields['metal_finish_list'].choices = met_qs
         except Exception:
             pass
+        self._pick_values = {}
+        for name, standard in (('product_type', self.STANDARD_PRODUCT_TYPES), ('brand', [self.DEFAULT_BRAND])):
+            values = self._pick_list(name, standard)
+            self._pick_values[name] = values
+            opts = [(v, v) for v in values]
+            first = [('', '--- Select ---')] if name == 'product_type' else []
+            self.fields[name].choices = first + opts + [(self.NEW_VALUE, '+ Add new...')]
         if 'description' in self.fields:
             self.fields['description'].widget.attrs.update({'rows': 5})   # was 10 lines tall
         if 'sub_categories' in self.fields:
@@ -475,8 +493,42 @@ class ProductAdminForm(forms.ModelForm):
                     x.strip() for x in self.instance.metal_finish.split(',') if x.strip()
                 ]
 
+    def _pick_list(self, name, standard):
+        """Standard values first, then every value already used by a product (no duplicates, ignoring capitals).
+        The value this product already has is always kept, so editing never wipes it."""
+        try:
+            used = [v for v in Product.objects.exclude(**{name: ''}).values_list(name, flat=True).distinct() if v]
+        except Exception:
+            used = []
+        current = getattr(self.instance, name, '') if self.instance is not None else ''
+        out, seen = [], set()
+        for v in list(standard) + sorted(used, key=lambda x: x.lower()) + ([current] if current else []):
+            if v.lower() not in seen:
+                seen.add(v.lower())
+                out.append(v)
+        if current and current not in out:        # same word, different capitals: keep the saved spelling selectable
+            out.append(current)
+        return out
+
+    def _resolve_pick(self, cleaned, name):
+        value = cleaned.get(name) or ''
+        if value == self.NEW_VALUE:
+            new = ' '.join((cleaned.get(name + '_new') or '').split())
+            if not new:
+                self.add_error(name + '_new', 'Type the new name here, or pick one from the list.')
+                return
+            if name == 'product_type':
+                new = new.title()
+            same = next((v for v in self._pick_values.get(name, []) if v.lower() == new.lower()), None)
+            value = same or new                    # an existing spelling always wins
+        elif name == 'brand' and not value:
+            value = self.DEFAULT_BRAND
+        cleaned[name] = value
+
     def clean(self):
         cleaned = super().clean()
+        for pick in ('product_type', 'brand'):
+            self._resolve_pick(cleaned, pick)
         price, mrp = cleaned.get('price'), cleaned.get('mrp')
         if price is not None and price <= 0:
             self.add_error('price', 'Selling price must be more than 0.')
@@ -529,11 +581,11 @@ class ProductAdmin(admin.ModelAdmin):
 
     class Media:
         # admin_product_tabs.js turns the long form into tabs (Basics, Price & stock, Photos, Colours ...)
-        js = ('store/js/admin_prevent_double_submit.js', 'store/js/admin_product_tabs.js')
+        js = ('store/js/admin_prevent_double_submit.js', 'store/js/admin_product_tabs.js', 'store/js/admin_new_choice.js')
 
     fieldsets = (
         ('Basic Details', {
-            'fields': ('title', ('category', 'brand'), ('product_type', 'sku'), 'sub_categories', 'description',
+            'fields': ('title', ('category', 'brand', 'brand_new'), ('product_type', 'product_type_new', 'sku'), 'sub_categories', 'description',
                        ('is_active', 'is_trending')),
         }),
         ('Price & Stock', {

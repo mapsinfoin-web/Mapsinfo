@@ -246,6 +246,47 @@ body.login #header { position: static; }
 .mc-gprev-saved .mc-gprev-img { border-color: var(--mc-ok); }
 .mc-gprev-cap { font-size: 12px; color: var(--body-quiet-color); }
 
+/* ---- form layout on every admin page: bold label directly above its box, equal columns, nothing clipped ---- */
+label, .aligned label, .module label { font-weight: 700; color: var(--body-loud-color); }
+.vCheckboxLabel, label.vCheckboxLabel { font-weight: 600 !important; }
+
+/* text and selects never cut off */
+select:not([multiple]) { height: auto !important; min-height: 40px; line-height: 1.4 !important; padding: 8px 34px 8px 12px !important; box-sizing: border-box; text-overflow: ellipsis; }
+input[type=text], input[type=number], input[type=email], input[type=password], input[type=url], input[type=search],
+input[type=tel], input[type=date], input[type=time] { min-height: 40px; line-height: 1.4; box-sizing: border-box; }
+textarea { line-height: 1.45; }
+
+/* label sits right on top of its field (no wide empty label column) */
+.module.aligned .form-row > div { display: block !important; min-width: 0; max-width: 100% !important; }
+.module.aligned label:not(.vCheckboxLabel) { display: block !important; float: none !important; width: auto !important; min-width: 0 !important; padding: 0 0 5px !important; margin: 0 !important; }
+.module.aligned .form-row .flex-container,
+.module.aligned .form-row .fieldBox { display: flex !important; flex-direction: column; align-items: stretch; gap: 0; margin: 0 !important; }
+.module.aligned .form-row .flex-container:has(> input[type=checkbox]),
+.module.aligned .form-row .flex-container.checkbox-row { flex-direction: row; align-items: center; gap: 8px; }
+.module.aligned .form-row .help, .module.aligned .form-row div.help { margin: 5px 0 0 !important; padding: 0 !important; color: var(--body-quiet-color); font-size: 12.5px; line-height: 1.4; }
+.module.aligned .form-row { padding: 12px 14px; }
+
+/* selects with the little pencil / plus / eye icons */
+.related-widget-wrapper { display: flex !important; align-items: center; gap: 8px; width: 100%; float: none !important; }
+.related-widget-wrapper select { flex: 1 1 auto; min-width: 0; width: auto; }
+
+/* rows with 2 or 3 fields: equal columns, so Brand, SKU, Price, Stock... line up */
+.module.aligned .form-row:has(> div + div) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 28px; align-items: start; }
+.module.aligned .form-row:has(> div + div) input[type=text],
+.module.aligned .form-row:has(> div + div) input[type=number],
+.module.aligned .form-row:has(> div + div) textarea { width: 100%; }
+
+/* action buttons such as "Add product" sit on the LEFT */
+ul.object-tools { float: none !important; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin: 0 0 14px !important; padding: 0 !important; position: static !important; }
+ul.object-tools li { float: none !important; margin: 0 !important; }
+
+/* ---- photo preview in Product galleries rows ---- */
+.mc-gprev { display: flex; flex-basis: 100%; width: 100%; align-items: center; gap: 10px; margin: 8px 0; }
+.mc-gprev-img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 2px solid var(--hairline-color); background: #fff; }
+.mc-gprev-video { width: 170px; height: 100px; background: #000; }
+.mc-gprev-saved .mc-gprev-img { border-color: var(--mc-ok); }
+.mc-gprev-cap { font-size: 12px; color: var(--body-quiet-color); }
+
 /* ---- aligned fields: when a row holds several fields, label sits on top of its box and boxes line up in equal columns ---- */
 .module .form-row:has(> div + div) { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 28px; align-items: start; padding: 12px 14px; }
 .module .form-row:has(> div + div) > div { min-width: 0; }

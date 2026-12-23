@@ -1544,3 +1544,59 @@ class AdminTopMenuTests(TestCase):
         from django.conf import settings
         css = open(os.path.join(settings.BASE_DIR, 'store', 'static', 'store', 'css', 'admin_theme.css'), encoding='utf-8').read()
         self.assertIn('#header { position: fixed;', css)
+
+
+class PickListFieldTests(TestCase):
+    """Product type and Brand are pick-from-a-list fields, so spelling mistakes cannot get in."""
+
+    def setUp(self):
+        self.cat = Category.objects.create(name='Neck', slug='neck-pl')
+        Product.objects.create(category=self.cat, title='Existing', price=Decimal('100'), mrp=Decimal('150'), stock=1,
+                               brand='MAPSCART', product_type='Necklace')
+
+    def _form(self, **over):
+        from store.admin import ProductAdminForm
+        data = {'category': self.cat.pk, 'title': 'New piece', 'price': '499.00', 'mrp': '699.00', 'stock': '5',
+                'offer_type': 'NONE', 'brand': 'MAPSCART', 'product_type': 'Earrings'}
+        data.update(over)
+        return ProductAdminForm(data=data)
+
+    def test_list_pick_is_saved_as_is(self):
+        f = self._form()
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['product_type'], 'Earrings')
+
+    def test_value_that_is_not_in_the_list_is_rejected(self):
+        f = self._form(product_type='Earing')
+        self.assertFalse(f.is_valid())
+        self.assertIn('product_type', f.errors)
+
+    def test_add_new_with_blank_name_is_rejected(self):
+        f = self._form(product_type='__new__', product_type_new='  ')
+        self.assertFalse(f.is_valid())
+        self.assertIn('product_type_new', f.errors)
+
+    def test_add_new_reuses_the_existing_spelling(self):
+        f = self._form(product_type='__new__', product_type_new='  necklace ')
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['product_type'], 'Necklace')
+        g = self._form(brand='__new__', brand_new='mapscart')
+        self.assertTrue(g.is_valid(), g.errors.as_text())
+        self.assertEqual(g.cleaned_data['brand'], 'MAPSCART')
+
+    def test_add_new_creates_a_tidy_new_value(self):
+        f = self._form(product_type='__new__', product_type_new='maang   tikka')
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['product_type'], 'Maang Tikka')
+
+    def test_blank_brand_falls_back_to_the_default(self):
+        f = self._form(brand='')
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['brand'], 'MAPSCART')
+
+    def test_add_page_loads_with_the_lists(self):
+        admin = User.objects.create_superuser(username='boss5', email='b5@example.com', password='BossPass!1')
+        c = Client(); c.force_login(admin)
+        page = c.get('/admin/store/product/add/')
+        self.assertContains(page, '+ Add new...')
+        self.assertContains(page, 'store/js/admin_new_choice.js')
