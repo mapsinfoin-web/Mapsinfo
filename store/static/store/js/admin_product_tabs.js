@@ -95,8 +95,13 @@
       if (id) show(id);
     }, true);
 
+    // Always open on "Basics". Only when you come back to the SAME existing product (e.g. after
+    // "Save and continue editing") do we return to the tab you were on. A new product always starts on Basics.
     var start = firstErr;
-    if (!start) {
+    var isNewProduct = /\/add\/?$/.test(location.pathname);
+    var cameFromSamePage = false;
+    try { cameFromSamePage = !!document.referrer && new URL(document.referrer).pathname === location.pathname; } catch (e) {}
+    if (!start && !isNewProduct && cameFromSamePage) {
       try { start = sessionStorage.getItem('mcProductTab:' + location.pathname); } catch (e) {}
     }
     show(start && buttons[start] ? start : defs[0].id);
