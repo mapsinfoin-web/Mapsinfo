@@ -5,6 +5,7 @@
 {% if mc_dash %}
 <div class="mc-dash" id="mc-dash">
   <div class="mc-quick">
+    {% if perms.store.view_order %}<a href="{% url 'admin:store_ship' %}">Orders to ship{% if to_ship %} ({{ to_ship }}){% endif %}</a>{% endif %}
     {% if perms.store.view_product %}<a href="{% url 'admin:store_inventory' %}">Inventory &amp; stock</a>{% endif %}
     {% if perms.store.view_order %}<a href="{% url 'admin:store_payments' %}">Payments</a>
     <a class="alt" href="{% url 'admin:store_order_changelist' %}">All orders</a>{% endif %}
@@ -24,7 +25,7 @@
     <a class="mc-tile ok" href="{% url 'admin:store_payments' %}?tab=paid&amp;range=today"><span class="n">&#8377;{{ money_today|floatformat:"0g" }}</span><span class="l">Received today</span></a>
     <a class="mc-tile ok" href="{% url 'admin:store_payments' %}?tab=paid&amp;range=7"><span class="n">&#8377;{{ money_week|floatformat:"0g" }}</span><span class="l">Received, last 7 days</span></a>
     <a class="mc-tile" href="{% url 'admin:store_order_changelist' %}"><span class="n">{{ orders_today }}</span><span class="l">New orders today</span></a>
-    <a class="mc-tile {% if to_ship %}warn{% else %}zero{% endif %}" href="{% url 'admin:store_order_changelist' %}?status__exact=CONFIRMED&amp;is_paid__exact=1"><span class="n">{{ to_ship }}</span><span class="l">Paid, waiting to ship</span></a>
+    <a class="mc-tile {% if to_ship %}warn{% else %}zero{% endif %}" href="{% url 'admin:store_ship' %}"><span class="n">{{ to_ship }}</span><span class="l">Paid, waiting to ship</span></a>
     <a class="mc-tile {% if awaiting_payment %}warn{% else %}zero{% endif %}" href="{% url 'admin:store_payments' %}?tab=awaiting&amp;range=all"><span class="n">{{ awaiting_payment }}</span><span class="l">Awaiting payment</span></a>
     <a class="mc-tile {% if refund_needed %}bad{% else %}zero{% endif %}" href="{% url 'admin:store_payments' %}?tab=refund&amp;range=all"><span class="n">{{ refund_needed }}</span><span class="l">Refunds to pay back</span></a>
   </div>

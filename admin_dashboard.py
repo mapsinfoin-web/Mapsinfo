@@ -4,6 +4,8 @@ Owner dashboard pages that live INSIDE the normal Django admin (same login, same
   /admin/             a dashboard on top of the usual list of models (today's sales, orders to ship, stock alerts ...)
   /admin/inventory/   every product and colour with its stock, editable in one place
   /admin/payments/    money received, awaiting payment, refunds that still have to be paid back
+  /admin/ship/        paid orders waiting to ship: type the tracking number, press one button
+  /admin/orders/slip/ printable packing slips
 
 Nothing here changes how the shop works for customers. It only reads orders and products,
 and (on the inventory page) changes stock numbers the same safe way a sale does.
@@ -301,6 +303,120 @@ def payments_view(request):
     return render(request, 'admin/store/payments.html', context)
 
 
+# ---------------------------------------------------------------------------
+# shipping page + packing slips
+# ---------------------------------------------------------------------------
+
+def _to_ship():
+    return Order.objects.filter(is_paid=True, status__in=('PENDING', 'CONFIRMED'))
+
+
+def ship_view(request):
+    """Paid orders waiting to go out. One button ships an order (the customer is e-mailed by the normal signal)."""
+    if not request.user.has_perm('store.view_order'):
+        raise PermissionDenied
+    from django.contrib import admin as dj_admin
+
+    if request.method == 'POST':
+        if not request.user.has_perm('store.change_order'):
+            raise PermissionDenied
+        ship_id = request.POST.get('ship', '')
+        done_id = request.POST.get('delivered', '')
+        track_id = request.POST.get('save_tracking', '')
+        target = next((v for v in (ship_id, done_id, track_id) if v.isdigit()), None)
+        if target:
+            _ship_action(request, int(target), ship_id.isdigit(), done_id.isdigit())
+        return redirect(request.get_full_path())
+
+    tab = request.GET.get('tab', 'toship')
+    q = (request.GET.get('q') or '').strip()
+    counts = {
+        'toship': _to_ship().count(),
+        'shipped': Order.objects.filter(status='SHIPPED').count(),
+        'delivered': Order.objects.filter(status='DELIVERED').count(),
+    }
+    if tab == 'shipped':
+        rows = Order.objects.filter(status='SHIPPED')
+    elif tab == 'delivered':
+        rows = Order.objects.filter(status='DELIVERED')
+    else:
+        tab, rows = 'toship', _to_ship()
+    if q:
+        cond = (Q(full_name__icontains=q) | Q(email__icontains=q) | Q(mobile_number__icontains=q)
+                | Q(tracking_number__icontains=q) | Q(city__icontains=q))
+        code_id = Order.extract_id_from_code(q)
+        if code_id:
+            cond |= Q(pk=code_id)
+        if q.isdigit():
+            cond |= Q(pk=int(q))
+        rows = rows.filter(cond)
+    order_by = 'id' if tab == 'toship' else '-id'          # oldest paid order first: ship in the order they came in
+    page = Paginator(rows.prefetch_related('items__product').order_by(order_by), 25).get_page(request.GET.get('page'))
+
+    order_admin = dj_admin.site._registry.get(Order)
+    page.object_list = list(page.object_list)
+    for o in page:
+        o.wa_button = order_admin.whatsapp_customer_action(o) if order_admin else ''
+    context = {
+        **dj_admin.site.each_context(request),
+        'title': 'Orders to ship',
+        'page': page, 'tab': tab, 'q': q, 'counts': counts,
+        'can_edit': request.user.has_perm('store.change_order'),
+    }
+    return render(request, 'admin/store/ship.html', context)
+
+
+def _ship_action(request, pk, ship, delivered):
+    with transaction.atomic():
+        order = Order.objects.select_for_update().filter(pk=pk).first()
+        if not order:
+            messages.error(request, "That order was not found.")
+            return
+        tracking = (request.POST.get(f'tracking_{pk}') or '').strip()[:100]
+        if ship:
+            if not order.is_paid or order.status not in ('PENDING', 'CONFIRMED'):
+                messages.error(request, f"{order.order_code} cannot be shipped: it must be paid and not cancelled or already shipped.")
+                return
+            order.status = 'SHIPPED'
+            if tracking:
+                order.tracking_number = tracking
+            order.save()
+            _log(request, order, 'Marked as shipped' + (f' (tracking {tracking})' if tracking else ''))
+            messages.success(request, f"{order.order_code} marked as shipped. The customer has been e-mailed."
+                             + ("" if tracking else " No tracking number was entered."))
+        elif delivered:
+            if order.status != 'SHIPPED':
+                messages.error(request, f"{order.order_code} is not in Shipped status.")
+                return
+            order.status = 'DELIVERED'
+            order.save()
+            _log(request, order, 'Marked as delivered')
+            messages.success(request, f"{order.order_code} marked as delivered.")
+        else:  # just save the tracking number
+            if order.status == 'CANCELLED':
+                messages.error(request, "A cancelled order cannot be changed.")
+                return
+            order.tracking_number = tracking
+            order.save()
+            _log(request, order, 'Tracking number saved')
+            messages.success(request, f"Tracking saved for {order.order_code}.")
+
+
+def _log(request, order, text):
+    """Write the "who changed what" line in the admin history (same call the Inventory page uses)."""
+    from django.contrib import admin as dj_admin
+    dj_admin.site._registry[Order].log_change(request, order, text)
+
+
+def slip_view(request):
+    """Printable packing slip(s): /admin/orders/slip/?ids=12,15 (one slip per page)."""
+    if not request.user.has_perm('store.view_order'):
+        raise PermissionDenied
+    ids = [int(x) for x in re.split(r'[,\s]+', request.GET.get('ids', '')) if x.isdigit()][:60]
+    orders = list(Order.objects.filter(pk__in=ids).prefetch_related('items__product').order_by('id'))
+    return render(request, 'admin/store/slip.html', {'orders': orders})
+
+
 # Groups for the "All sections" tab on the admin home page (key = model class name).
 SECTION_GROUPS = [
     ('Orders & customers', ('Order', 'Cart', 'ProductReview', 'ContactInquiry', 'RestockAlert', 'User')),
@@ -349,6 +465,8 @@ def install(site):
         extra = [
             path('inventory/', site.admin_view(inventory_view), name='store_inventory'),
             path('payments/', site.admin_view(payments_view), name='store_payments'),
+            path('ship/', site.admin_view(ship_view), name='store_ship'),
+            path('orders/slip/', site.admin_view(slip_view), name='store_slip'),
         ]
         return extra + original_get_urls()
 

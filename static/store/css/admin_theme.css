@@ -132,6 +132,27 @@ a.mc-tile:hover { box-shadow: 0 6px 18px rgba(0,0,0,.14); transform: translateY(
 .mc-links a.add { font-weight: 700; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-color); white-space: nowrap; }
 .mc-links a.add:hover { border-color: var(--primary); background: var(--darkened-bg); }
 
+/* ---- ship page ---- */
+.mc-ship td { vertical-align: top; }
+.mc-ship td.mc-act { min-width: 270px; }
+.mc-act form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.mc-act input[type=text] { width: 100%; min-width: 180px; padding: 8px 10px; border-radius: 8px; }
+.mc-act button, .mc-act a.button { padding: 9px 14px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+.mc-act button.default { background: var(--primary); color: #fff; border: 0; }
+.mc-act button.default:hover { background: var(--button-hover-bg); }
+a.button { display: inline-block; text-decoration: none; padding: 9px 14px; border-radius: 9px; background: var(--darkened-bg); color: var(--body-fg); border: 1px solid var(--border-color); font-weight: 600; }
+
+/* ---- product form tabs ---- */
+.mc-ptabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 2px solid var(--hairline-color); margin: 4px 0 18px; position: sticky; top: 0; z-index: 5; background: var(--body-bg); padding-top: 6px; }
+.mc-ptabs button { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 10px 16px;
+  font-size: 14px; font-weight: 700; color: var(--body-quiet-color); cursor: pointer; border-radius: 8px 8px 0 0; }
+.mc-ptabs button:hover { color: var(--body-loud-color); background: var(--darkened-bg); }
+.mc-ptabs button:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+.mc-ptabs button.on { color: var(--primary); border-bottom-color: var(--primary); }
+.mc-ptabs button.err { color: var(--mc-out); }
+.mc-ptabs button.err::after { content: " !"; font-weight: 800; }
+.mc-phide { display: none !important; }
+
 /* ---- badges ---- */
 .mc-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .mc-badge.ok { background: var(--mc-ok-bg); color: var(--mc-ok); }

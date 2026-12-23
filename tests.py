@@ -1357,3 +1357,107 @@ class AdminHomeLayoutTests(TestCase):
             self.assertContains(page, text)
         self.assertContains(page, '/admin/store/order/')
         self.assertContains(page, '/admin/store/product/add/')
+
+
+class ShippingPageAndProductFormTests(TestCase):
+    """Orders-to-ship page, packing slips, e-mailing bulk actions, and the tabbed product form."""
+
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_superuser(username='boss3', email='b3@example.com', password='BossPass!1')
+        self.shopper = User.objects.create_user(username='shop3', email='s3@example.com', password='ShopPass!1')
+        self.cat = Category.objects.create(name='Rings', slug='rings3')
+        self.prod = Product.objects.create(category=self.cat, title='Halo Ring', sku='HR-3', price=Decimal('900.00'), stock=7)
+        self.c = Client()
+        self.c.force_login(self.admin)
+
+    def _order(self, **kw):
+        data = dict(user=self.shopper, full_name='Asha Rao', email='s3@example.com', mobile_number='9876543210',
+                    shipping_address='1 Main Road', city='Delhi', postal_code='110001', amount_paid=Decimal('900.00'),
+                    payment_method='RAZORPAY')
+        data.update(kw)
+        o = Order.objects.create(**data)
+        OrderItem.objects.create(order=o, product=self.prod, quantity=1, price=Decimal('900.00'))
+        return o
+
+    def test_ship_page_lists_paid_orders_only_and_is_staff_only(self):
+        paid = self._order(is_paid=True)
+        unpaid = self._order()
+        page = self.c.get('/admin/ship/')
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, paid.order_code)
+        self.assertNotContains(page, unpaid.order_code)
+        self.assertContains(page, 'Mark shipped')
+        shopper = Client()
+        shopper.force_login(self.shopper)
+        self.assertEqual(shopper.get('/admin/ship/').status_code, 302)
+
+    def test_one_click_ship_saves_tracking_and_emails_the_customer(self):
+        from unittest.mock import patch
+        o = self._order(is_paid=True)
+        with patch('store.emails.send_order_status_email') as mail:
+            r = self.c.post('/admin/ship/', {'ship': o.pk, f'tracking_{o.pk}': 'DTDC12345'})
+        self.assertEqual(r.status_code, 302)
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+        self.assertEqual(o.tracking_number, 'DTDC12345')
+        self.assertEqual(mail.call_count, 1)
+
+    def test_unpaid_or_cancelled_order_cannot_be_shipped(self):
+        unpaid = self._order()
+        self.c.post('/admin/ship/', {'ship': unpaid.pk})
+        unpaid.refresh_from_db()
+        self.assertNotEqual(unpaid.status, 'SHIPPED')
+        cancelled = self._order(is_paid=True, status='CANCELLED')
+        self.c.post('/admin/ship/', {'ship': cancelled.pk})
+        cancelled.refresh_from_db()
+        self.assertEqual(cancelled.status, 'CANCELLED')
+
+    def test_mark_delivered_and_save_tracking(self):
+        o = self._order(is_paid=True, status='SHIPPED')
+        self.c.post('/admin/ship/?tab=shipped', {'save_tracking': o.pk, f'tracking_{o.pk}': 'ABC999'})
+        o.refresh_from_db()
+        self.assertEqual(o.tracking_number, 'ABC999')
+        self.assertEqual(o.status, 'SHIPPED')
+        self.c.post('/admin/ship/?tab=shipped', {'delivered': o.pk})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'DELIVERED')
+
+    def test_packing_slip_shows_address_items_and_prints_several(self):
+        a = self._order(is_paid=True)
+        b = self._order(is_paid=True, full_name='Meera Iyer')
+        page = self.c.get(f'/admin/orders/slip/?ids={a.pk},{b.pk}')
+        self.assertEqual(page.status_code, 200)
+        for text in (a.order_code, b.order_code, 'Asha Rao', 'Meera Iyer', '1 Main Road', 'Halo Ring'):
+            self.assertContains(page, text)
+
+    def test_bulk_mark_shipped_action_now_emails_the_customer(self):
+        from unittest.mock import patch
+        o = self._order(is_paid=True)
+        with patch('store.emails.send_order_status_email') as mail:
+            self.c.post('/admin/store/order/', {'action': 'mark_shipped', '_selected_action': [o.pk]})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+        self.assertEqual(mail.call_count, 1)
+
+    def test_print_slips_action_redirects_to_slip_page(self):
+        o = self._order(is_paid=True)
+        r = self.c.post('/admin/store/order/', {'action': 'print_packing_slips', '_selected_action': [o.pk]})
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(f'/admin/orders/slip/?ids={o.pk}', r['Location'])
+
+    def test_dashboard_links_to_ship_page(self):
+        self._order(is_paid=True)
+        home = self.c.get('/admin/')
+        self.assertContains(home, '/admin/ship/')
+        self.assertContains(home, 'Orders to ship')
+
+    def test_product_form_is_split_into_named_groups_with_tabs_script(self):
+        page = self.c.get('/admin/store/product/add/')
+        self.assertEqual(page.status_code, 200)
+        for text in ('Basic Details', 'Price &amp; Stock', 'Photos &amp; Video', 'admin_product_tabs.js'):
+            self.assertContains(page, text)
+        change = self.c.get(f'/admin/store/product/{self.prod.pk}/change/')
+        self.assertEqual(change.status_code, 200)
+        self.assertContains(change, 'id_price')
+        self.assertContains(change, 'id_stock')
