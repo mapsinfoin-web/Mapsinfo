@@ -1,8 +1,8 @@
-/* MAPSCART admin theme: navy + gold on warm white. Readable colours (AA contrast), roomy buttons, works on a phone. */
+/* MAPSCART admin theme: charcoal + gold on warm white. Readable colours (AA contrast), roomy buttons, works on a phone. */
 :root,
 html[data-theme="light"] {
-  --primary: #1F3A66;
-  --secondary: #1F3A66;
+  --primary: #2B2D31;
+  --secondary: #2B2D31;
   --accent: #E8D3A0;
   --primary-fg: #fff;
   --body-fg: #1F2937;
@@ -12,12 +12,12 @@ html[data-theme="light"] {
   --body-loud-color: #111827;
   --header-color: #fff;
   --header-branding-color: #E8D3A0;
-  --header-bg: #1F3A66;
+  --header-bg: #25272B;
   --header-link-color: #fff;
-  --breadcrumbs-fg: #DCE6F7;
+  --breadcrumbs-fg: #EBDDBA;
   --breadcrumbs-link-fg: #fff;
-  --breadcrumbs-bg: #2B4C85;
-  --link-fg: #1F3A66;
+  --breadcrumbs-bg: #3A3D42;
+  --link-fg: #7A5A1E;
   --link-hover-color: #7F5F25;
   --link-selected-fg: #7F5F25;
   --hairline-color: #E7E2D8;
@@ -30,10 +30,10 @@ html[data-theme="light"] {
   --selected-bg: #EDE5D3;
   --selected-row: #FBF3DD;
   --button-fg: #fff;
-  --button-bg: #1F3A66;
-  --button-hover-bg: #13264A;
-  --default-button-bg: #1F3A66;
-  --default-button-hover-bg: #13264A;
+  --button-bg: #2B2D31;
+  --button-hover-bg: #121315;
+  --default-button-bg: #8A6420;
+  --default-button-hover-bg: #6B4C14;
   --close-button-bg: #5B6B7F;
   --close-button-hover-bg: #374151;
   --delete-button-bg: #B42318;
@@ -47,24 +47,24 @@ html[data-theme="light"] {
   --mc-card: #fff;
 }
 html[data-theme="dark"] {
-  --primary: #2B4C85; --secondary: #0F1A2E; --accent: #E8D3A0;
+  --primary: #3A3D42; --secondary: #17181A; --accent: #E8D3A0;
   --body-fg: #E8E6E1; --body-bg: #14181F; --body-quiet-color: #A8B0BC; --body-medium-color: #C9CFD8; --body-loud-color: #fff;
-  --header-bg: #0F1A2E; --breadcrumbs-bg: #1B2A47; --breadcrumbs-fg: #B8C6DE;
-  --link-fg: #8FB1E8; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
+  --header-bg: #17181A; --breadcrumbs-bg: #26282B; --breadcrumbs-fg: #D9CBA6;
+  --link-fg: #E8D3A0; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
   --hairline-color: #2A303A; --border-color: #3A414D; --darkened-bg: #1D222B; --selected-bg: #262D38; --selected-row: #2B2A1E;
-  --button-bg: #2B4C85; --button-hover-bg: #3A62A6; --default-button-bg: #2B4C85; --default-button-hover-bg: #3A62A6;
+  --button-bg: #4A4D52; --button-hover-bg: #5C6066; --default-button-bg: #8A6420; --default-button-hover-bg: #A57A28;
   --message-success-bg: #14361F; --message-warning-bg: #3A2F10; --message-error-bg: #3C1713;
   --mc-ok: #4ADE80; --mc-ok-bg: #14361F; --mc-low: #FBBF24; --mc-low-bg: #3A2F10; --mc-out: #FCA5A5; --mc-out-bg: #3C1713;
   --mc-card: #1B212B;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) {
-    --primary: #2B4C85; --secondary: #0F1A2E; --accent: #E8D3A0;
+    --primary: #3A3D42; --secondary: #17181A; --accent: #E8D3A0;
     --body-fg: #E8E6E1; --body-bg: #14181F; --body-quiet-color: #A8B0BC; --body-medium-color: #C9CFD8; --body-loud-color: #fff;
-    --header-bg: #0F1A2E; --breadcrumbs-bg: #1B2A47; --breadcrumbs-fg: #B8C6DE;
-    --link-fg: #8FB1E8; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
+    --header-bg: #17181A; --breadcrumbs-bg: #26282B; --breadcrumbs-fg: #D9CBA6;
+    --link-fg: #E8D3A0; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
     --hairline-color: #2A303A; --border-color: #3A414D; --darkened-bg: #1D222B; --selected-bg: #262D38; --selected-row: #2B2A1E;
-    --button-bg: #2B4C85; --button-hover-bg: #3A62A6; --default-button-bg: #2B4C85; --default-button-hover-bg: #3A62A6;
+    --button-bg: #4A4D52; --button-hover-bg: #5C6066; --default-button-bg: #8A6420; --default-button-hover-bg: #A57A28;
     --message-success-bg: #14361F; --message-warning-bg: #3A2F10; --message-error-bg: #3C1713;
     --mc-ok: #4ADE80; --mc-ok-bg: #14361F; --mc-low: #FBBF24; --mc-low-bg: #3A2F10; --mc-out: #FCA5A5; --mc-out-bg: #3C1713;
     --mc-card: #1B212B;
@@ -79,7 +79,7 @@ body { font-size: 14.5px; }
   padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
   transition: background-color .12s, box-shadow .12s, transform .06s;
 }
-.button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover { box-shadow: 0 0 0 3px rgba(31,58,102,.25); }
+.button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover { box-shadow: 0 0 0 3px rgba(198,166,107,.45); }
 .button:active, input[type=submit]:active, input[type=button]:active, a.button:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
 :focus-visible { outline: 3px solid #C6A66B; outline-offset: 2px; }
 input[type=text], input[type=number], input[type=email], input[type=password], input[type=search], select, textarea {
@@ -243,3 +243,15 @@ body.login #header { position: static; }
 .mc-gprev { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .mc-gprev-img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 2px solid var(--hairline-color); background: #fff; }
 .mc-gprev-cap { font-size: 12px; color: var(--body-quiet-color); }
+
+/* ---- aligned fields: when a row holds several fields, label sits on top of its box and boxes line up in equal columns ---- */
+.module .form-row:has(> div + div) { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 28px; align-items: start; padding: 12px 14px; }
+.module .form-row:has(> div + div) > div { min-width: 0; }
+.module .form-row:has(> div + div) .fieldBox { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0 !important; }
+.module .form-row:has(> div + div) .fieldBox label { float: none; width: auto; padding: 0; margin: 0; font-weight: 700; color: var(--body-medium-color); }
+.module .form-row:has(> div + div) .fieldBox input[type=text],
+.module .form-row:has(> div + div) .fieldBox input[type=number],
+.module .form-row:has(> div + div) .fieldBox select,
+.module .form-row:has(> div + div) .fieldBox textarea { width: 100%; box-sizing: border-box; }
+.module .form-row:has(> div + div) .fieldBox .related-widget-wrapper { width: 100%; }
+.module .form-row:has(> div + div) .help { margin: 4px 0 0; padding: 0; color: var(--body-quiet-color); font-size: 12.5px; }
