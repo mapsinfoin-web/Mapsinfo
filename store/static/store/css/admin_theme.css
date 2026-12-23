@@ -1,8 +1,8 @@
 /* MAPSCART admin theme: charcoal + gold on warm white. Readable colours (AA contrast), roomy buttons, works on a phone. */
 :root,
 html[data-theme="light"] {
-  --primary: #2B2D31;
-  --secondary: #2B2D31;
+  --primary: #4F535A;
+  --secondary: #4F535A;
   --accent: #E8D3A0;
   --primary-fg: #fff;
   --body-fg: #1F2937;
@@ -12,11 +12,11 @@ html[data-theme="light"] {
   --body-loud-color: #111827;
   --header-color: #fff;
   --header-branding-color: #E8D3A0;
-  --header-bg: #25272B;
+  --header-bg: #4A4E55;
   --header-link-color: #fff;
   --breadcrumbs-fg: #EBDDBA;
   --breadcrumbs-link-fg: #fff;
-  --breadcrumbs-bg: #3A3D42;
+  --breadcrumbs-bg: #5E636B;
   --link-fg: #7A5A1E;
   --link-hover-color: #7F5F25;
   --link-selected-fg: #7F5F25;
@@ -30,8 +30,8 @@ html[data-theme="light"] {
   --selected-bg: #EDE5D3;
   --selected-row: #FBF3DD;
   --button-fg: #fff;
-  --button-bg: #2B2D31;
-  --button-hover-bg: #121315;
+  --button-bg: #4F535A;
+  --button-hover-bg: #363A40;
   --default-button-bg: #8A6420;
   --default-button-hover-bg: #6B4C14;
   --close-button-bg: #5B6B7F;
@@ -240,8 +240,10 @@ body.login #header { position: static; }
 }
 
 /* ---- photo preview in Product galleries rows ---- */
-.mc-gprev { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.mc-gprev { display: flex; flex-basis: 100%; width: 100%; align-items: center; gap: 10px; margin: 8px 0; }
 .mc-gprev-img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 2px solid var(--hairline-color); background: #fff; }
+.mc-gprev-video { width: 170px; height: 100px; background: #000; }
+.mc-gprev-saved .mc-gprev-img { border-color: var(--mc-ok); }
 .mc-gprev-cap { font-size: 12px; color: var(--body-quiet-color); }
 
 /* ---- aligned fields: when a row holds several fields, label sits on top of its box and boxes line up in equal columns ---- */
