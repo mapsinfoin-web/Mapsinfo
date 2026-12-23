@@ -529,7 +529,7 @@ class ProductAdmin(admin.ModelAdmin):
 
     class Media:
         # admin_product_tabs.js turns the long form into tabs (Basics, Price & stock, Photos, Colours ...)
-        js = ('store/js/admin_prevent_double_submit.js', 'store/js/admin_product_tabs.js')
+        js = ('store/js/admin_prevent_double_submit.js', 'store/js/admin_product_tabs.js', 'store/js/admin_gallery_preview.js')
 
     fieldsets = (
         ('Basic Details', {

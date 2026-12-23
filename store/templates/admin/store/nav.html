@@ -51,6 +51,8 @@
   setHeight();
   window.addEventListener('resize', setHeight);
   window.addEventListener('load', setHeight);
+  var lg = document.querySelector('#header .mc-logo'); if (lg) lg.addEventListener('load', setHeight);
+  if (window.ResizeObserver) { var hh = document.getElementById('header'); if (hh) new ResizeObserver(setHeight).observe(hh); }
 })();
 </script>
 {% endif %}

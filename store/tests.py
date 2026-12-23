@@ -1533,3 +1533,14 @@ class AdminTopMenuTests(TestCase):
         anon = Client().get('/admin/login/')
         self.assertNotContains(anon, 'id="mc-nav"')
         self.assertNotContains(self.c.get('/admin/'), 'id="nav-sidebar"')
+
+    def test_header_shows_the_shop_logo(self):
+        self.assertContains(self.c.get('/admin/'), 'store/img/admin-logo.png')
+
+    def test_product_page_loads_photo_preview_script_and_fixed_header_css(self):
+        page = self.c.get('/admin/store/product/add/')
+        self.assertContains(page, 'store/js/admin_gallery_preview.js')
+        import os
+        from django.conf import settings
+        css = open(os.path.join(settings.BASE_DIR, 'store', 'static', 'store', 'css', 'admin_theme.css'), encoding='utf-8').read()
+        self.assertIn('#header { position: fixed;', css)
