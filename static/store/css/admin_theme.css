@@ -1,8 +1,8 @@
-/* MAPSCART admin theme: navy + gold on warm white. Readable colours (AA contrast), roomy buttons, works on a phone. */
+/* MAPSCART admin theme: charcoal + gold on warm white. Readable colours (AA contrast), roomy buttons, works on a phone. */
 :root,
 html[data-theme="light"] {
-  --primary: #1F3A66;
-  --secondary: #1F3A66;
+  --primary: #4F535A;
+  --secondary: #4F535A;
   --accent: #E8D3A0;
   --primary-fg: #fff;
   --body-fg: #1F2937;
@@ -12,12 +12,12 @@ html[data-theme="light"] {
   --body-loud-color: #111827;
   --header-color: #fff;
   --header-branding-color: #E8D3A0;
-  --header-bg: #1F3A66;
+  --header-bg: #4A4E55;
   --header-link-color: #fff;
-  --breadcrumbs-fg: #DCE6F7;
+  --breadcrumbs-fg: #EBDDBA;
   --breadcrumbs-link-fg: #fff;
-  --breadcrumbs-bg: #2B4C85;
-  --link-fg: #1F3A66;
+  --breadcrumbs-bg: #5E636B;
+  --link-fg: #7A5A1E;
   --link-hover-color: #7F5F25;
   --link-selected-fg: #7F5F25;
   --hairline-color: #E7E2D8;
@@ -30,10 +30,10 @@ html[data-theme="light"] {
   --selected-bg: #EDE5D3;
   --selected-row: #FBF3DD;
   --button-fg: #fff;
-  --button-bg: #1F3A66;
-  --button-hover-bg: #13264A;
-  --default-button-bg: #1F3A66;
-  --default-button-hover-bg: #13264A;
+  --button-bg: #4F535A;
+  --button-hover-bg: #363A40;
+  --default-button-bg: #8A6420;
+  --default-button-hover-bg: #6B4C14;
   --close-button-bg: #5B6B7F;
   --close-button-hover-bg: #374151;
   --delete-button-bg: #B42318;
@@ -47,24 +47,24 @@ html[data-theme="light"] {
   --mc-card: #fff;
 }
 html[data-theme="dark"] {
-  --primary: #2B4C85; --secondary: #0F1A2E; --accent: #E8D3A0;
+  --primary: #3A3D42; --secondary: #17181A; --accent: #E8D3A0;
   --body-fg: #E8E6E1; --body-bg: #14181F; --body-quiet-color: #A8B0BC; --body-medium-color: #C9CFD8; --body-loud-color: #fff;
-  --header-bg: #0F1A2E; --breadcrumbs-bg: #1B2A47; --breadcrumbs-fg: #B8C6DE;
-  --link-fg: #8FB1E8; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
+  --header-bg: #17181A; --breadcrumbs-bg: #26282B; --breadcrumbs-fg: #D9CBA6;
+  --link-fg: #E8D3A0; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
   --hairline-color: #2A303A; --border-color: #3A414D; --darkened-bg: #1D222B; --selected-bg: #262D38; --selected-row: #2B2A1E;
-  --button-bg: #2B4C85; --button-hover-bg: #3A62A6; --default-button-bg: #2B4C85; --default-button-hover-bg: #3A62A6;
+  --button-bg: #4A4D52; --button-hover-bg: #5C6066; --default-button-bg: #8A6420; --default-button-hover-bg: #A57A28;
   --message-success-bg: #14361F; --message-warning-bg: #3A2F10; --message-error-bg: #3C1713;
   --mc-ok: #4ADE80; --mc-ok-bg: #14361F; --mc-low: #FBBF24; --mc-low-bg: #3A2F10; --mc-out: #FCA5A5; --mc-out-bg: #3C1713;
   --mc-card: #1B212B;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) {
-    --primary: #2B4C85; --secondary: #0F1A2E; --accent: #E8D3A0;
+    --primary: #3A3D42; --secondary: #17181A; --accent: #E8D3A0;
     --body-fg: #E8E6E1; --body-bg: #14181F; --body-quiet-color: #A8B0BC; --body-medium-color: #C9CFD8; --body-loud-color: #fff;
-    --header-bg: #0F1A2E; --breadcrumbs-bg: #1B2A47; --breadcrumbs-fg: #B8C6DE;
-    --link-fg: #8FB1E8; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
+    --header-bg: #17181A; --breadcrumbs-bg: #26282B; --breadcrumbs-fg: #D9CBA6;
+    --link-fg: #E8D3A0; --link-hover-color: #E8D3A0; --link-selected-fg: #E8D3A0;
     --hairline-color: #2A303A; --border-color: #3A414D; --darkened-bg: #1D222B; --selected-bg: #262D38; --selected-row: #2B2A1E;
-    --button-bg: #2B4C85; --button-hover-bg: #3A62A6; --default-button-bg: #2B4C85; --default-button-hover-bg: #3A62A6;
+    --button-bg: #4A4D52; --button-hover-bg: #5C6066; --default-button-bg: #8A6420; --default-button-hover-bg: #A57A28;
     --message-success-bg: #14361F; --message-warning-bg: #3A2F10; --message-error-bg: #3C1713;
     --mc-ok: #4ADE80; --mc-ok-bg: #14361F; --mc-low: #FBBF24; --mc-low-bg: #3A2F10; --mc-out: #FCA5A5; --mc-out-bg: #3C1713;
     --mc-card: #1B212B;
@@ -79,7 +79,7 @@ body { font-size: 14.5px; }
   padding: 9px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
   transition: background-color .12s, box-shadow .12s, transform .06s;
 }
-.button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover { box-shadow: 0 0 0 3px rgba(31,58,102,.25); }
+.button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover { box-shadow: 0 0 0 3px rgba(198,166,107,.45); }
 .button:active, input[type=submit]:active, input[type=button]:active, a.button:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
 :focus-visible { outline: 3px solid #C6A66B; outline-offset: 2px; }
 input[type=text], input[type=number], input[type=email], input[type=password], input[type=search], select, textarea {
@@ -143,7 +143,7 @@ a.mc-tile:hover { box-shadow: 0 6px 18px rgba(0,0,0,.14); transform: translateY(
 a.button { display: inline-block; text-decoration: none; padding: 9px 14px; border-radius: 9px; background: var(--darkened-bg); color: var(--body-fg); border: 1px solid var(--border-color); font-weight: 600; }
 
 /* ---- product form tabs ---- */
-.mc-ptabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 2px solid var(--hairline-color); margin: 4px 0 18px; position: sticky; top: 0; z-index: 5; background: var(--body-bg); padding-top: 6px; }
+.mc-ptabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 2px solid var(--hairline-color); margin: 4px 0 18px; position: sticky; top: var(--mc-head-h, 100px); z-index: 5; background: var(--body-bg); padding-top: 6px; }
 .mc-ptabs button { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 10px 16px;
   font-size: 14px; font-weight: 700; color: var(--body-quiet-color); cursor: pointer; border-radius: 8px 8px 0 0; }
 .mc-ptabs button:hover { color: var(--body-loud-color); background: var(--darkened-bg); }
@@ -152,6 +152,64 @@ a.button { display: inline-block; text-decoration: none; padding: 9px 14px; bord
 .mc-ptabs button.err { color: var(--mc-out); }
 .mc-ptabs button.err::after { content: " !"; font-weight: 800; }
 .mc-phide { display: none !important; }
+
+/* ---- product form: tighter, so there is less to scroll ---- */
+#product_form .form-row { padding: 8px 12px; }
+#product_form .help, #product_form .aligned p.help { font-size: 12px; line-height: 1.35; margin-top: 3px; }
+#product_form #id_description { width: 100%; max-width: 780px; }
+#product_form #id_title { width: 100%; max-width: 520px; }
+#product_form #id_sub_categories, #product_form #id_occasions_list, #product_form #id_metal_finish_list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
+#product_form #id_sub_categories > div, #product_form #id_occasions_list > div,
+#product_form #id_metal_finish_list > div, #product_form #id_sub_categories > li,
+#product_form #id_occasions_list > li, #product_form #id_metal_finish_list > li { margin: 0; padding: 0; }
+#product_form #id_sub_categories label, #product_form #id_occasions_list label, #product_form #id_metal_finish_list label {
+  float: none; width: auto; min-width: 0; padding: 0; display: inline-flex; gap: 7px; align-items: center; font-weight: 500; }
+#product_form .form-row .fieldBox { margin-right: 18px; }
+
+/* ---- logo in the header ---- */
+#site-name { margin: 0; }
+.mc-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+.mc-logo { height: 40px; width: auto; display: block; box-sizing: content-box; padding: 4px 12px; background: #FDFAF4; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }  /* cream badge so the logo keeps its true colours */
+.mc-brand span { font-size: 20px; font-weight: 800; letter-spacing: .06em; color: #E8CF9C; text-transform: uppercase; }
+
+/* ---- top menu bar (always visible) ---- */
+/* fixed (not sticky) so it stays on screen on every page, however long the page is */
+#header { position: fixed; top: 0; left: 0; right: 0; width: auto; box-sizing: border-box; z-index: 1000; flex-wrap: wrap; padding-top: 8px; padding-bottom: 0; }
+body:not(.login) { padding-top: var(--mc-head-h, 100px); }
+body.login #header { position: static; }
+#mc-nav { flex: 1 0 100%; order: 3; margin-top: 6px; border-top: 1px solid rgba(255,255,255,.2); display: flex; align-items: stretch; gap: 8px; }
+#mc-nav ul { list-style: none; margin: 0; padding: 0; }
+#mc-nav li { list-style: none !important; }          /* Django's own style draws a small square after each item */
+#mc-nav li::marker { content: none; }
+#mc-nav-list { display: flex; flex-wrap: wrap; gap: 2px; }
+#mc-nav-list > li { position: relative; margin: 0; padding: 0; }
+#mc-nav-toggle { display: none; }
+#mc-nav a, #mc-nav .mc-dd-btn { display: inline-block; padding: 11px 15px; color: #fff; background: none; border: 0; font: inherit; font-size: 14px; font-weight: 600;
+  text-decoration: none; cursor: pointer; border-radius: 8px 8px 0 0; line-height: 1.2; }
+#mc-nav-list > li > a:hover, #mc-nav .mc-dd-btn:hover, .mc-dd.open > .mc-dd-btn { background: rgba(255,255,255,.16); color: #fff; }
+#mc-nav-list > li > a.on, .mc-dd.on > .mc-dd-btn { background: rgba(255,255,255,.12); box-shadow: inset 0 -3px 0 #C6A66B; }
+#mc-nav a:focus-visible, #mc-nav button:focus-visible { outline: 3px solid #C6A66B; outline-offset: -3px; }
+.mc-nbadge { display: inline-block; min-width: 20px; padding: 1px 7px; margin-left: 4px; border-radius: 999px; background: #C6A66B; color: #1a1a1a; font-size: 12px; font-weight: 800; text-align: center; }
+.mc-dd-menu { display: none; position: absolute; left: 0; top: 100%; min-width: 230px; z-index: 1001; padding: 6px;
+  background: var(--mc-card, #fff); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,.25); }
+.mc-dd.open > .mc-dd-menu { display: block; }
+#mc-nav .mc-dd-menu a { display: block; padding: 9px 12px; color: var(--body-fg); border-radius: 7px; font-weight: 500; }
+#mc-nav .mc-dd-menu a:hover { background: var(--darkened-bg); color: var(--body-loud-color); }
+#mc-nav .mc-dd-menu a.on { font-weight: 800; color: var(--primary); }
+#mc-nav .mc-dd-menu a.add { font-weight: 700; color: var(--link-fg); border-top: 1px dashed var(--hairline-color); border-radius: 0 0 7px 7px; }
+@media (max-width: 900px) {
+  #header { padding-left: 14px; padding-right: 14px; }
+  #mc-nav { flex-direction: column; gap: 0; }
+  #mc-nav-toggle { display: inline-block; align-self: flex-start; padding: 9px 14px; margin: 2px 0; background: rgba(255,255,255,.16); border-radius: 8px; color: #fff; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+  #mc-nav-list { display: none; flex-direction: column; width: 100%; max-height: 70vh; overflow-y: auto; }
+  #mc-nav.open #mc-nav-list { display: flex; }
+  .mc-dd-menu { position: static; box-shadow: none; border: 0; background: rgba(255,255,255,.08); border-radius: 8px; margin: 0 0 6px; }
+  #mc-nav .mc-dd-menu a { color: #fff; }
+  #mc-nav .mc-dd-menu a:hover { background: rgba(255,255,255,.14); color: #fff; }
+  #mc-nav .mc-dd-menu a.on { color: #C6A66B; }
+  #mc-nav .mc-dd-menu a.add { color: #C6A66B; border-top-color: rgba(255,255,255,.25); }
+}
 
 /* ---- badges ---- */
 .mc-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -180,3 +238,22 @@ a.button { display: inline-block; text-decoration: none; padding: 9px 14px; bord
   .mc-table th:nth-child(n+4), .mc-table td:nth-child(n+4) { font-size: 12.5px; }
   .mc-tile .n { font-size: 24px; }
 }
+
+/* ---- photo preview in Product galleries rows ---- */
+.mc-gprev { display: flex; flex-basis: 100%; width: 100%; align-items: center; gap: 10px; margin: 8px 0; }
+.mc-gprev-img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 2px solid var(--hairline-color); background: #fff; }
+.mc-gprev-video { width: 170px; height: 100px; background: #000; }
+.mc-gprev-saved .mc-gprev-img { border-color: var(--mc-ok); }
+.mc-gprev-cap { font-size: 12px; color: var(--body-quiet-color); }
+
+/* ---- aligned fields: when a row holds several fields, label sits on top of its box and boxes line up in equal columns ---- */
+.module .form-row:has(> div + div) { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 28px; align-items: start; padding: 12px 14px; }
+.module .form-row:has(> div + div) > div { min-width: 0; }
+.module .form-row:has(> div + div) .fieldBox { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0 !important; }
+.module .form-row:has(> div + div) .fieldBox label { float: none; width: auto; padding: 0; margin: 0; font-weight: 700; color: var(--body-medium-color); }
+.module .form-row:has(> div + div) .fieldBox input[type=text],
+.module .form-row:has(> div + div) .fieldBox input[type=number],
+.module .form-row:has(> div + div) .fieldBox select,
+.module .form-row:has(> div + div) .fieldBox textarea { width: 100%; box-sizing: border-box; }
+.module .form-row:has(> div + div) .fieldBox .related-widget-wrapper { width: 100%; }
+.module .form-row:has(> div + div) .help { margin: 4px 0 0; padding: 0; color: var(--body-quiet-color); font-size: 12.5px; }

@@ -1461,3 +1461,142 @@ class ShippingPageAndProductFormTests(TestCase):
         self.assertEqual(change.status_code, 200)
         self.assertContains(change, 'id_price')
         self.assertContains(change, 'id_stock')
+
+
+class ProductFormChecksTests(TestCase):
+    """Safety checks on the Add/Edit product form."""
+
+    def setUp(self):
+        self.cat = Category.objects.create(name='Rings', slug='rings-fc')
+
+    def _form(self, **over):
+        from store.admin import ProductAdminForm
+        data = {'category': self.cat.pk, 'title': 'Test Ring', 'price': '499.00', 'mrp': '699.00', 'stock': '5',
+                'offer_type': 'NONE', 'brand': 'MAPSCART'}
+        data.update(over)
+        return ProductAdminForm(data=data)
+
+    def test_normal_prices_are_accepted(self):
+        f = self._form()
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+
+    def test_mrp_lower_than_price_is_rejected(self):
+        f = self._form(price='999.00', mrp='500.00')
+        self.assertFalse(f.is_valid())
+        self.assertIn('mrp', f.errors)
+
+    def test_zero_price_is_rejected_and_blank_mrp_is_fine(self):
+        self.assertIn('price', self._form(price='0').errors)
+        self.assertTrue(self._form(mrp='').is_valid())
+
+    def test_every_editable_product_field_is_on_the_form_exactly_once(self):
+        from store.admin import ProductAdmin
+        names = []
+        for _title, opts in ProductAdmin.fieldsets:
+            for item in opts['fields']:
+                names.extend(item if isinstance(item, (tuple, list)) else [item])
+        self.assertEqual(len(names), len(set(names)), 'a field appears twice in the product fieldsets')
+        model_fields = {f.name for f in Product._meta.get_fields()
+                        if getattr(f, 'editable', False) and not f.auto_created and not f.is_relation or
+                        f.name in ('category', 'sub_categories', 'pair_with', 'offer_partner_product')}
+        covered = set(names)
+        for f in model_fields:
+            if f in ('occasions', 'metal_finish'):           # edited through occasions_list / metal_finish_list
+                continue
+            self.assertIn(f, covered, f'{f} is missing from the product page')
+        self.assertTrue({'occasions_list', 'metal_finish_list'} <= covered)
+
+
+class AdminTopMenuTests(TestCase):
+    """The menu bar that stays at the top of every admin page."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(username='boss4', email='b4@example.com', password='BossPass!1')
+        self.c = Client()
+        self.c.force_login(self.admin)
+
+    def test_menu_is_on_home_list_form_and_custom_pages(self):
+        for url in ('/admin/', '/admin/store/product/', '/admin/store/product/add/', '/admin/store/order/',
+                    '/admin/inventory/', '/admin/payments/', '/admin/ship/'):
+            page = self.c.get(url)
+            self.assertEqual(page.status_code, 200, url)
+            self.assertContains(page, 'id="mc-nav"', msg_prefix=url)
+
+    def test_menu_links_reach_every_main_area(self):
+        page = self.c.get('/admin/')
+        for href in ('/admin/ship/', '/admin/payments/', '/admin/inventory/', '/admin/store/order/',
+                     '/admin/store/product/', '/admin/store/product/add/', '/admin/store/coupon/',
+                     '/admin/auth/user/', '/admin/store/paymentsettings/'):
+            self.assertContains(page, f'href="{href}"')
+
+    def test_no_menu_for_anonymous_visitors_and_left_list_is_gone(self):
+        anon = Client().get('/admin/login/')
+        self.assertNotContains(anon, 'id="mc-nav"')
+        self.assertNotContains(self.c.get('/admin/'), 'id="nav-sidebar"')
+
+    def test_header_shows_the_shop_logo(self):
+        self.assertContains(self.c.get('/admin/'), 'store/img/admin-logo.png')
+
+    def test_product_page_loads_photo_preview_script_and_fixed_header_css(self):
+        for url in ('/admin/', '/admin/store/product/add/'):
+            self.assertContains(self.c.get(url), 'store/js/admin_gallery_preview.js')
+        import os
+        from django.conf import settings
+        css = open(os.path.join(settings.BASE_DIR, 'store', 'static', 'store', 'css', 'admin_theme.css'), encoding='utf-8').read()
+        self.assertIn('#header { position: fixed;', css)
+
+
+class PickListFieldTests(TestCase):
+    """Product type and Brand are pick-from-a-list fields, so spelling mistakes cannot get in."""
+
+    def setUp(self):
+        self.cat = Category.objects.create(name='Neck', slug='neck-pl')
+        Product.objects.create(category=self.cat, title='Existing', price=Decimal('100'), mrp=Decimal('150'), stock=1,
+                               brand='MAPSCART', product_type='Necklace')
+
+    def _form(self, **over):
+        from store.admin import ProductAdminForm
+        data = {'category': self.cat.pk, 'title': 'New piece', 'price': '499.00', 'mrp': '699.00', 'stock': '5',
+                'offer_type': 'NONE', 'brand': 'MAPSCART', 'product_type': 'Earrings'}
+        data.update(over)
+        return ProductAdminForm(data=data)
+
+    def test_list_pick_is_saved_as_is(self):
+        f = self._form()
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['product_type'], 'Earrings')
+
+    def test_value_that_is_not_in_the_list_is_rejected(self):
+        f = self._form(product_type='Earing')
+        self.assertFalse(f.is_valid())
+        self.assertIn('product_type', f.errors)
+
+    def test_add_new_with_blank_name_is_rejected(self):
+        f = self._form(product_type='__new__', product_type_new='  ')
+        self.assertFalse(f.is_valid())
+        self.assertIn('product_type_new', f.errors)
+
+    def test_add_new_reuses_the_existing_spelling(self):
+        f = self._form(product_type='__new__', product_type_new='  necklace ')
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['product_type'], 'Necklace')
+        g = self._form(brand='__new__', brand_new='mapscart')
+        self.assertTrue(g.is_valid(), g.errors.as_text())
+        self.assertEqual(g.cleaned_data['brand'], 'MAPSCART')
+
+    def test_add_new_creates_a_tidy_new_value(self):
+        f = self._form(product_type='__new__', product_type_new='maang   tikka')
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['product_type'], 'Maang Tikka')
+
+    def test_blank_brand_falls_back_to_the_default(self):
+        f = self._form(brand='')
+        self.assertTrue(f.is_valid(), f.errors.as_text())
+        self.assertEqual(f.cleaned_data['brand'], 'MAPSCART')
+
+    def test_add_page_loads_with_the_lists(self):
+        admin = User.objects.create_superuser(username='boss5', email='b5@example.com', password='BossPass!1')
+        c = Client(); c.force_login(admin)
+        page = c.get('/admin/store/product/add/')
+        self.assertContains(page, '+ Add new...')
+        self.assertContains(page, 'store/js/admin_new_choice.js')

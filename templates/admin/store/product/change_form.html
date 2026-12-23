@@ -1,0 +1,1743 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+/* ===== PRODUCT VARIANTS MANAGEMENT STYLES ===== */
+.variants-manager-wrap {
+    background: #F8FAFC;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 18px;
+    padding: 24px;
+    margin: 24px 0 30px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+.variants-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #E2E8F0;
+}
+.variants-title-box h3 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.variants-title-box h3 i {
+    color: #8A6420;
+}
+.variants-title-box p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #64748B;
+}
+.variants-stats-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.stat-pill {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+.stat-pill.active {
+    background: #FBF5E6;
+    border-color: #E6D2A0;
+    color: #6B4C14;
+}
+
+/* Variant Card */
+.variant-card {
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.variant-card:hover {
+    border-color: #94A3B8;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+.variant-card.is-deleted {
+    display: none !important;
+}
+
+.variant-card-header {
+    background: #F1F5F9;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid #E2E8F0;
+}
+.variant-card-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.variant-swatch-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+    display: inline-block;
+    flex-shrink: 0;
+}
+.variant-name-display {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+}
+.variant-badge-tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.variant-badge-in-stock { background: #DCFCE7; color: #166534; }
+.variant-badge-low-stock { background: #FEF3C7; color: #92400E; }
+.variant-badge-out-stock { background: #FEE2E2; color: #991B1B; }
+.variant-badge-sku { background: #FBF5E6; color: #6B4C14; border: 1px solid #F6EBD0; }
+.variant-badge-price { background: #F8FAFC; color: #334155; border: 1px solid #E2E8F0; }
+
+.variant-card-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.btn-delete-variant {
+    background: transparent;
+    border: 1px solid #FCA5A5;
+    color: #DC2626;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-delete-variant:hover {
+    background: #FEE2E2;
+}
+.toggle-icon {
+    font-size: 14px;
+    color: #64748B;
+    transition: transform 0.2s;
+}
+.variant-card.collapsed .toggle-icon {
+    transform: rotate(-90deg);
+}
+.variant-card.collapsed .variant-card-body {
+    display: none;
+}
+
+.variant-card-body {
+    padding: 22px;
+}
+
+/* Grid Layouts */
+.v-grid-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+.v-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.v-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.v-field label small {
+    font-weight: normal;
+    color: #64748B;
+}
+.v-field input[type="text"],
+.v-field input[type="number"] {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: #0F172A;
+    box-sizing: border-box;
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.v-field input:focus {
+    border-color: #8A6420;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(138,100,32, 0.15);
+}
+
+/* Color Palette Quick Chips */
+.quick-palette-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+}
+.palette-chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    color: #334155;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s;
+}
+.palette-chip:hover {
+    border-color: #94A3B8;
+    background: #FBF5E6;
+    color: #6B4C14;
+}
+.palette-chip-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Color Picker Input Row */
+.color-picker-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.color-picker-input-row input[type="color"] {
+    width: 44px;
+    height: 38px;
+    padding: 2px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #FFF;
+}
+
+/* Gallery Section inside Variant */
+.variant-gallery-section {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 10px;
+}
+.variant-gallery-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+.variant-gallery-head h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1E293B;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.variant-gallery-head span {
+    font-size: 12px;
+    color: #64748B;
+}
+
+.v-dropzone {
+    border: 2px dashed #CBD5E1;
+    background: #FFFFFF;
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 14px;
+}
+.v-dropzone:hover {
+    border-color: #8A6420;
+    background: #F0F7FF;
+}
+.v-dropzone.drag-active {
+    border-color: #8A6420 !important;
+    background: #FBF5E6 !important;
+    box-shadow: 0 0 0 3px rgba(138,100,32, 0.2);
+}
+.v-dropzone i {
+    font-size: 26px;
+    color: #64748B;
+    margin-bottom: 6px;
+    display: block;
+}
+.v-dropzone p {
+    margin: 0 0 4px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #334155;
+}
+.v-dropzone small {
+    color: #94A3B8;
+    font-size: 11.5px;
+}
+.v-dropzone input[type="file"] {
+    display: none;
+}
+
+/* Previews Grid */
+.v-previews-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+}
+.v-thumb-card {
+    position: relative;
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 10px;
+    overflow: hidden;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s, opacity 0.15s;
+    user-select: none;
+}
+.v-thumb-card[draggable="true"] {
+    cursor: grab;
+}
+.v-thumb-card[draggable="true"]:active {
+    cursor: grabbing;
+}
+.v-thumb-card.dragging {
+    opacity: 0.35;
+    transform: scale(0.95);
+    border-color: #D9BE80;
+}
+.v-thumb-card.drag-over {
+    border-color: #8A6420 !important;
+    outline: 2px dashed #8A6420;
+    outline-offset: 2px;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(138,100,32, 0.2);
+}
+.v-thumb-drag-handle {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(15, 23, 42, 0.65);
+    color: #FFFFFF;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: grab;
+    z-index: 2;
+    backdrop-filter: blur(2px);
+    transition: background 0.15s;
+}
+.v-thumb-drag-handle:hover {
+    background: rgba(15, 23, 42, 0.9);
+}
+.v-thumb-primary-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #8A6420;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    z-index: 2;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.v-thumb-card.is-primary {
+    border-color: #8A6420;
+    background: #F0F7FF;
+    box-shadow: 0 0 0 2px rgba(138,100,32, 0.2);
+}
+.v-thumb-card.is-deleted {
+    display: none !important;
+}
+.v-thumb-card img {
+    width: 100%;
+    height: 105px;
+    object-fit: cover;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    background: #F1F5F9;
+}
+.v-thumb-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 4px;
+}
+.btn-make-primary {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 6px;
+    cursor: pointer;
+    color: #475569;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transition: all 0.15s;
+}
+.btn-make-primary:hover {
+    background: #FBF5E6;
+    color: #6B4C14;
+    border-color: #D9BE80;
+}
+.v-thumb-card.is-primary .btn-make-primary {
+    background: #8A6420;
+    color: #FFFFFF;
+    border-color: #8A6420;
+    font-weight: 700;
+}
+.btn-remove-thumb {
+    background: #FEE2E2;
+    border: 1px solid #FCA5A5;
+    color: #DC2626;
+    border-radius: 6px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 11px;
+}
+.btn-remove-thumb:hover {
+    background: #DC2626;
+    color: #FFFFFF;
+}
+
+/* Add Variant Button */
+.btn-add-variant {
+    background: linear-gradient(135deg, #4F535A 0%, #6B4C14 100%);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    transition: transform 0.2s, box-shadow 0.2s;
+    margin-top: 10px;
+}
+.btn-add-variant:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(29, 78, 216, 0.35);
+}
+
+/* Hide legacy inline forms if requested */
+.hide-legacy-inline {
+    display: none !important;
+}
+</style>
+{% endblock %}
+
+{% block after_field_sets %}
+{{ block.super }}
+
+<!-- ===== PRODUCT VARIANTS MANAGEMENT SECTION ===== -->
+<div class="variants-manager-wrap" id="productVariantsSection">
+    <div class="variants-header">
+        <div class="variants-title-box">
+            <h3><i class="fas fa-layer-group"></i> Product Variants — Colour, Images, Price &amp; Stock</h3>
+            <p>Add independent colour variants for this product. Each variant maintains its own independent images, prices, stock quantity, and SKU.</p>
+        </div>
+        <div class="variants-stats-bar">
+            <span class="stat-pill active" id="statVariantCount"><i class="fas fa-palette"></i> 0 Variants</span>
+            <span class="stat-pill" id="statTotalStock"><i class="fas fa-boxes-stacked"></i> Total Stock: 0</span>
+            <span class="stat-pill" id="statPriceRange"><i class="fas fa-tag"></i> Price: —</span>
+        </div>
+    </div>
+
+    <!-- Hidden serialized input for submission -->
+    <input type="hidden" name="product_variants_payload" id="product_variants_payload" value="" />
+
+    <!-- Container where cards are dynamically appended -->
+    <div id="variantCardsContainer"></div>
+
+    <button type="button" class="btn-add-variant" id="btnAddVariant" onclick="addNewVariantCard()">
+        <i class="fas fa-plus-circle"></i> Add Another Colour Variant
+    </button>
+</div>
+
+<script>
+(function() {
+    // Existing variants injected from backend context
+    var initialVariants = {{ existing_variants_json|default:"[]"|safe }};
+    var variantsList = [];
+    var productSkuInput = document.getElementById('id_sku');
+
+    var COLOR_PALETTES = [
+        { name: 'Gold', hex: '#D4AF37' },
+        { name: 'Rose Gold', hex: '#B76E79' },
+        { name: 'Silver', hex: '#94A3B8' },
+        { name: 'Black', hex: '#1E293B' },
+        { name: 'Blue', hex: '#8A6420' },
+        { name: 'Emerald Green', hex: '#047857' },
+        { name: 'Ruby Red', hex: '#DC2626' },
+        { name: 'Pink', hex: '#EC4899' },
+        { name: 'White / Clear', hex: '#F8FAFC' },
+        { name: 'Yellow', hex: '#EAB308' },
+        { name: 'Multi Colour', hex: '#EC4899', bg: 'linear-gradient(135deg, #FF00E5 0%, #FF2E2E 35%, #FFE600 65%, #00D9FF 100%)' }
+    ];
+
+    function getBaseSku() {
+        var el = document.getElementById('id_sku');
+        return (el && el.value.trim()) ? el.value.trim() : 'PRD';
+    }
+
+    function autoGenSku(colorName, index) {
+        var base = getBaseSku();
+        var clean = (colorName || 'VAR').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+        var code = clean.substring(0, 4) || ('V' + (index + 1));
+        return base + '-' + code;
+    }
+
+    function renderCard(v, index) {
+        var container = document.getElementById('variantCardsContainer');
+        var card = document.createElement('div');
+        card.className = 'variant-card';
+        card.id = 'variantCard_' + index;
+        card.dataset.index = index;
+
+        var nameVal = v.name || ('Variant ' + (index + 1));
+        var hexVal = v.hex_code || '#D4AF37';
+        var stockVal = parseInt(v.stock !== undefined ? v.stock : 10, 10);
+        var priceVal = v.price || '';
+        var mrpVal = v.mrp || '';
+        var specialPriceVal = v.special_offer_price || '';
+        var skuVal = v.sku || autoGenSku(v.name, index);
+        var isAvail = v.is_available !== false && stockVal > 0;
+
+        var stockBadgeClass = (stockVal <= 0) ? 'variant-badge-out-stock' : ((stockVal <= 5) ? 'variant-badge-low-stock' : 'variant-badge-in-stock');
+        var stockBadgeText = (stockVal <= 0) ? 'Out of Stock' : ((stockVal <= 5) ? 'Low Stock (' + stockVal + ')' : 'In Stock (' + stockVal + ')');
+
+        var paletteHtml = '';
+        COLOR_PALETTES.forEach(function(cp) {
+            paletteHtml += '<span class="palette-chip" onclick="applyColorChip(' + index + ', \'' + cp.name + '\', \'' + cp.hex + '\')">' +
+                '<span class="palette-chip-dot" style="background:' + (cp.bg || cp.hex) + '"></span>' + cp.name + '</span>';
+        });
+
+        var dotBg = (nameVal && nameVal.toLowerCase().indexOf('multi') !== -1)
+            ? 'linear-gradient(135deg, #FF00E5 0%, #FF2E2E 35%, #FFE600 65%, #00D9FF 100%)'
+            : hexVal;
+
+        card.innerHTML = 
+            '<div class="variant-card-header" onclick="toggleCardCollapse(' + index + ', event)">' +
+                '<div class="variant-card-header-left">' +
+                    '<span class="variant-swatch-dot" id="headerDot_' + index + '" style="background:' + dotBg + '"></span>' +
+                    '<span class="variant-name-display" id="headerTitle_' + index + '">' + nameVal + '</span>' +
+                    '<span class="variant-badge-tag ' + stockBadgeClass + '" id="headerStockBadge_' + index + '">' + stockBadgeText + '</span>' +
+                    '<span class="variant-badge-tag variant-badge-sku" id="headerSkuBadge_' + index + '">SKU: ' + (skuVal || 'Pending') + '</span>' +
+                    '<span class="variant-badge-tag variant-badge-price" id="headerPriceBadge_' + index + '">₹' + (priceVal || '0') + '</span>' +
+                '</div>' +
+                '<div class="variant-card-header-right">' +
+                    '<button type="button" class="btn-delete-variant" onclick="deleteVariantCard(' + index + ', event)"><i class="fas fa-trash-alt"></i> Delete</button>' +
+                    '<i class="fas fa-chevron-down toggle-icon"></i>' +
+                '</div>' +
+            '</div>' +
+            '<div class="variant-card-body">' +
+                '<div class="v-grid-row">' +
+                    '<div class="v-field" style="grid-column: span 2;">' +
+                        '<label>Colour Name: <small>e.g. Black, Royal Blue, Rose Gold</small></label>' +
+                        '<input type="text" id="vName_' + index + '" value="' + (v.name || '') + '" placeholder="e.g. Black, Blue, Emerald Green" oninput="onFieldChange(' + index + ')" />' +
+                        '<div class="quick-palette-chips">' + paletteHtml + '</div>' +
+                    '</div>' +
+                    '<div class="v-field">' +
+                        '<label>Colour Swatch / Hex:</label>' +
+                        '<div class="color-picker-input-row">' +
+                            '<input type="color" id="vColorPicker_' + index + '" value="' + hexVal + '" onchange="onColorPickerChange(' + index + ')" />' +
+                            '<input type="text" id="vHexText_' + index + '" value="' + hexVal + '" oninput="onHexTextChange(' + index + ')" />' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="v-field">' +
+                        '<label>Variant SKU: <small>Unique variant ID</small></label>' +
+                        '<div style="display:flex;gap:6px;">' +
+                            '<input type="text" id="vSku_' + index + '" value="' + skuVal + '" placeholder="e.g. NECK-BLK-001" oninput="onFieldChange(' + index + ')" />' +
+                            '<button type="button" class="stat-pill" onclick="generateSkuForCard(' + index + ')" title="Regenerate SKU"><i class="fas fa-rotate"></i></button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="v-grid-row" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">' +
+                    '<div class="v-field">' +
+                        '<label>Selling Price (₹): <small>Customer price</small></label>' +
+                        '<input type="number" step="0.01" id="vPrice_' + index + '" value="' + priceVal + '" placeholder="e.g. 999.00" oninput="onPriceChange(' + index + ')" />' +
+                    '</div>' +
+                    '<div class="v-field">' +
+                        '<label>MRP / Original (₹): <small>Crossed out</small></label>' +
+                        '<input type="number" step="0.01" id="vMrp_' + index + '" value="' + mrpVal + '" placeholder="e.g. 1499.00" oninput="onPriceChange(' + index + ')" />' +
+                    '</div>' +
+                    '<div class="v-field">' +
+                        '<label>Special Offer (₹): <small>Optional sale price</small></label>' +
+                        '<input type="number" step="0.01" id="vSpecialPrice_' + index + '" value="' + specialPriceVal + '" placeholder="e.g. 899.00" oninput="onSpecialPriceChange(' + index + ')" />' +
+                    '</div>' +
+                    '<div class="v-field">' +
+                        '<label>Discount %: <small>Auto-calculated</small></label>' +
+                        '<input type="text" id="vDiscount_' + index + '" readonly style="background:#F1F5F9;font-weight:700;color:#16A34A;" value="0% OFF" />' +
+                    '</div>' +
+                    '<div class="v-field">' +
+                        '<label>Stock Quantity: <small>0 = Out of stock</small></label>' +
+                        '<input type="number" min="0" id="vStock_' + index + '" value="' + stockVal + '" placeholder="e.g. 25" oninput="onStockChange(' + index + ')" />' +
+                    '</div>' +
+                    '<div class="v-field">' +
+                        '<label>Status:</label>' +
+                        '<div style="display:flex;align-items:center;gap:8px;height:38px;">' +
+                            '<input type="checkbox" id="vAvail_' + index + '" ' + (isAvail ? 'checked' : '') + ' onchange="onAvailChange(' + index + ')" style="width:18px;height:18px;" />' +
+                            '<span id="vAvailLabel_' + index + '" style="font-weight:600;font-size:13.5px;">' + (isAvail ? 'In Stock' : 'Out of Stock') + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="variant-gallery-section">' +
+                    '<div class="variant-gallery-head">' +
+                        '<h4><i class="fas fa-images"></i> Variant Photo Gallery</h4>' +
+                        '<span>Upload multiple pictures. First image is primary cover photo. Drag and drop pictures to reorder!</span>' +
+                    '</div>' +
+                    '<div class="v-dropzone" id="vDropzone_' + index + '" ' +
+                        'onclick="document.getElementById(\'vFileInput_' + index + '\').click()" ' +
+                        'ondragover="handleDropzoneDragOver(event, ' + index + ')" ' +
+                        'ondragenter="handleDropzoneDragEnter(event, ' + index + ')" ' +
+                        'ondragleave="handleDropzoneDragLeave(event, ' + index + ')" ' +
+                        'ondrop="handleDropzoneDrop(event, ' + index + ')">' +
+                        '<i class="fas fa-cloud-arrow-up"></i>' +
+                        '<p>Click or drag photos here to add to ' + nameVal + ' gallery</p>' +
+                        '<small>Supported: JPG, PNG, WEBP. You can drag and drop multiple images directly here.</small>' +
+                        '<input type="file" id="vFileInput_' + index + '" name="variant_images_' + index + '" multiple accept="image/*" onchange="handleFileSelect(' + index + ', this)" />' +
+                    '</div>' +
+                    '<div class="v-previews-grid" id="vPreviewsGrid_' + index + '"></div>' +
+                    '<div class="v-video-section" style="margin-top:16px; padding:14px; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0;">' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+                            '<label style="font-weight:700; font-size:13px; color:#1e293b; display:flex; align-items:center; gap:8px;">' +
+                                '<i class="fas fa-video" style="color:#8A6420;"></i> ' + nameVal + ' Colour Video Clip (MP4)' +
+                            '</label>' +
+                            '<span style="font-size:11.5px; color:#64748b;">Shows when customer selects this colour</span>' +
+                        '</div>' +
+                        '<div id="vVideoDisplay_' + index + '">' +
+                            (v.video_url ? (
+                                '<div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">' +
+                                    '<video src="' + v.video_url + '" style="max-height:80px; max-width:140px; border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,0.1);" controls playsinline></video>' +
+                                    '<button type="button" onclick="deleteVariantVideo(' + index + ')" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:700;">🗑️ Delete Colour Video</button>' +
+                                '</div>'
+                            ) : '<span style="font-size:12px; color:#94a3b8; display:block; margin-bottom:8px;">No video clip uploaded for this colour.</span>') +
+                        '</div>' +
+                        '<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">' +
+                            '<input type="file" id="vVideoFileInput_' + index + '" accept="video/mp4,video/*" onchange="handleVariantVideoSelect(' + index + ', this)" style="font-size:12px;" />' +
+                            '<span id="vVideoUploadStatus_' + index + '" style="font-size:12px; color:#475569;"></span>' +
+                        '</div>' +
+                        '<label style="display:inline-flex; align-items:center; gap:7px; margin-top:10px; font-size:12.5px; font-weight:600; color:#1e293b; cursor:pointer;">' +
+                            '<input type="checkbox" id="vShowPreviewVideo_' + index + '"' + (v.show_preview_video ? ' checked' : '') + ' onchange="variantsList[' + index + '].show_preview_video = this.checked;" />' +
+                            '<span>Show Preview Video (live preview on home screen product card)</span>' +
+                        '</label>' +
+                        '<div id="vVideoProgressWrap_' + index + '" style="display:none; margin-top:8px;">' +
+                            '<div style="background:#e2e8f0; border-radius:999px; height:6px; overflow:hidden;">' +
+                                '<div id="vVideoProgressBar_' + index + '" style="background:#8A6420; width:0%; height:100%; transition:width 0.15s ease;"></div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
+        container.appendChild(card);
+        renderCardPreviews(index);
+        updateDiscount(index);
+    }
+
+    var draggedSource = null;
+
+    window.handleThumbDragStart = function(e, variantIndex, itemIndex, type) {
+        draggedSource = { variantIndex: variantIndex, itemIndex: itemIndex, type: type };
+        e.dataTransfer.effectAllowed = 'move';
+        try {
+            e.dataTransfer.setData('text/plain', JSON.stringify(draggedSource));
+        } catch(ex) {}
+        e.currentTarget.classList.add('dragging');
+    };
+
+    window.handleThumbDragOver = function(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    };
+
+    window.handleThumbDragEnter = function(e, cardEl) {
+        e.preventDefault();
+        if (cardEl && !cardEl.classList.contains('dragging')) {
+            cardEl.classList.add('drag-over');
+        }
+    };
+
+    window.handleThumbDragLeave = function(e, cardEl) {
+        if (cardEl) cardEl.classList.remove('drag-over');
+    };
+
+    window.handleThumbDragEnd = function(e) {
+        document.querySelectorAll('.v-thumb-card').forEach(function(el) {
+            el.classList.remove('dragging');
+            el.classList.remove('drag-over');
+        });
+        draggedSource = null;
+    };
+
+    window.handleThumbDrop = function(e, targetVariantIdx, targetItemIdx, targetType) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelectorAll('.v-thumb-card').forEach(function(el) {
+            el.classList.remove('dragging');
+            el.classList.remove('drag-over');
+        });
+
+        if (!draggedSource || draggedSource.variantIndex !== targetVariantIdx) return;
+        var v = variantsList[targetVariantIdx];
+        if (!v) return;
+
+        var srcType = draggedSource.type;
+        var srcIdx = draggedSource.itemIndex;
+
+        if (srcType === targetType) {
+            if (srcType === 'existing') {
+                var activeGallery = v.gallery;
+                var moved = activeGallery.splice(srcIdx, 1)[0];
+                activeGallery.splice(targetItemIdx, 0, moved);
+                // First image becomes primary automatically
+                if (targetItemIdx === 0) {
+                    activeGallery.forEach(function(g) { g.is_primary = false; });
+                    moved.is_primary = true;
+                    if (v.pendingFiles) v.pendingFiles.forEach(function(f) { f.is_primary = false; });
+                }
+                renderCardPreviews(targetVariantIdx);
+            } else if (srcType === 'pending') {
+                var activePending = v.pendingFiles;
+                var moved = activePending.splice(srcIdx, 1)[0];
+                activePending.splice(targetItemIdx, 0, moved);
+                if (targetItemIdx === 0 && (!v.gallery || !v.gallery.some(function(g){ return g.is_primary && !g.is_deleted; }))) {
+                    activePending.forEach(function(f) { f.is_primary = false; });
+                    moved.is_primary = true;
+                }
+                syncFileInput(targetVariantIdx);
+                renderCardPreviews(targetVariantIdx);
+            }
+        }
+        draggedSource = null;
+    };
+
+    function renderCardPreviews(index) {
+        var v = variantsList[index];
+        var grid = document.getElementById('vPreviewsGrid_' + index);
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        // Existing gallery images
+        if (v.gallery && v.gallery.length > 0) {
+            v.gallery.forEach(function(item, gIdx) {
+                if (item.is_deleted) return;
+                var thumb = document.createElement('div');
+                thumb.className = 'v-thumb-card' + (item.is_primary ? ' is-primary' : '');
+                thumb.draggable = true;
+                thumb.dataset.variantIndex = index;
+                thumb.dataset.itemIndex = gIdx;
+                thumb.dataset.galleryType = 'existing';
+
+                thumb.ondragstart = function(e) { handleThumbDragStart(e, index, gIdx, 'existing'); };
+                thumb.ondragover = function(e) { handleThumbDragOver(e); };
+                thumb.ondragenter = function(e) { handleThumbDragEnter(e, thumb); };
+                thumb.ondragleave = function(e) { handleThumbDragLeave(e, thumb); };
+                thumb.ondrop = function(e) { handleThumbDrop(e, index, gIdx, 'existing'); };
+                thumb.ondragend = function(e) { handleThumbDragEnd(e); };
+
+                var primaryBadge = item.is_primary ? '<span class="v-thumb-primary-badge">★ Primary</span>' : '';
+                thumb.innerHTML = 
+                    '<div class="v-thumb-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>' +
+                    primaryBadge +
+                    '<img src="' + item.url + '" alt="Photo" />' +
+                    '<div class="v-thumb-actions">' +
+                        '<button type="button" class="btn-make-primary" onclick="setPrimaryExisting(' + index + ', ' + gIdx + ')">' +
+                            '<i class="fas fa-star"></i> ' + (item.is_primary ? 'Primary' : 'Set Primary') +
+                        '</button>' +
+                        '<button type="button" class="btn-remove-thumb" onclick="deleteExistingImage(' + index + ', ' + gIdx + ')" title="Delete image">✕</button>' +
+                    '</div>';
+                grid.appendChild(thumb);
+            });
+        }
+
+        // Newly selected pending files
+        if (v.pendingFiles && v.pendingFiles.length > 0) {
+            v.pendingFiles.forEach(function(fileItem, fIdx) {
+                var thumb = document.createElement('div');
+                thumb.className = 'v-thumb-card' + (fileItem.is_primary ? ' is-primary' : '');
+                thumb.draggable = true;
+                thumb.dataset.variantIndex = index;
+                thumb.dataset.itemIndex = fIdx;
+                thumb.dataset.galleryType = 'pending';
+
+                thumb.ondragstart = function(e) { handleThumbDragStart(e, index, fIdx, 'pending'); };
+                thumb.ondragover = function(e) { handleThumbDragOver(e); };
+                thumb.ondragenter = function(e) { handleThumbDragEnter(e, thumb); };
+                thumb.ondragleave = function(e) { handleThumbDragLeave(e, thumb); };
+                thumb.ondrop = function(e) { handleThumbDrop(e, index, fIdx, 'pending'); };
+                thumb.ondragend = function(e) { handleThumbDragEnd(e); };
+
+                var primaryBadge = fileItem.is_primary ? '<span class="v-thumb-primary-badge">★ Primary</span>' : '';
+                thumb.innerHTML = 
+                    '<div class="v-thumb-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>' +
+                    primaryBadge +
+                    '<img src="' + fileItem.previewUrl + '" alt="New File" />' +
+                    '<div class="v-thumb-actions">' +
+                        '<button type="button" class="btn-make-primary" onclick="setPrimaryNewFile(' + index + ', ' + fIdx + ')">' +
+                            '<i class="fas fa-star"></i> ' + (fileItem.is_primary ? 'Primary' : 'Set Primary') +
+                        '</button>' +
+                        '<button type="button" class="btn-remove-thumb" onclick="removePendingFile(' + index + ', ' + fIdx + ')" title="Remove">✕</button>' +
+                    '</div>';
+                grid.appendChild(thumb);
+            });
+        }
+    }
+
+    window.toggleCardCollapse = function(index, e) {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        var card = document.getElementById('variantCard_' + index);
+        if (card) card.classList.toggle('collapsed');
+    };
+
+    window.applyColorChip = function(index, name, hex) {
+        var v = variantsList[index];
+        v.name = name;
+        v.hex_code = hex;
+        document.getElementById('vName_' + index).value = name;
+        document.getElementById('vColorPicker_' + index).value = hex;
+        document.getElementById('vHexText_' + index).value = hex;
+        document.getElementById('headerDot_' + index).style.background = (name.toLowerCase().indexOf('multi') !== -1)
+            ? 'linear-gradient(135deg, #FF00E5 0%, #FF2E2E 35%, #FFE600 65%, #00D9FF 100%)'
+            : hex;
+        document.getElementById('headerTitle_' + index).textContent = name;
+        if (!v.sku || v.sku.indexOf('PRD') === 0) {
+            var newSku = autoGenSku(name, index);
+            v.sku = newSku;
+            document.getElementById('vSku_' + index).value = newSku;
+            document.getElementById('headerSkuBadge_' + index).textContent = 'SKU: ' + newSku;
+        }
+        updateSummaryStats();
+    };
+
+    window.onColorPickerChange = function(index) {
+        var val = document.getElementById('vColorPicker_' + index).value;
+        document.getElementById('vHexText_' + index).value = val;
+        document.getElementById('headerDot_' + index).style.background = val;
+        variantsList[index].hex_code = val;
+    };
+
+    window.onHexTextChange = function(index) {
+        var val = document.getElementById('vHexText_' + index).value.trim();
+        if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+            document.getElementById('vColorPicker_' + index).value = val;
+            document.getElementById('headerDot_' + index).style.background = val;
+            variantsList[index].hex_code = val;
+        }
+    };
+
+    window.onFieldChange = function(index) {
+        var name = document.getElementById('vName_' + index).value.trim();
+        var sku = document.getElementById('vSku_' + index).value.trim();
+        variantsList[index].name = name;
+        variantsList[index].sku = sku;
+        document.getElementById('headerTitle_' + index).textContent = name || ('Variant ' + (index + 1));
+        document.getElementById('headerSkuBadge_' + index).textContent = 'SKU: ' + (sku || 'Pending');
+    };
+
+    function updateDiscount(index) {
+        var price = parseFloat(document.getElementById('vPrice_' + index).value) || 0;
+        var mrp = parseFloat(document.getElementById('vMrp_' + index).value) || 0;
+        var discEl = document.getElementById('vDiscount_' + index);
+        if (mrp > price && price > 0) {
+            var pct = Math.round(((mrp - price) / mrp) * 100);
+            discEl.value = pct + '% OFF';
+        } else {
+            discEl.value = '0% OFF';
+        }
+    }
+
+    window.onPriceChange = function(index) {
+        var price = document.getElementById('vPrice_' + index).value;
+        var mrp = document.getElementById('vMrp_' + index).value;
+        variantsList[index].price = price;
+        variantsList[index].mrp = mrp;
+        document.getElementById('headerPriceBadge_' + index).textContent = '₹' + (price || '0');
+        updateDiscount(index);
+        updateSummaryStats();
+    };
+
+    window.onSpecialPriceChange = function(index) {
+        var specialPrice = document.getElementById('vSpecialPrice_' + index).value;
+        variantsList[index].special_offer_price = specialPrice;
+    };
+
+    window.onStockChange = function(index) {
+        var stock = parseInt(document.getElementById('vStock_' + index).value || '0', 10);
+        variantsList[index].stock = stock;
+        var isAvail = stock > 0;
+        variantsList[index].is_available = isAvail;
+        document.getElementById('vAvail_' + index).checked = isAvail;
+        document.getElementById('vAvailLabel_' + index).textContent = isAvail ? 'In Stock' : 'Out of Stock';
+
+        var badge = document.getElementById('headerStockBadge_' + index);
+        badge.className = 'variant-badge-tag ' + ((stock <= 0) ? 'variant-badge-out-stock' : ((stock <= 5) ? 'variant-badge-low-stock' : 'variant-badge-in-stock'));
+        badge.textContent = (stock <= 0) ? 'Out of Stock' : ((stock <= 5) ? 'Low Stock (' + stock + ')' : 'In Stock (' + stock + ')');
+        updateSummaryStats();
+    };
+
+    window.onAvailChange = function(index) {
+        var checked = document.getElementById('vAvail_' + index).checked;
+        variantsList[index].is_available = checked;
+        document.getElementById('vAvailLabel_' + index).textContent = checked ? 'In Stock' : 'Out of Stock';
+        var stock = variantsList[index].stock || 0;
+        var badge = document.getElementById('headerStockBadge_' + index);
+        if (!checked) {
+            badge.className = 'variant-badge-tag variant-badge-out-stock';
+            badge.textContent = 'Out of Stock';
+        } else {
+            badge.className = 'variant-badge-tag ' + ((stock <= 5) ? 'variant-badge-low-stock' : 'variant-badge-in-stock');
+            badge.textContent = (stock <= 5) ? 'Low Stock (' + stock + ')' : 'In Stock (' + stock + ')';
+        }
+    };
+
+    window.generateSkuForCard = function(index) {
+        var name = document.getElementById('vName_' + index).value;
+        var sku = autoGenSku(name, index);
+        document.getElementById('vSku_' + index).value = sku;
+        variantsList[index].sku = sku;
+        document.getElementById('headerSkuBadge_' + index).textContent = 'SKU: ' + sku;
+    };
+
+    window.deleteVariantCard = function(index, e) {
+        if (e) e.stopPropagation();
+        if (!confirm('Are you sure you want to delete this colour variant?')) return;
+        variantsList[index].is_deleted = true;
+        var card = document.getElementById('variantCard_' + index);
+        if (card) card.classList.add('is-deleted');
+        updateSummaryStats();
+    };
+
+    // Images handling
+    function syncFileInput(index) {
+        var input = document.getElementById('vFileInput_' + index);
+        if (!input || !window.DataTransfer) return;
+        var v = variantsList[index];
+        var dt = new DataTransfer();
+        if (v && v.pendingFiles) {
+            v.pendingFiles.forEach(function(item) {
+                if (item.file) dt.items.add(item.file);
+            });
+        }
+        input.files = dt.files;
+    }
+
+    window.handleDropzoneDragOver = function(e, index) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+    };
+
+    window.handleDropzoneDragEnter = function(e, index) {
+        e.preventDefault();
+        var dz = document.getElementById('vDropzone_' + index);
+        if (dz) dz.classList.add('drag-active');
+    };
+
+    window.handleDropzoneDragLeave = function(e, index) {
+        var dz = document.getElementById('vDropzone_' + index);
+        if (dz && (!e.relatedTarget || !dz.contains(e.relatedTarget))) {
+            dz.classList.remove('drag-active');
+        }
+    };
+
+    window.handleDropzoneDrop = function(e, index) {
+        e.preventDefault();
+        var dz = document.getElementById('vDropzone_' + index);
+        if (dz) dz.classList.remove('drag-active');
+
+        var files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+            addFilesToVariant(index, files);
+        }
+    };
+
+    var activeImageUploads = 0;
+    var VERCEL_SAFE_LIMIT_BYTES = 4.2 * 1024 * 1024; // 4.2 MB safe threshold under Vercel's 4.5 MB limit
+
+    function getPendingFormPayloadBytes() {
+        var total = 0;
+        var mainImg = document.getElementById('id_image');
+        if (mainImg && mainImg.files && mainImg.files[0]) {
+            total += mainImg.files[0].size;
+        }
+        variantsList.forEach(function(v) {
+            if (v && v.pendingFiles) {
+                v.pendingFiles.forEach(function(item) {
+                    if (item.file) total += item.file.size;
+                });
+            }
+        });
+        var payloadEl = document.getElementById('product_variants_payload');
+        if (payloadEl && payloadEl.value) {
+            total += payloadEl.value.length;
+        }
+        return total;
+    }
+
+    function updatePayloadLimitMeter() {
+        var bar = document.getElementById('uploadLimitMeter');
+        if (!bar) {
+            var statsBar = document.getElementById('statPriceRange');
+            if (statsBar && statsBar.parentNode) {
+                bar = document.createElement('span');
+                bar.id = 'uploadLimitMeter';
+                bar.className = 'stat-pill';
+                statsBar.parentNode.appendChild(bar);
+            }
+        }
+        if (!bar) return;
+        var bytes = getPendingFormPayloadBytes();
+        var mb = (bytes / (1024 * 1024)).toFixed(2);
+        var limitMb = '4.50';
+        var uploadingTxt = activeImageUploads > 0 ? ' · ☁️ Uploading ' + activeImageUploads + '...' : '';
+        if (bytes >= VERCEL_SAFE_LIMIT_BYTES) {
+            bar.style.background = '#FEE2E2';
+            bar.style.color = '#991B1B';
+            bar.style.border = '1px solid #FCA5A5';
+            bar.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Limit Full: ' + mb + ' MB / ' + limitMb + ' MB — Save first, then add more!' + uploadingTxt;
+        } else if (bytes >= 3.2 * 1024 * 1024) {
+            bar.style.background = '#FEF3C7';
+            bar.style.color = '#92400E';
+            bar.style.border = '1px solid #FCD34D';
+            bar.innerHTML = '<i class="fas fa-gauge-high"></i> Upload: ' + mb + ' MB / ' + limitMb + ' MB' + uploadingTxt;
+        } else {
+            bar.style.background = '#ECFDF5';
+            bar.style.color = '#065F46';
+            bar.style.border = '1px solid #A7F3D0';
+            bar.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> Payload: ' + mb + ' MB / ' + limitMb + ' MB' + uploadingTxt;
+        }
+    }
+
+    var mainImgInput = document.getElementById('id_image');
+    if (mainImgInput) {
+        mainImgInput.addEventListener('change', updatePayloadLimitMeter);
+    }
+
+    function directUploadVariantImage(index, pendingItem) {
+        activeImageUploads++;
+        updatePayloadLimitMeter();
+        fetch('{% url "admin:store_product_cloudinary_image_signature" %}')
+            .then(function(r) {
+                if (!r.ok) throw new Error('Signature error ' + r.status);
+                return r.json();
+            })
+            .then(function(sig) {
+                var fd = new FormData();
+                fd.append('file', pendingItem.file);
+                fd.append('api_key', sig.api_key);
+                fd.append('timestamp', sig.timestamp);
+                fd.append('folder', sig.folder);
+                fd.append('signature', sig.signature);
+                return fetch('https://api.cloudinary.com/v1_1/' + sig.cloud_name + '/image/upload', {
+                    method: 'POST',
+                    body: fd
+                });
+            })
+            .then(function(r) {
+                if (!r.ok) throw new Error('Cloudinary upload failed ' + r.status);
+                return r.json();
+            })
+            .then(function(resp) {
+                if (resp && resp.public_id) {
+                    pendingItem.uploadedPublicId = resp.public_id;
+                    pendingItem.file = null; // Original quality uploaded straight to Cloudinary; keep Save POST tiny
+                    syncFileInput(index);
+                }
+            })
+            .catch(function(err) {
+                console.warn('Direct image upload fallback to form file:', err);
+            })
+            .finally(function() {
+                activeImageUploads = Math.max(0, activeImageUploads - 1);
+                updatePayloadLimitMeter();
+                if (getPendingFormPayloadBytes() >= VERCEL_SAFE_LIMIT_BYTES) {
+                    alert('Upload limit is full (' + (getPendingFormPayloadBytes() / (1024 * 1024)).toFixed(2) + ' MB / 4.50 MB max). Please click Save now, then add more photos/colours after saving.');
+                }
+            });
+    }
+
+    function addFilesToVariant(index, files) {
+        if (!files || !files.length) return;
+        var v = variantsList[index];
+        if (!v) return;
+        if (!v.pendingFiles) v.pendingFiles = [];
+
+        var hasAnyPrimary = (v.gallery && v.gallery.some(function(g) { return g.is_primary && !g.is_deleted; })) ||
+                            v.pendingFiles.some(function(f) { return f.is_primary; });
+
+        var validFiles = [];
+        for (var i = 0; i < files.length; i++) {
+            if (files[i].type.startsWith('image/')) {
+                validFiles.push(files[i]);
+            }
+        }
+        if (!validFiles.length) return;
+
+        var loaded = 0;
+        validFiles.forEach(function(file, fIdx) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var isPrimary = (!hasAnyPrimary && fIdx === 0 && v.pendingFiles.length === 0);
+                var pendingItem = {
+                    file: file,
+                    previewUrl: e.target.result,
+                    is_primary: isPrimary,
+                    uploadedPublicId: null
+                };
+                v.pendingFiles.push(pendingItem);
+                if (isPrimary) hasAnyPrimary = true;
+                directUploadVariantImage(index, pendingItem);
+                loaded++;
+                if (loaded === validFiles.length) {
+                    syncFileInput(index);
+                    renderCardPreviews(index);
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    window.handleFileSelect = function(index, input) {
+        if (input && input.files) {
+            addFilesToVariant(index, input.files);
+        }
+    };
+
+    window.setPrimaryExisting = function(index, gIdx) {
+        var v = variantsList[index];
+        if (v.gallery) {
+            v.gallery.forEach(function(g) { g.is_primary = false; });
+            v.gallery[gIdx].is_primary = true;
+        }
+        if (v.pendingFiles) {
+            v.pendingFiles.forEach(function(f) { f.is_primary = false; });
+        }
+        renderCardPreviews(index);
+    };
+
+    window.setPrimaryNewFile = function(index, fIdx) {
+        var v = variantsList[index];
+        if (v.gallery) {
+            v.gallery.forEach(function(g) { g.is_primary = false; });
+        }
+        if (v.pendingFiles) {
+            v.pendingFiles.forEach(function(f) { f.is_primary = false; });
+            v.pendingFiles[fIdx].is_primary = true;
+        }
+        renderCardPreviews(index);
+    };
+
+    window.deleteExistingImage = function(index, gIdx) {
+        var v = variantsList[index];
+        if (!v.gallery || !v.gallery[gIdx]) return;
+        var item = v.gallery[gIdx];
+        item.is_deleted = true;
+        if (!v.deleted_gallery_ids) v.deleted_gallery_ids = [];
+        if (item.id) v.deleted_gallery_ids.push(item.id);
+
+        if (item.is_primary) {
+            // Re-assign primary to first available
+            var next = v.gallery.find(function(g) { return !g.is_deleted; }) || (v.pendingFiles && v.pendingFiles[0]);
+            if (next) next.is_primary = true;
+        }
+        renderCardPreviews(index);
+    };
+
+    window.removePendingFile = function(index, fIdx) {
+        var v = variantsList[index];
+        if (!v.pendingFiles) return;
+        var removed = v.pendingFiles.splice(fIdx, 1)[0];
+        if (removed && removed.is_primary) {
+            var next = (v.gallery && v.gallery.find(function(g) { return !g.is_deleted; })) || (v.pendingFiles && v.pendingFiles[0]);
+            if (next) next.is_primary = true;
+        }
+        syncFileInput(index);
+        renderCardPreviews(index);
+    };
+
+    function getCsrfToken() {
+        var inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (inp && inp.value) return inp.value;
+        var match = document.cookie.match(/csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    window.handleVariantVideoSelect = function(index, input) {
+        var v = variantsList[index];
+        if (!v) return;
+        var file = input.files && input.files[0];
+        if (!file) return;
+
+        var progWrap = document.getElementById('vVideoProgressWrap_' + index);
+        var progBar = document.getElementById('vVideoProgressBar_' + index);
+        var statusEl = document.getElementById('vVideoUploadStatus_' + index);
+        var displayEl = document.getElementById('vVideoDisplay_' + index);
+
+        if (progWrap) progWrap.style.display = 'block';
+        if (progBar) {
+            progBar.style.width = '0%';
+            progBar.style.background = '#8A6420';
+        }
+        if (statusEl) statusEl.innerHTML = '<span style="color:#8A6420;">☁️ Preparing direct upload...</span>';
+
+        var submitButtons = document.querySelectorAll('input[type="submit"], button[type="submit"]');
+        submitButtons.forEach(function(b) { b.disabled = true; });
+
+        fetch('{% url "admin:store_product_cloudinary_video_signature" %}')
+            .then(function(res) {
+                if (!res.ok) throw new Error('Signature endpoint returned ' + res.status);
+                return res.json();
+            })
+            .then(function(sigData) {
+                if (statusEl) statusEl.innerHTML = '<span style="color:#8A6420;">☁️ Uploading ' + (file.size / (1024*1024)).toFixed(1) + ' MB...</span>';
+                var xhr = new XMLHttpRequest();
+                var uploadUrl = 'https://api.cloudinary.com/v1_1/' + sigData.cloud_name + '/video/upload';
+                xhr.open('POST', uploadUrl, true);
+
+                xhr.upload.onprogress = function(e) {
+                    if (e.lengthComputable) {
+                        var pct = Math.round((e.loaded / e.total) * 100);
+                        if (progBar) progBar.style.width = pct + '%';
+                        if (statusEl) statusEl.innerText = '☁️ ' + pct + '% uploaded';
+                    }
+                };
+
+                xhr.onload = function() {
+                    submitButtons.forEach(function(b) { b.disabled = false; });
+                    if (xhr.status === 200) {
+                        var resp = JSON.parse(xhr.responseText);
+                        if (progBar) {
+                            progBar.style.width = '100%';
+                            progBar.style.background = '#16a34a';
+                        }
+                        v.video_url = resp.secure_url;
+                        v.video_public_id = resp.public_id;
+                        v.video_deleted = false;
+                        input.value = '';
+
+                        if (v.id) {
+                            if (statusEl) statusEl.innerHTML = '<b style="color:#8A6420;">💾 Auto-saving to database...</b>';
+                            fetch('/admin/store/product/color/' + v.id + '/save-video/', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': getCsrfToken()
+                                },
+                                body: JSON.stringify({ public_id: resp.public_id })
+                            })
+                            .then(function(r) { return r.json(); })
+                            .then(function(data) {
+                                if (statusEl) {
+                                    statusEl.innerHTML = '<b style="color:#15803d;">✓ Video saved to database! Live on storefront.</b>';
+                                }
+                            })
+                            .catch(function() {
+                                if (statusEl) {
+                                    statusEl.innerHTML = '<b style="color:#15803d;">✓ Video uploaded. Click "Save" below to finish.</b>';
+                                }
+                            });
+                        } else {
+                            if (statusEl) {
+                                statusEl.innerHTML = '<b style="color:#15803d;">✓ Video uploaded! Will save when you submit this product.</b>';
+                            }
+                        }
+
+                        if (displayEl) {
+                            displayEl.innerHTML =
+                                '<div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">' +
+                                    '<video src="' + resp.secure_url + '" style="max-height:80px; max-width:140px; border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,0.1);" controls playsinline></video>' +
+                                    '<button type="button" onclick="deleteVariantVideo(' + index + ')" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:700;">🗑️ Delete Colour Video</button>' +
+                                '</div>';
+                        }
+                    } else {
+                        if (statusEl) statusEl.innerHTML = '<b style="color:#dc2626;">❌ Upload failed: ' + xhr.status + '</b>';
+                    }
+                };
+
+                xhr.onerror = function() {
+                    submitButtons.forEach(function(b) { b.disabled = false; });
+                    if (statusEl) statusEl.innerHTML = '<b style="color:#dc2626;">❌ Network error.</b>';
+                };
+
+                var fd = new FormData();
+                fd.append('file', file);
+                fd.append('api_key', sigData.api_key);
+                fd.append('timestamp', sigData.timestamp);
+                fd.append('signature', sigData.signature);
+                fd.append('folder', sigData.folder);
+                xhr.send(fd);
+            })
+            .catch(function(err) {
+                submitButtons.forEach(function(b) { b.disabled = false; });
+                if (statusEl) statusEl.innerHTML = '<b style="color:#dc2626;">❌ ' + err.message + '</b>';
+            });
+    };
+
+    window.deleteVariantVideo = function(index) {
+        var v = variantsList[index];
+        if (!v) return;
+        if (!confirm('Are you sure you want to remove this video clip from this colour variant?')) return;
+        v.video_deleted = true;
+        v.video_url = '';
+        v.video_public_id = '';
+
+        var displayEl = document.getElementById('vVideoDisplay_' + index);
+        var statusEl = document.getElementById('vVideoUploadStatus_' + index);
+        var progWrap = document.getElementById('vVideoProgressWrap_' + index);
+        if (progWrap) progWrap.style.display = 'none';
+
+        if (displayEl) {
+            displayEl.innerHTML = '<span style="font-size:12px; color:#94a3b8; display:block; margin-bottom:8px;">No video clip uploaded for this colour.</span>';
+        }
+
+        if (v.id) {
+            if (statusEl) statusEl.innerHTML = '<span style="color:#64748b;">Deleting from database...</span>';
+            fetch('/admin/store/product/color/' + v.id + '/delete-video/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken()
+                }
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (statusEl) statusEl.innerHTML = '<span style="color:#15803d;">✓ Colour video deleted.</span>';
+            })
+            .catch(function() {
+                if (statusEl) statusEl.innerHTML = '<span style="color:#dc2626;">Error deleting video.</span>';
+            });
+        } else {
+            if (statusEl) statusEl.innerHTML = '<span style="color:#64748b;">Video removed.</span>';
+        }
+    };
+
+    window.addNewVariantCard = function(data) {
+        var idx = variantsList.length;
+        var newV = data || {
+            id: null,
+            name: '',
+            hex_code: '#D4AF37',
+            sku: '',
+            price: document.getElementById('id_price') ? document.getElementById('id_price').value : '',
+            mrp: document.getElementById('id_mrp') ? document.getElementById('id_mrp').value : '',
+            special_offer_price: '',
+            stock: 10,
+            is_available: true,
+            show_preview_video: false,
+            video_url: '',
+            video_public_id: '',
+            video_deleted: false,
+            gallery: [],
+            pendingFiles: []
+        };
+        variantsList.push(newV);
+        renderCard(newV, idx);
+        updateSummaryStats();
+
+        // Focus colour name if newly added by button
+        if (!data) {
+            var input = document.getElementById('vName_' + idx);
+            if (input) input.focus();
+        }
+    };
+
+    function updateSummaryStats() {
+        var active = variantsList.filter(function(v) { return !v.is_deleted; });
+        var totalStock = 0;
+        var prices = [];
+
+        active.forEach(function(v) {
+            var st = parseInt(v.stock !== undefined ? v.stock : 0, 10);
+            totalStock += (st > 0 ? st : 0);
+            var pr = parseFloat(v.price);
+            if (!isNaN(pr) && pr > 0) prices.push(pr);
+        });
+
+        document.getElementById('statVariantCount').innerHTML = '<i class="fas fa-palette"></i> ' + active.length + ' Colour Variants';
+        document.getElementById('statTotalStock').innerHTML = '<i class="fas fa-boxes-stacked"></i> Combined Stock: ' + totalStock + ' units';
+
+        if (prices.length > 0) {
+            var minP = Math.min.apply(null, prices);
+            var maxP = Math.max.apply(null, prices);
+            var pRange = (minP === maxP) ? '₹' + minP : '₹' + minP + ' – ₹' + maxP;
+            document.getElementById('statPriceRange').innerHTML = '<i class="fas fa-tag"></i> ' + pRange;
+        } else {
+            document.getElementById('statPriceRange').innerHTML = '<i class="fas fa-tag"></i> Price: —';
+        }
+    }
+
+    // Initialize from existing variants
+    if (initialVariants && initialVariants.length > 0) {
+        initialVariants.forEach(function(v) {
+            addNewVariantCard(v);
+        });
+    }
+
+    // Before main form submit, compile JSON payload
+    function compileVariantsPayload() {
+        var payload = [];
+        variantsList.forEach(function(v, idx) {
+            var isDel = !!v.is_deleted;
+            var name = document.getElementById('vName_' + idx) ? document.getElementById('vName_' + idx).value.trim() : (v.name || '');
+            var sku = document.getElementById('vSku_' + idx) ? document.getElementById('vSku_' + idx).value.trim() : (v.sku || '');
+            var hex = document.getElementById('vHexText_' + idx) ? document.getElementById('vHexText_' + idx).value.trim() : (v.hex_code || '#D4AF37');
+            var price = document.getElementById('vPrice_' + idx) ? document.getElementById('vPrice_' + idx).value.trim() : (v.price || '');
+            var mrp = document.getElementById('vMrp_' + idx) ? document.getElementById('vMrp_' + idx).value.trim() : (v.mrp || '');
+            var specialPrice = document.getElementById('vSpecialPrice_' + idx) ? document.getElementById('vSpecialPrice_' + idx).value.trim() : (v.special_offer_price || '');
+            var stock = document.getElementById('vStock_' + idx) ? parseInt(document.getElementById('vStock_' + idx).value || '0', 10) : (v.stock || 0);
+            if (isNaN(stock)) stock = 0;
+            var isAvail = document.getElementById('vAvail_' + idx) ? document.getElementById('vAvail_' + idx).checked : (v.is_available !== false);
+
+            var primaryChoice = null;
+            if (v.gallery) {
+                v.gallery.forEach(function(g) {
+                    if (g.is_primary && !g.is_deleted && g.id) {
+                        primaryChoice = 'existing:' + g.id;
+                    }
+                });
+            }
+            var uploadedPublicIds = [];
+            var orderedPending = [];
+            if (v.pendingFiles) {
+                v.pendingFiles.forEach(function(f) {
+                    if (f.uploadedPublicId) {
+                        orderedPending.push(f);
+                        uploadedPublicIds.push(f.uploadedPublicId);
+                    }
+                });
+                v.pendingFiles.forEach(function(f) {
+                    if (!f.uploadedPublicId && f.file) orderedPending.push(f);
+                });
+            }
+            if (!primaryChoice && orderedPending.length) {
+                orderedPending.forEach(function(f, fIdx) {
+                    if (f.is_primary) primaryChoice = 'new:' + fIdx;
+                });
+            }
+
+            var galleryOrder = (v.gallery || []).filter(function(g) { return !g.is_deleted && g.id; }).map(function(g) { return g.id; });
+
+            payload.push({
+                id: v.id || null,
+                name: name,
+                sku: sku,
+                hex_code: hex,
+                price: price,
+                mrp: mrp,
+                special_offer_price: specialPrice,
+                stock: stock,
+                is_available: isAvail,
+                show_preview_video: !!(document.getElementById('vShowPreviewVideo_' + idx) ? document.getElementById('vShowPreviewVideo_' + idx).checked : v.show_preview_video),
+                order: idx + 1,
+                primary_image_choice: primaryChoice,
+                gallery_order: galleryOrder,
+                deleted_gallery_ids: v.deleted_gallery_ids || [],
+                uploaded_public_ids: uploadedPublicIds,
+                video_public_id: v.video_public_id || null,
+                video_deleted: !!v.video_deleted,
+                delete: isDel
+            });
+        });
+
+        var payloadField = document.getElementById('product_variants_payload');
+        if (payloadField) payloadField.value = JSON.stringify(payload);
+    }
+
+    var mainForm = document.getElementById('product_form') || document.querySelector('form[method="post"]');
+    if (mainForm) {
+        mainForm.addEventListener('submit', function(e) {
+            compileVariantsPayload();
+            if (activeImageUploads > 0) {
+                e.preventDefault();
+                var waitTimer = setInterval(function() {
+                    if (activeImageUploads <= 0) {
+                        clearInterval(waitTimer);
+                        compileVariantsPayload();
+                        if (getPendingFormPayloadBytes() >= VERCEL_SAFE_LIMIT_BYTES) {
+                            alert('Upload limit is full (' + (getPendingFormPayloadBytes() / (1024 * 1024)).toFixed(2) + ' MB / 4.50 MB max). Please remove a few pending files, save first, then add the rest.');
+                            return;
+                        }
+                        mainForm.submit();
+                    }
+                }, 250);
+                return;
+            }
+            if (getPendingFormPayloadBytes() >= VERCEL_SAFE_LIMIT_BYTES) {
+                e.preventDefault();
+                alert('Upload limit is full (' + (getPendingFormPayloadBytes() / (1024 * 1024)).toFixed(2) + ' MB / 4.50 MB max). Please remove a few pending files, save first, then add the rest.');
+            }
+        });
+    }
+
+})();
+</script>
+
+<script>
+/* ===== DIRECT-TO-CLOUDINARY VIDEO UPLOADER (BYPASS VERCEL 4.5MB LIMIT) ===== */
+(function() {
+    function initVideoDirectUploader() {
+        var videoInput = document.getElementById('id_video');
+        var directInput = document.getElementById('id_direct_video_public_id');
+        if (!videoInput) return;
+
+        if (document.getElementById('direct_video_uploader_box')) return;
+
+        var container = document.createElement('div');
+        container.id = 'direct_video_uploader_box';
+        container.style.cssText = 'margin-top: 10px; padding: 14px 18px; background: #f8fafc; border: 1.5px dashed #94a3b8; border-radius: 12px; max-width: 480px; display: none; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.03);';
+
+        videoInput.parentNode.insertBefore(container, videoInput.nextSibling);
+
+        function showUploadError(msg) {
+            container.style.display = 'block';
+            container.style.background = '#fef2f2';
+            container.style.borderColor = '#fca5a5';
+            container.innerHTML =
+                '<div style="color:#b91c1c; font-size:12.5px; font-weight:600;">' +
+                    '❌ Direct video upload failed: ' + msg +
+                    '<div style="font-size:11.5px; color:#6b7280; margin-top:4px; font-weight:normal;">' +
+                        'Please re-select the video to try again.' +
+                    '</div>' +
+                '</div>';
+            document.querySelectorAll('input[type="submit"], button[type="submit"]').forEach(function(btn) {
+                btn.disabled = false;
+                var orig = btn.getAttribute('data-orig-label');
+                if (orig) {
+                    if (btn.tagName === 'INPUT') btn.value = orig;
+                    else btn.innerText = orig;
+                }
+            });
+        }
+
+        if (directInput && directInput.value && directInput.value.trim()) {
+            container.style.display = 'block';
+            container.style.background = '#f0fdf4';
+            container.style.borderColor = '#86efac';
+            container.innerHTML = '<b style="color:#15803d;">✓ Uploaded video clip ready (' + directInput.value.trim() + '). Click "Save" to attach it.</b>';
+        }
+
+        videoInput.addEventListener('change', function() {
+            var file = this.files && this.files[0];
+            if (!file) return;
+
+            var fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+            container.style.display = 'block';
+            container.style.background = '#f8fafc';
+            container.style.borderColor = '#94a3b8';
+
+            container.innerHTML =
+                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+                    '<span style="font-weight:700; color:#0f172a; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📹 ' + file.name + '</span>' +
+                    '<span style="font-size:12px; font-weight:700; color:#475569; background:#e2e8f0; padding:2px 8px; border-radius:10px;">' + fileSizeMB + ' MB</span>' +
+                '</div>' +
+                '<div style="background:#e2e8f0; border-radius:999px; height:8px; overflow:hidden; margin-bottom:8px;">' +
+                    '<div id="dvu_progress_bar" style="background:#8A6420; width:0%; height:100%; transition:width 0.15s ease;"></div>' +
+                '</div>' +
+                '<div id="dvu_status_row" style="display:flex; justify-content:space-between; font-size:12px; color:#475569;">' +
+                    '<span id="dvu_status_text">⚡ Preparing direct upload to Cloudinary (Bypassing Vercel 4.5MB limit)...</span>' +
+                    '<span id="dvu_pct_text" style="font-weight:700;">0%</span>' +
+                '</div>' +
+                '<div id="dvu_preview_box" style="margin-top:12px; display:none;"></div>';
+
+            var pBar = document.getElementById('dvu_progress_bar');
+            var sText = document.getElementById('dvu_status_text');
+            var pctText = document.getElementById('dvu_pct_text');
+            var prevBox = document.getElementById('dvu_preview_box');
+
+            var submitButtons = document.querySelectorAll('input[type="submit"], button[type="submit"]');
+            submitButtons.forEach(function(btn) {
+                btn.disabled = true;
+                if (!btn.hasAttribute('data-orig-label')) {
+                    btn.setAttribute('data-orig-label', btn.value || btn.innerText);
+                }
+                if (btn.tagName === 'INPUT') btn.value = '⏳ Video uploading to Cloudinary...';
+                else btn.innerText = '⏳ Video uploading to Cloudinary...';
+            });
+
+            // 1. Fetch Cloudinary signature from Django backend
+            fetch('{% url "admin:store_product_cloudinary_video_signature" %}')
+                .then(function(res) {
+                    if (!res.ok) throw new Error('Signature endpoint returned ' + res.status);
+                    return res.json();
+                })
+                .then(function(sigData) {
+                    if (sText) sText.innerText = '☁️ Uploading directly to Cloudinary CDN (Bypassing Vercel)...';
+
+                    // 2. Direct upload to Cloudinary via XMLHttpRequest
+                    var xhr = new XMLHttpRequest();
+                    var uploadUrl = 'https://api.cloudinary.com/v1_1/' + sigData.cloud_name + '/video/upload';
+                    xhr.open('POST', uploadUrl, true);
+
+                    xhr.upload.onprogress = function(e) {
+                        if (e.lengthComputable) {
+                            var pct = Math.round((e.loaded / e.total) * 100);
+                            if (pBar) pBar.style.width = pct + '%';
+                            if (pctText) pctText.innerText = pct + '%';
+                            if (sText) sText.innerText = '☁️ Uploading: ' + (e.loaded / (1024*1024)).toFixed(1) + ' / ' + fileSizeMB + ' MB';
+                        }
+                    };
+
+                    xhr.onload = function() {
+                        if (xhr.status === 200) {
+                            var resp = JSON.parse(xhr.responseText);
+                            if (pBar) {
+                                pBar.style.width = '100%';
+                                pBar.style.background = '#16a34a';
+                            }
+                            container.style.background = '#f0fdf4';
+                            container.style.borderColor = '#86efac';
+
+                            if (sText) {
+                                sText.innerHTML = '<b style="color:#15803d;">✓ Uploaded directly to Cloudinary! Click "Save" below to finish.</b>';
+                            }
+                            if (pctText) pctText.innerText = '100%';
+
+                            if (prevBox && resp.secure_url) {
+                                prevBox.style.display = 'block';
+                                prevBox.innerHTML = '<video src="' + resp.secure_url + '" style="max-height:160px; max-width:260px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.1);" controls playsinline></video>';
+                            }
+
+                            if (directInput) {
+                                directInput.value = resp.public_id;
+                            }
+
+                            // CRITICAL: Clear file input so browser NEVER sends the 5MB payload to Vercel!
+                            videoInput.value = '';
+
+                            submitButtons.forEach(function(btn) {
+                                btn.disabled = false;
+                                var orig = btn.getAttribute('data-orig-label');
+                                if (btn.tagName === 'INPUT') btn.value = orig;
+                                else btn.innerText = orig;
+                            });
+
+                            {% if original and original.pk %}
+                            // Auto-save immediately to database so refresh (F5) will preserve it!
+                            if (sText) sText.innerHTML = '<b style="color:#8A6420;">💾 Auto-saving video to database...</b>';
+                            fetch('{% url "admin:store_product_save_video" original.pk %}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': getCsrfToken()
+                                },
+                                body: JSON.stringify({ public_id: resp.public_id })
+                            })
+                            .then(function(r) { return r.json(); })
+                            .then(function(data) {
+                                if (data.success) {
+                                    if (sText) {
+                                        sText.innerHTML = '<b style="color:#15803d;">✓ Video uploaded & auto-saved to database! It will stay even on refresh (F5).</b>';
+                                    }
+                                } else {
+                                    if (sText) {
+                                        sText.innerHTML = '<b style="color:#15803d;">✓ Video uploaded to Cloudinary. Click "Save" below to finish saving.</b>';
+                                    }
+                                }
+                            })
+                            .catch(function(e) {
+                                if (sText) {
+                                    sText.innerHTML = '<b style="color:#15803d;">✓ Video uploaded to Cloudinary. Click "Save" below to finish saving.</b>';
+                                }
+                            });
+                            {% else %}
+                            if (sText) {
+                                sText.innerHTML = '<b style="color:#15803d;">✓ Video uploaded directly to Cloudinary! Click "Save" below to finish creating this product.</b>';
+                            }
+                            {% endif %}
+                        } else {
+                            showUploadError('Cloudinary returned ' + xhr.status + ': ' + xhr.responseText);
+                        }
+                    };
+
+                    xhr.onerror = function() {
+                        showUploadError('Network error connecting to Cloudinary.');
+                    };
+
+                    var fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('api_key', sigData.api_key);
+                    fd.append('timestamp', sigData.timestamp);
+                    fd.append('signature', sigData.signature);
+                    fd.append('folder', sigData.folder);
+
+                    xhr.send(fd);
+                })
+                .catch(function(err) {
+                    console.error('Direct video upload failed:', err);
+                    showUploadError(err.message || err);
+                });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initVideoDirectUploader);
+    } else {
+        initVideoDirectUploader();
+    }
+})();
+</script>
+{% endblock %}
