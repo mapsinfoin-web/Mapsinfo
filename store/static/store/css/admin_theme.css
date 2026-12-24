@@ -430,12 +430,11 @@ html[data-theme="light"] #content [style*="888"]:not([style*="background"]), htm
 #result_list td [style*="font-size:11"], #result_list td [style*="font-size: 11"], #result_list td [style*="font-size:10"] { font-size: 12.5px !important; }
 .help, p.help, .form-row .help, .helptext, .quiet { color: var(--body-medium-color) !important; font-size: 13px; }
 
-/* ================= v4.15: filters become a horizontal bar of drop-down buttons above the table (full width for the table) ================= */
-#changelist { display: flex !important; flex-direction: column !important; }
-#changelist .changelist-form-container { width: 100%; order: 2; }
-#changelist-filter { order: 1; flex: 0 0 auto !important; width: 100% !important; box-sizing: border-box; margin: 0 0 12px 0 !important;
+/* ================= v4.15/4.16: filters become a horizontal bar of drop-down buttons above the table (the script moves the bar out of the table's layout) ================= */
+#changelist-filter { flex: 0 0 auto !important; width: 100% !important; max-width: none !important; box-sizing: border-box; margin: 0 0 12px 0 !important;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px !important;
   background: var(--darkened-bg); border: 1px solid var(--hairline-color); border-radius: 10px; overflow: visible; position: relative; z-index: 5; }
+.mc-filter-off { display: none !important; }
 #changelist-filter > h2 { background: none !important; color: var(--body-loud-color) !important; padding: 0 !important; margin: 0 6px 0 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; border: 0; }
 #changelist-filter > h2::after { content: ':'; }
 #changelist-filter-extra-actions { display: inline-flex; align-items: center; margin: 0 !important; padding: 0 !important; border: 0 !important; order: 99; }

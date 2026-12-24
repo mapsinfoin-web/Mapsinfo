@@ -5,25 +5,28 @@
   ready(function () {
     var list = document.getElementById('changelist');
     var filter = document.getElementById('changelist-filter');
-    var holder = document.getElementById('toolbar') || (list && list.querySelector('.changelist-form-container'));
-    if (!list || !filter || !holder) return;
+    if (!list || !filter) return;
     var KEY = 'mc-hide-filters', hidden = null;
     try { hidden = localStorage.getItem(KEY); } catch (e) { hidden = null; }
     if (hidden === null) hidden = '0';
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'mc-filter-toggle';
     function paint() {
-      var off = list.classList.contains('mc-nofilter');
+      var off = filter.classList.contains('mc-filter-off');
       btn.textContent = off ? 'Show filters' : 'Hide filters';
       btn.setAttribute('aria-pressed', off ? 'true' : 'false');
     }
-    if (hidden === '1') list.classList.add('mc-nofilter');
+    // The filter bar leaves the table's layout: it sits in front of the list, and the list becomes a plain full-width list.
+    var host = list.parentNode;
+    host.insertBefore(filter, list);
+    host.insertBefore(btn, filter);
+    list.classList.remove('filtered');
+    if (hidden === '1') filter.classList.add('mc-filter-off');
     btn.addEventListener('click', function () {
-      list.classList.toggle('mc-nofilter');
-      try { localStorage.setItem(KEY, list.classList.contains('mc-nofilter') ? '1' : '0'); } catch (e) { /* private window: ignore */ }
+      filter.classList.toggle('mc-filter-off');
+      try { localStorage.setItem(KEY, filter.classList.contains('mc-filter-off') ? '1' : '0'); } catch (e) { /* private window: ignore */ }
       paint();
     });
-    holder.parentNode.insertBefore(btn, holder);
     paint();
 
     // filter drop-downs: all closed at first, one open at a time, closes on outside click / Esc, and shows what is chosen
