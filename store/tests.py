@@ -1708,3 +1708,18 @@ class CheckoutAddressTests(TestCase):
         o = Order.objects.create(full_name='Old', email='o@example.com', mobile_number='9876543210', shipping_address='1 Main',
                                  city='New Delhi, Delhi', postal_code='110001', amount_paid=Decimal('10'))
         self.assertEqual(o.city_line, 'New Delhi, Delhi - 110001')
+
+
+class WhatsappButtonTests(TestCase):
+    def test_button_is_inactive_for_cancelled_orders(self):
+        from django.contrib.admin.sites import site
+        from store.admin import OrderAdmin
+        adm = OrderAdmin(Order, site)
+        o = Order.objects.create(full_name='W', email='w@example.com', mobile_number='9876543210', shipping_address='1 Main',
+                                 city='Delhi', postal_code='110001', amount_paid=Decimal('10'), is_paid=True, status='CONFIRMED')
+        self.assertIn('wa.me', adm.whatsapp_customer_action(o))
+        o.status = 'CANCELLED'
+        html = adm.whatsapp_customer_action(o)
+        self.assertNotIn('wa.me', html)
+        self.assertNotIn('href', html)
+        self.assertIn('Cancelled', html)

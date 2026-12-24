@@ -1650,6 +1650,11 @@ class OrderAdmin(admin.ModelAdmin):
             return mark_safe('<span style="color:#94a3b8;">No mobile</span>')
         phone = '91' + digits if len(digits) == 10 else digits
 
+        if obj.status == 'CANCELLED':      # nothing to tell the customer: show a greyed-out, unclickable label
+            return mark_safe(
+                '<span title="This order is cancelled" style="background:#E5E7EB;color:#6B7280;padding:5px 10px;border-radius:4px;'
+                'font-weight:600;font-size:12px;display:inline-flex;white-space:nowrap;cursor:not-allowed;">&#128683; Cancelled</span>')
+
         if obj.status == 'SHIPPED':
             if obj.tracking_number:
                 msg = (
