@@ -429,3 +429,34 @@ html[data-theme="light"] #content [style*="64748b"]:not([style*="background"]), 
 html[data-theme="light"] #content [style*="888"]:not([style*="background"]), html[data-theme="light"] #content [style*="999"]:not([style*="background"]) { color: #3F4650 !important; }
 #result_list td [style*="font-size:11"], #result_list td [style*="font-size: 11"], #result_list td [style*="font-size:10"] { font-size: 12.5px !important; }
 .help, p.help, .form-row .help, .helptext, .quiet { color: var(--body-medium-color) !important; font-size: 13px; }
+
+/* ================= v4.15: filters become a horizontal bar of drop-down buttons above the table (full width for the table) ================= */
+#changelist { display: flex !important; flex-direction: column !important; }
+#changelist .changelist-form-container { width: 100%; order: 2; }
+#changelist-filter { order: 1; flex: 0 0 auto !important; width: 100% !important; box-sizing: border-box; margin: 0 0 12px 0 !important;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px !important;
+  background: var(--darkened-bg); border: 1px solid var(--hairline-color); border-radius: 10px; overflow: visible; position: relative; z-index: 5; }
+#changelist-filter > h2 { background: none !important; color: var(--body-loud-color) !important; padding: 0 !important; margin: 0 6px 0 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; border: 0; }
+#changelist-filter > h2::after { content: ':'; }
+#changelist-filter-extra-actions { display: inline-flex; align-items: center; margin: 0 !important; padding: 0 !important; border: 0 !important; order: 99; }
+#changelist-filter-extra-actions h3 { display: none; }
+#changelist-filter-extra-actions a { font-size: 13px; font-weight: 700; }
+#changelist-filter details { position: relative; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+#changelist-filter details > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; height: 38px; box-sizing: border-box; padding: 0 14px;
+  background: #fff; color: var(--body-loud-color); border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+#changelist-filter details > summary::-webkit-details-marker { display: none; }
+#changelist-filter details > summary::marker { content: ''; }
+#changelist-filter details > summary::after { content: '\25BE'; font-size: 12px; }
+#changelist-filter details > summary:hover { background: #FBF4E3; border-color: #B8913F; }
+#changelist-filter details > summary.mc-active { background: #FBF4E3; border-color: #B8913F; box-shadow: inset 0 0 0 1px #B8913F; }
+#changelist-filter details[open] > summary { background: var(--button-bg); color: #fff; border-color: var(--button-bg); }
+#changelist-filter details[open] > ul, #changelist-filter details[open] > div { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; min-width: 210px; max-width: 320px; max-height: 340px; overflow: auto;
+  margin: 0; padding: 8px !important; background: #fff; border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.18); list-style: none; }
+#changelist-filter details li { margin: 0 !important; padding: 0 !important; list-style: none; }
+#changelist-filter details li a { display: block; padding: 7px 10px; border-radius: 6px; font-size: 14px; color: var(--body-fg); text-decoration: none; }
+#changelist-filter details li a:hover { background: #FBF4E3; color: #1F1F1F; }
+#changelist-filter details li.selected { background: none !important; border: 0 !important; }
+#changelist-filter details li.selected a { background: #EDE5D3; font-weight: 800; color: #1F1F1F; }
+.mc-filter-toggle { margin: 0 0 12px 0; }
+#changelist-filter details[open] > summary, #changelist-filter details[open] > summary * { color: #fff !important; }
+#changelist-filter details > summary { color: var(--body-loud-color) !important; }
