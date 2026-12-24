@@ -1580,29 +1580,26 @@ class PickListFieldTests(TestCase):
         f = self._form(product_type='__new__', product_type_new='  necklace ')
         self.assertTrue(f.is_valid(), f.errors.as_text())
         self.assertEqual(f.cleaned_data['product_type'], 'Necklace')
-        g = self._form(brand='__new__', brand_new='mapscart')
-        self.assertTrue(g.is_valid(), g.errors.as_text())
-        self.assertEqual(g.cleaned_data['brand'], 'MAPSCART')
 
     def test_add_new_creates_a_tidy_new_value(self):
         f = self._form(product_type='__new__', product_type_new='maang   tikka')
         self.assertTrue(f.is_valid(), f.errors.as_text())
         self.assertEqual(f.cleaned_data['product_type'], 'Maang Tikka')
 
-    def test_blank_brand_falls_back_to_the_default(self):
-        f = self._form(brand='')
+    def test_brand_is_locked_to_mapscart(self):
+        from store.admin import ProductAdminForm
+        f = self._form(brand='Anything Else')          # a tampered or old value is ignored
         self.assertTrue(f.is_valid(), f.errors.as_text())
         self.assertEqual(f.cleaned_data['brand'], 'MAPSCART')
+        self.assertTrue(f.fields['brand'].disabled)
+        self.assertEqual([v for v, _ in f.fields['brand'].choices], ['MAPSCART'])
+        self.assertNotIn('brand_new', f.fields)
 
-    def test_old_brand_spelling_is_never_offered(self):
-        Product.objects.create(category=self.cat, title='Old one', price=Decimal('100'), mrp=Decimal('150'), stock=1,
-                               brand='MAPSKART', product_type='Necklace')
+    def test_old_brand_spelling_becomes_mapscart(self):
         from store.admin import ProductAdminForm
-        f = ProductAdminForm()
-        self.assertEqual([v for v, _ in f.fields['brand'].choices if v != '__new__'], ['MAPSCART'])
-        old = Product.objects.get(title='Old one')
+        old = Product.objects.create(category=self.cat, title='Old one', price=Decimal('100'), mrp=Decimal('150'), stock=1,
+                                     brand='MAPSKART', product_type='Necklace')
         g = ProductAdminForm(instance=old)
-        self.assertEqual([v for v, _ in g.fields['brand'].choices if v != '__new__'], ['MAPSCART'])
         self.assertEqual(g.initial['brand'], 'MAPSCART')
 
     def test_add_page_loads_with_the_lists(self):

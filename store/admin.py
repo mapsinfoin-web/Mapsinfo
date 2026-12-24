@@ -433,13 +433,12 @@ class ProductAdminForm(forms.ModelForm):
     product_type = forms.ChoiceField(required=False, label='Product type',
                                      help_text='Pick the main type. Use "+ Add new..." only for a truly new kind of product.')
     product_type_new = forms.CharField(required=False, max_length=120, label='New product type')
-    brand = forms.ChoiceField(required=False, label='Brand')
-    brand_new = forms.CharField(required=False, max_length=120, label='New brand')
+    brand = forms.ChoiceField(required=False, label='Brand', disabled=True,
+                              help_text='Fixed: all products are MAPSCART.')   # shown, but cannot be changed
 
     NEW_VALUE = '__new__'
     STANDARD_PRODUCT_TYPES = ['Necklace', 'Earrings', 'Bracelet', 'Ring', 'Jewellery Set']
     DEFAULT_BRAND = 'MAPSCART'
-    RETIRED_BRANDS = ('mapskart',)     # old spellings: never offered in the list, and quietly become MAPSCART when a product is opened
 
     class Meta:
         model = Product
@@ -465,15 +464,11 @@ class ProductAdminForm(forms.ModelForm):
         except Exception:
             pass
         self._pick_values = {}
-        for name, standard in (('product_type', self.STANDARD_PRODUCT_TYPES), ('brand', [self.DEFAULT_BRAND])):
-            values = self._pick_list(name, standard)
-            self._pick_values[name] = values
-            opts = [(v, v) for v in values]
-            first = [('', '--- Select ---')] if name == 'product_type' else []
-            self.fields[name].choices = first + opts + [(self.NEW_VALUE, '+ Add new...')]
-        old_brand = ''.join(ch for ch in (self.initial.get('brand') or '').lower() if ch.isalnum())
-        if old_brand in self.RETIRED_BRANDS:
-            self.initial['brand'] = self.DEFAULT_BRAND     # opening an old product shows MAPSCART; saving fixes it
+        values = self._pick_list('product_type', self.STANDARD_PRODUCT_TYPES)
+        self._pick_values['product_type'] = values
+        self.fields['product_type'].choices = [('', '--- Select ---')] + [(v, v) for v in values] + [(self.NEW_VALUE, '+ Add new...')]
+        self.fields['brand'].choices = [(self.DEFAULT_BRAND, self.DEFAULT_BRAND)]
+        self.initial['brand'] = self.DEFAULT_BRAND          # every product is MAPSCART; old spellings are fixed on save
         if 'description' in self.fields:
             self.fields['description'].widget.attrs.update({'rows': 5})   # was 10 lines tall
         if 'sub_categories' in self.fields:
@@ -505,11 +500,6 @@ class ProductAdminForm(forms.ModelForm):
         except Exception:
             used = []
         current = getattr(self.instance, name, '') if self.instance is not None else ''
-        if name == 'brand':
-            retired = lambda v: ''.join(ch for ch in v.lower() if ch.isalnum()) in self.RETIRED_BRANDS
-            used = [v for v in used if not retired(v)]
-            if current and retired(current):
-                current = ''
         out, seen = [], set()
         for v in list(standard) + sorted(used, key=lambda x: x.lower()) + ([current] if current else []):
             if v.lower() not in seen:
@@ -530,14 +520,12 @@ class ProductAdminForm(forms.ModelForm):
                 new = new.title()
             same = next((v for v in self._pick_values.get(name, []) if v.lower() == new.lower()), None)
             value = same or new                    # an existing spelling always wins
-        elif name == 'brand' and not value:
-            value = self.DEFAULT_BRAND
         cleaned[name] = value
 
     def clean(self):
         cleaned = super().clean()
-        for pick in ('product_type', 'brand'):
-            self._resolve_pick(cleaned, pick)
+        self._resolve_pick(cleaned, 'product_type')
+        cleaned['brand'] = self.DEFAULT_BRAND
         price, mrp = cleaned.get('price'), cleaned.get('mrp')
         if price is not None and price <= 0:
             self.add_error('price', 'Selling price must be more than 0.')
@@ -580,7 +568,7 @@ class ProductAdmin(admin.ModelAdmin):
     change_form_template = 'admin/store/product/change_form.html'
     save_on_top = True
     list_display = ['title', 'sku', 'category', 'brand', 'product_type', 'mrp', 'price', 'stock', 'stock_status', 'is_active', 'is_trending', 'show_preview_video', 'bogo_offer_names', 'created']
-    list_filter = [MainCollectionFilter, StockStatusFilter, 'is_trending', 'show_preview_video', 'category', 'offer_type', 'brand', 'product_type', 'is_active']
+    list_filter = [MainCollectionFilter, StockStatusFilter, 'is_trending', 'show_preview_video', 'category', 'offer_type', 'product_type', 'is_active']
     # Quick-edit prices and stock straight from the list page
     list_editable = ['mrp', 'price', 'stock', 'is_active', 'is_trending', 'show_preview_video']
     search_fields = ['title', 'sku', 'brand', 'product_type']
@@ -594,7 +582,7 @@ class ProductAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Basic Details', {
-            'fields': ('title', 'description', ('category', 'brand', 'brand_new'), ('product_type', 'product_type_new', 'sku'), 'sub_categories',
+            'fields': ('title', 'description', ('category', 'brand'), ('product_type', 'product_type_new', 'sku'), 'sub_categories',
                        ('is_active', 'is_trending')),
         }),
         ('Price & Stock', {
