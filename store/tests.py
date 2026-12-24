@@ -1723,3 +1723,63 @@ class WhatsappButtonTests(TestCase):
         self.assertNotIn('wa.me', html)
         self.assertNotIn('href', html)
         self.assertIn('Cancelled', html)
+
+
+class PhoneCountryTests(TestCase):
+    def test_indian_numbers_must_start_with_6_to_9(self):
+        from store.address import clean_phone
+        self.assertEqual(clean_phone('IN', '+91 98765 43210'), ('9876543210', None))
+        self.assertIsNotNone(clean_phone('IN', '5876543210')[1])
+        self.assertIsNotNone(clean_phone('IN', '98765')[1])
+
+    def test_each_country_has_its_own_length_and_gets_its_dial_code(self):
+        from store.address import clean_phone
+        self.assertEqual(clean_phone('US', '(212) 555-0123'), ('+12125550123', None))
+        self.assertEqual(clean_phone('GB', '07911 123456'), ('+447911123456', None))
+        self.assertEqual(clean_phone('AE', '050 123 4567'), ('+971501234567', None))
+        self.assertIsNotNone(clean_phone('US', '12345')[1])
+        self.assertIsNotNone(clean_phone('ZZ', '12345')[1])           # unknown country code
+        self.assertIsNotNone(clean_phone('SG', '11111111')[1])        # obviously fake
+
+    def test_phone_country_can_differ_from_delivery_country(self):
+        from store.address import clean_address
+        ok, err = clean_address('IN', 'Delhi', '110001', '2125550123', 'US')      # lives abroad, ships to India
+        self.assertIsNone(err)
+        self.assertEqual((ok['country_code'], ok['mobile_number']), ('IN', '+12125550123'))
+
+    def test_dial_list_starts_with_india_and_has_many_countries(self):
+        from store.address import dial_options
+        opts = dial_options()
+        self.assertEqual(opts[0], ('IN', 'India (+91)'))
+        self.assertGreater(len(opts), 40)
+
+    def test_india_pin_warning(self):
+        from store.address import india_pin_note
+        self.assertIn('Maharashtra', india_pin_note('411001', 'Delhi'))
+        self.assertEqual(india_pin_note('411001', 'Maharashtra'), '')
+        self.assertEqual(india_pin_note('403001', 'Goa'), '')          # Goa is inside the 40xxxx range
+        self.assertEqual(india_pin_note('110001', ''), '')
+
+    def test_every_country_rule_is_well_formed(self):
+        import re
+        from store.address import COUNTRY_RULES
+        for code, r in COUNTRY_RULES.items():
+            lo, hi = r['phone_digits']
+            self.assertTrue(0 < lo <= hi <= 15, code)
+            if r['postal_re']:
+                re.compile(r['postal_re'])
+            if r['states']:
+                self.assertEqual(len(set(r['states'])), len(r['states']), code)
+
+
+class CheckoutPhoneBoxTests(TestCase):
+    def test_checkout_page_has_the_country_code_drop_down(self):
+        cat = Category.objects.create(name='Studs', slug='studs-ph')
+        prod = Product.objects.create(category=cat, title='P', sku='PH-1', price=Decimal('100.00'), stock=3)
+        u = User.objects.create_user(username='phbuyer', email='ph@example.com', password='BuyerPass!1')
+        c = Client(); c.force_login(u)
+        c.post(reverse('store:add_cart', args=[prod.pk]))
+        page = c.get(reverse('store:checkout'))
+        self.assertContains(page, 'name="phone_country"')
+        self.assertContains(page, 'India (+91)')
+        self.assertContains(page, 'United States (+1)')

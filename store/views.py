@@ -1005,11 +1005,14 @@ def checkout(request):
         'razorpay_key_id': getattr(settings, 'RAZORPAY_KEY_ID', ''),
     }
     from . import address as address_rules
-    ship_countries, address_cfg = address_rules.checkout_config()
+    ship_countries, address_cfg, phone_cfg, pin_map = address_rules.checkout_config()
     context.update({
         'ship_countries': [(c, address_rules.COUNTRY_RULES[c]['name']) for c in ship_countries],
         'indian_states': address_rules.INDIAN_STATES,
+        'dial_options': address_rules.dial_options(),
         'address_cfg_json': json.dumps(address_cfg),
+        'phone_cfg_json': json.dumps(phone_cfg),
+        'pin_map_json': json.dumps(pin_map),
     })
 
     if request.method == 'POST':
@@ -1059,7 +1062,7 @@ def checkout(request):
         except ValidationError:
             return _err_resp("Please enter a valid email address.")
 
-        addr, addr_error = address_rules.clean_address(country_code, state, postal_code, mobile_number)
+        addr, addr_error = address_rules.clean_address(country_code, state, postal_code, mobile_number, request.POST.get('phone_country') or '')
         if addr_error:
             return _err_resp(addr_error)
         mobile_number, state, postal_code = addr['mobile_number'], addr['state'], addr['postal_code']

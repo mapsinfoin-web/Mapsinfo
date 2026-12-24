@@ -215,7 +215,12 @@
                             </div>
                             <div class="form-group">
                                 <label for="mobile_number">Phone Number <span style="color:var(--red)">*</span></label>
-                                <input type="tel" id="mobile_number" name="mobile_number" value="{{ form_data.mobile_number }}" required maxlength="15" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel" />
+                                <div style="display:flex;gap:8px;">
+                                    <select id="phone_country" name="phone_country" aria-label="Country code" style="flex:0 0 46%;min-width:0;">
+                                        {% for code, label in dial_options %}<option value="{{ code }}" {% if form_data.phone_country == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                                    </select>
+                                    <input type="tel" id="mobile_number" name="mobile_number" value="{{ form_data.mobile_number }}" required maxlength="15" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel" style="flex:1 1 auto;min-width:0;" />
+                                </div>
                                 <small id="phoneErr" style="display:none;color:var(--red);font-size:12px;margin-top:4px;"></small>
                             </div>
                             <div class="form-group full">
@@ -252,6 +257,7 @@
                             <div class="form-group">
                                 <label for="postal_code" id="postalLabel">PIN Code <span style="color:var(--red)">*</span></label>
                                 <input type="text" id="postal_code" name="postal_code" value="{{ form_data.postal_code }}" required placeholder="6-digit PIN" maxlength="10" autocomplete="postal-code" />
+                                <small id="pinNote" style="display:none;color:#B45309;font-size:12.5px;font-weight:600;margin-top:4px;"></small>
                                 <small id="pinErr" style="display:none;color:var(--red);font-size:12px;margin-top:4px;"></small>
                             </div>
                         </div>
@@ -464,7 +470,12 @@ if (h) {
             var stateGroup = document.getElementById('stateGroup');
             var stateLabel = document.getElementById('stateLabel');
             var postalLabel = document.getElementById('postalLabel');
+            var PHONE_CFG = {{ phone_cfg_json|safe }};
+            var PIN_MAP = {{ pin_map_json|safe }};
+            var phoneCountrySel = document.getElementById('phone_country');
+            var phoneTouched = false;
             var rule = ADDRESS_CFG[(countrySel && countrySel.value) || 'IN'] || ADDRESS_CFG['IN'] || {};
+            function phoneRule() { return PHONE_CFG[(phoneCountrySel && phoneCountrySel.value) || 'IN'] || PHONE_CFG['IN']; }
 
             function star() { return ' <span style="color:var(--red)">*</span>'; }
             function applyCountry() {
@@ -477,7 +488,24 @@ if (h) {
                 if (stateLabel && hasState) stateLabel.innerHTML = rule.stateLabel + (rule.stateRequired ? star() : '');
                 if (postalLabel) postalLabel.innerHTML = rule.postalLabel + (rule.postalRe ? star() : '');
                 if (pinInput) { pinInput.placeholder = rule.postalHint || ''; pinInput.maxLength = rule.postalMax || 10; pinInput.required = !!rule.postalRe; pinInput.inputMode = rule.postalNumeric ? 'numeric' : 'text'; }
-                if (phoneInput) { phoneInput.placeholder = (rule.dial && rule.dial !== '91' ? '+' + rule.dial + ' ' : '') + (rule.phoneHint || ''); phoneInput.maxLength = rule.dial === '91' ? 10 : 15; }
+                if (phoneCountrySel && !phoneTouched && PHONE_CFG[countrySel.value]) phoneCountrySel.value = countrySel.value;   // phone code follows the delivery country until the customer picks another
+                applyPhone();
+            }
+            function applyPhone() {
+                var pr = phoneRule();
+                if (phoneInput) { phoneInput.placeholder = pr.hint; phoneInput.maxLength = pr.dial === '91' ? 10 : 15; }
+            }
+            function pinNote() {
+                var pin = (pinInput && pinInput.value || '').replace(/\D/g, ''), st = stateSel ? stateSel.value : '';
+                if ((countrySel && countrySel.value) !== 'IN' || pin.length !== 6) return '';
+                var ok = PIN_MAP.three[pin.slice(0, 3)] || PIN_MAP.two[pin.slice(0, 2)];
+                if (!ok) return '';
+                if (!st) { if (ok.length >= 1 && stateSel) stateSel.value = ok[0]; return ''; }   // empty state: fill in the usual one
+                return ok.indexOf(st) === -1 ? 'PIN ' + pin + ' usually belongs to ' + ok.join(' / ') + ', but you chose ' + st + '. Please double-check.' : '';
+            }
+            function showPinNote() {
+                var el = document.getElementById('pinNote'); if (!el) return;
+                var t = pinNote(); el.textContent = t; el.style.display = t ? 'block' : 'none';
             }
             function postalOk(v) {
                 v = (v || '').toUpperCase().replace(/\s+/g, rule.postalNumeric ? '' : ' ').trim();
@@ -485,13 +513,15 @@ if (h) {
                 return new RegExp('^(?:' + rule.postalRe + ')$').test(v);
             }
             function phoneOk(v) {
-                var d = (v || '').replace(/\D/g, '');
-                if (rule.dial === '91') return /^\d{10}$/.test(d);
-                if (d.indexOf(rule.dial) === 0 && d.length > rule.phoneMax) d = d.slice(rule.dial.length);
+                var pr = phoneRule(), d = (v || '').replace(/\D/g, '');
+                if (pr.dial === '91') return /^[6-9]\d{9}$/.test(d);
+                if (d.indexOf(pr.dial) === 0 && d.length > pr.max) d = d.slice(pr.dial.length);
                 d = d.replace(/^0+/, '');
-                return d.length >= rule.phoneMin && d.length <= rule.phoneMax;
+                return d.length >= pr.min && d.length <= pr.max;
             }
-            if (countrySel) countrySel.addEventListener('change', function () { applyCountry(); if (phoneErr) phoneErr.style.display = 'none'; if (pinErr) pinErr.style.display = 'none'; });
+            if (phoneCountrySel) phoneCountrySel.addEventListener('change', function () { phoneTouched = true; applyPhone(); if (phoneInput) phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, phoneRule().dial === '91' ? 10 : 15); if (phoneErr) phoneErr.style.display = 'none'; });
+            if (stateSel) stateSel.addEventListener('change', showPinNote);
+            if (countrySel) countrySel.addEventListener('change', function () { applyCountry(); showPinNote(); if (phoneErr) phoneErr.style.display = 'none'; if (pinErr) pinErr.style.display = 'none'; });
             applyCountry();
 
             function showError(msg) {
@@ -517,7 +547,7 @@ if (h) {
 
             if (phoneInput) {
                 phoneInput.addEventListener('input', function () {
-                    this.value = this.value.replace(/\D/g, '').slice(0, rule.dial === '91' ? 10 : 15);
+                    this.value = this.value.replace(/\D/g, '').slice(0, phoneRule().dial === '91' ? 10 : 15);
                     if (phoneErr) phoneErr.style.display = 'none';
                 });
             }
@@ -525,6 +555,7 @@ if (h) {
                 pinInput.addEventListener('input', function () {
                     if (rule.postalNumeric) this.value = this.value.replace(/\D/g, '');
                     this.value = this.value.slice(0, rule.postalMax || 10);
+                    showPinNote();
                     if (pinErr) pinErr.style.display = 'none';
                 });
             }
@@ -645,7 +676,7 @@ if (h) {
                     var valid = true;
                     if (phoneInput && !phoneOk(phoneInput.value)) {
                         if (phoneErr) {
-                            phoneErr.textContent = rule.dial === '91' ? 'Please enter a valid 10-digit Indian mobile number.' : 'Please enter a valid phone number (' + (rule.phoneHint || '') + '). We add +' + rule.dial + ' for you.';
+                            phoneErr.textContent = phoneRule().dial === '91' ? 'Please enter a valid 10-digit Indian mobile number (it starts with 6, 7, 8 or 9).' : 'Please enter a valid phone number (' + phoneRule().hint + '). We add +' + phoneRule().dial + ' for you.';
                             phoneErr.style.display = 'block';
                         }
                         valid = false;
