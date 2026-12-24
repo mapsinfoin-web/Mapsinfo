@@ -1,0 +1,8 @@
+<div style="margin-top:6px">
+  <select name="courier_{{ o.pk }}">
+    <option value="">Courier&hellip;</option>
+    {% for c in couriers %}<option value="{{ c }}"{% if o.courier == c %} selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select>
+  <input type="text" name="tracking_{{ o.pk }}" value="{{ o.tracking_number }}" placeholder="Tracking number" maxlength="100">
+  <button type="submit" name="ship" value="{{ o.pk }}" class="default" onclick="var r=this.closest('td');return r.querySelector('select').value&&r.querySelector('input[type=text]').value.trim()?true:(alert('Pick the courier and type the tracking number.'),false)">Ship</button>
+</div>

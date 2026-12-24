@@ -54,7 +54,8 @@
       </td>
       <td><code>{{ o.razorpay_payment_id|default:"-" }}</code></td>
       {% if tab == 'refund' and can_edit %}
-      <td>{% if not o.refunded_at %}<form method="post" style="margin:0">{% csrf_token %}<input type="hidden" name="mark_refunded" value="{{ o.pk }}"><input type="submit" value="Mark refunded"></form>{% endif %}</td>
+      <td>{% if not o.refunded_at %}<form method="post" style="margin:0">{% csrf_token %}{% if o.razorpay_payment_id %}<button type="submit" name="refund_now" value="{{ o.pk }}" class="default" onclick="return confirm('Send the full refund of Rs {{ o.amount_paid }} to the customer through Razorpay now?')">Refund now</button>{% endif %}
+        <button type="submit" name="mark_refunded" value="{{ o.pk }}" onclick="return confirm('Only press this if you ALREADY refunded it somewhere else (for example the Razorpay dashboard). Continue?')">Mark refunded</button></form>{% endif %}</td>
       {% endif %}
     </tr>
   {% empty %}

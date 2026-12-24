@@ -3,7 +3,7 @@
   <button type="button" id="mc-nav-toggle" aria-expanded="false" aria-controls="mc-nav-list">&#9776; Menu</button>
   <ul id="mc-nav-list">
     <li><a href="{{ home_url }}" class="{% if home_on %}on{% endif %}">Home</a></li>
-    {% if ship_url %}<li><a href="{{ ship_url }}" class="{% if ship_on %}on{% endif %}">Orders to ship{% if ship_count %} <span class="mc-nbadge">{{ ship_count }}</span>{% endif %}</a></li>{% endif %}
+    {% if ship_url %}<li><a href="{{ ship_url }}" class="{% if ship_on %}on{% endif %}">Order desk{% if ship_count %} <span class="mc-nbadge">{{ ship_count }}</span>{% endif %}</a></li>{% endif %}
     {% for g in groups %}
     <li class="mc-dd{% if g.active %} on{% endif %}">
       <button type="button" class="mc-dd-btn" aria-expanded="false" aria-haspopup="true">{{ g.title }} <span aria-hidden="true">&#9662;</span></button>

@@ -1,68 +1,149 @@
 {% extends "admin/base_site.html" %}
-{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Orders to ship</div>{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; Order desk</div>{% endblock %}
 
 {% block content %}
-<p class="mc-note">Type the courier tracking number, then press <b>Mark shipped</b>. The customer gets the "shipped" e-mail automatically. Oldest paid orders are listed first.</p>
+<p class="mc-note">
+  <b>Order desk:</b> 1&nbsp;Accept &rarr; 2&nbsp;Print label &amp; pack &rarr; 3&nbsp;Ready to dispatch &rarr; 4&nbsp;Enter courier &amp; tracking (the customer gets the "shipped" e-mail). Oldest orders are listed first.
+  {% if is_handler %}<br>You can accept orders, ask the owner to reject one, mark orders ready and enter courier details. Everything else is done by the owner.{% endif %}
+</p>
 
 <div class="mc-pills">
-  <a href="?tab=toship" class="{% if tab == 'toship' %}on{% endif %}">To ship ({{ counts.toship }})</a>
+  <a href="?tab=new" class="{% if tab == 'new' %}on{% endif %}">1 New ({{ counts.new }})</a>
+  <a href="?tab=packing" class="{% if tab == 'packing' %}on{% endif %}">2 Print &amp; pack ({{ counts.packing }})</a>
+  <a href="?tab=rtd" class="{% if tab == 'rtd' %}on{% endif %}">3 Ready to dispatch ({{ counts.rtd }})</a>
   <a href="?tab=shipped" class="{% if tab == 'shipped' %}on{% endif %}">Shipped ({{ counts.shipped }})</a>
   <a href="?tab=delivered" class="{% if tab == 'delivered' %}on{% endif %}">Delivered ({{ counts.delivered }})</a>
+  {% if is_owner %}<a href="?tab=rejects" class="{% if tab == 'rejects' %}on{% endif %}">Reject requests ({{ counts.rejects }})</a>{% endif %}
 </div>
 
 <form method="get" class="mc-bar">
   <input type="hidden" name="tab" value="{{ tab }}">
   <input type="search" name="q" value="{{ q }}" placeholder="Search name, phone, city, order no. or tracking no.">
   <input type="submit" value="Search">
-  {% if page.object_list %}<a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={% for o in page %}{{ o.pk }}{% if not forloop.last %},{% endif %}{% endfor %}">Print all slips on this page</a>{% endif %}
+  {% if can_act and tab in 'packing,rtd' %}
+  <a class="button" href="{% url 'admin:store_courier_template' %}">Download courier template (Excel)</a>
+  <a class="button" href="{% url 'admin:store_courier_template' %}?fmt=csv">(CSV)</a>
+  {% endif %}
 </form>
 
+{% if can_act and tab in 'packing,rtd' %}
+<form method="post" action="{% url 'admin:store_courier_upload' %}" enctype="multipart/form-data" class="mc-bar" style="margin-top:8px">
+  {% csrf_token %}
+  <b>Courier upload:</b>
+  <input type="file" name="sheet" accept=".xlsx,.csv" required>
+  <label><input type="checkbox" name="preview" value="1" checked> Check the file first (changes nothing)</label>
+  <input type="submit" value="Upload">
+</form>
+{% endif %}
+
 {% if page.object_list %}
+<form method="post" id="deskform">
+{% csrf_token %}
+{% if can_act and tab in 'new,packing,rtd' %}
+<p class="mc-bar" style="margin:8px 0">
+  <label><input type="checkbox" onclick="document.querySelectorAll('.selbox').forEach(function(b){b.checked=this.checked}.bind(this))"> Tick all</label>
+  {% if tab == 'new' %}<button type="submit" name="accept_selected" value="1" class="default">Accept ticked</button>{% endif %}
+  {% if tab == 'packing' %}<button type="submit" name="rtd_selected" value="1" class="default">Mark ticked as Ready to dispatch</button>{% endif %}
+  {% if tab != 'new' %}<button type="button" onclick="mcLabels('3x5')">Print labels 3x5 (ticked)</button>
+  <button type="button" onclick="mcLabels('4x6')">Print labels 4x6 (ticked)</button>{% endif %}
+</p>
+{% endif %}
 <table class="mc-table mc-ship">
-  <tr><th>Order</th><th>Customer</th><th>Items</th><th>Deliver to</th><th class="num">Amount</th><th>{% if tab == 'toship' %}Ship it{% else %}Tracking &amp; actions{% endif %}</th></tr>
+  <tr>{% if can_act and tab in 'new,packing,rtd' %}<th></th>{% endif %}<th>Order</th><th>Customer</th><th>Items</th><th>Deliver to</th><th class="num">Amount</th><th>Actions</th></tr>
   {% for o in page %}
   <tr>
-    <td><a href="{% url 'admin:store_order_change' o.pk %}"><b>{{ o.order_code }}</b></a><br><small>{{ o.date_ordered|date:"d M, H:i" }}</small></td>
+    {% if can_act and tab in 'new,packing,rtd' %}<td><input type="checkbox" class="selbox" name="sel" value="{{ o.pk }}"></td>{% endif %}
+    <td>{% if is_owner %}<a href="{% url 'admin:store_order_change' o.pk %}"><b>{{ o.order_code }}</b></a>{% else %}<b>{{ o.order_code }}</b>{% endif %}<br><small>{{ o.date_ordered|date:"d M, H:i" }}</small>
+      {% if o.reject_requested %}<br><span class="mc-badge">Reject requested</span>{% endif %}</td>
     <td><b>{{ o.full_name }}</b><br>{{ o.mobile_number }}<br><small>{{ o.email }}</small></td>
     <td>{% for it in o.items.all %}<div><b>{{ it.quantity }}&times;</b> {{ it.product.title }}{% if it.color %} <small>[{{ it.color }}]</small>{% endif %}{% if it.is_free_gift %} <span class="mc-badge ok">FREE</span>{% endif %}</div>{% endfor %}</td>
     <td>{{ o.shipping_address }}<br><small>{{ o.city_line }}</small></td>
     <td class="num">&#8377;{{ o.amount_paid|floatformat:"0g" }}</td>
     <td class="mc-act">
-      {% if can_edit and tab == 'toship' %}
-      <form method="post" onsubmit="var t=this.querySelector('input[type=text]');return t.value.trim()!==''||confirm('No tracking number entered. Mark as shipped anyway?');">
-        {% csrf_token %}
-        <input type="text" name="tracking_{{ o.pk }}" value="{{ o.tracking_number }}" placeholder="Tracking number" maxlength="100">
-        <button type="submit" name="ship" value="{{ o.pk }}" class="default">Mark shipped</button>
-        <a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={{ o.pk }}">Packing slip</a>
-      </form>
-      {% elif can_edit and tab == 'shipped' %}
-      <form method="post">
-        {% csrf_token %}
-        <input type="text" name="tracking_{{ o.pk }}" value="{{ o.tracking_number }}" placeholder="Tracking number" maxlength="100">
-        <button type="submit" name="save_tracking" value="{{ o.pk }}">Save tracking</button>
-        <button type="submit" name="delivered" value="{{ o.pk }}" class="default">Mark delivered</button>
+      {% if o.reject_requested %}
+        <div><small>Reason: <b>{{ o.reject_reason }}</b></small></div>
+        {% if is_owner %}
+          <label style="display:block"><input type="checkbox" name="refund_{{ o.pk }}" value="1" checked> Also refund the money now</label>
+          <button type="submit" name="approve_reject" value="{{ o.pk }}" onclick="return confirm('Reject and cancel this order? Stock returns and the customer is e-mailed. You then refund it from the Payments page.')">Approve reject</button>
+          <button type="submit" name="decline_reject" value="{{ o.pk }}" class="default">Keep the order</button>
+        {% else %}<small>Waiting for the owner.</small>{% endif %}
+      {% elif tab == 'new' and can_act %}
+        <button type="submit" name="accept" value="{{ o.pk }}" class="default">Accept</button>
+        {% include "admin/store/_reject_box.html" %}
+      {% elif tab == 'packing' and can_act %}
+        <a class="button" target="_blank" href="{% url 'admin:store_label' %}?ids={{ o.pk }}&amp;size=3x5">Label 3x5</a>
+        <a class="button" target="_blank" href="{% url 'admin:store_label' %}?ids={{ o.pk }}&amp;size=4x6">Label 4x6</a>
+        <button type="submit" name="rtd" value="{{ o.pk }}" class="default">Ready to dispatch</button>
+        {% include "admin/store/_ship_box.html" %}
+        {% include "admin/store/_reject_box.html" %}
+      {% elif tab == 'rtd' and can_act %}
+        <a class="button" target="_blank" href="{% url 'admin:store_label' %}?ids={{ o.pk }}&amp;size=3x5">Re-print 3x5</a>
+        <a class="button" target="_blank" href="{% url 'admin:store_label' %}?ids={{ o.pk }}&amp;size=4x6">Re-print 4x6</a>
+        {% include "admin/store/_ship_box.html" %}
+        {% include "admin/store/_reject_box.html" %}
+      {% elif tab == 'shipped' %}
+        {% if o.courier %}<b>{{ o.courier }}</b> &middot; {% endif %}<b>{{ o.tracking_number }}</b><br>
+        {% if is_owner %}<button type="submit" name="delivered" value="{{ o.pk }}" class="default">Mark delivered</button>{% endif %}
         {{ o.wa_button }}
-        <a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={{ o.pk }}">Packing slip</a>
-      </form>
+        <a class="button" target="_blank" href="{% url 'admin:store_label' %}?ids={{ o.pk }}&amp;size=3x5">Re-print label</a>
       {% else %}
-      {% if o.tracking_number %}<b>{{ o.tracking_number }}</b><br>{% endif %}
-      <a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={{ o.pk }}">Packing slip</a>
+        {% if o.tracking_number %}{% if o.courier %}<b>{{ o.courier }}</b> &middot; {% endif %}<b>{{ o.tracking_number }}</b><br>{% endif %}
+        <a class="button" target="_blank" href="{% url 'admin:store_slip' %}?ids={{ o.pk }}">Packing slip</a>
       {% endif %}
+      {% include "admin/store/_evidence_box.html" %}
     </td>
   </tr>
   {% endfor %}
 </table>
+</form>
+<script>
+(function(){
+  var signUrl="{% url 'admin:store_evidence_sign' %}", saveUrl="{% url 'admin:store_evidence_save' %}";
+  function csrf(){var m=document.querySelector('#deskform input[name=csrfmiddlewaretoken]');return m?m.value:'';}
+  document.addEventListener('click',function(ev){
+    var btn=ev.target.closest('.mc-evbtn'); if(!btn) return;
+    var box=btn.closest('.mc-ev'), fi=box.querySelector('.mc-evfile'), note=box.querySelector('.mc-evnote'), msg=box.querySelector('.mc-evmsg');
+    var f=fi.files[0]; if(!f){msg.textContent='Choose a file first.';return;}
+    btn.disabled=true; msg.textContent='Preparing...';
+    var fd0=new FormData(); fd0.append('csrfmiddlewaretoken',csrf());
+    fetch(signUrl,{method:'POST',body:fd0,credentials:'same-origin'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Could not start the upload.');return j;});}).then(function(s){
+      if(f.size>s.max_mb*1048576) throw new Error('File is too large (limit '+s.max_mb+' MB).');
+      var fd=new FormData(); fd.append('file',f); fd.append('api_key',s.api_key); fd.append('timestamp',s.timestamp); fd.append('folder',s.folder); fd.append('signature',s.signature);
+      return new Promise(function(res,rej){
+        var x=new XMLHttpRequest(); x.open('POST','https://api.cloudinary.com/v1_1/'+s.cloud+'/auto/upload');
+        x.upload.onprogress=function(e){if(e.lengthComputable)msg.textContent='Uploading '+Math.round(100*e.loaded/e.total)+'%';};
+        x.onload=function(){try{var j=JSON.parse(x.responseText);if(x.status>=200&&x.status<300)res(j);else rej(new Error((j.error&&j.error.message)||'Upload failed.'));}catch(e){rej(new Error('Upload failed.'));}};
+        x.onerror=function(){rej(new Error('Network problem during upload.'));}; x.send(fd);
+      });
+    }).then(function(j){
+      var fd=new FormData(); fd.append('csrfmiddlewaretoken',csrf()); fd.append('order',box.dataset.order); fd.append('url',j.secure_url);
+      fd.append('public_id',j.public_id||''); fd.append('resource_type',j.resource_type||'raw'); fd.append('file_name',f.name); fd.append('note',note.value);
+      return fetch(saveUrl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json().then(function(k){if(!r.ok)throw new Error(k.error||'Could not save.');return k;});});
+    }).then(function(k){
+      var li=document.createElement('li'),a=document.createElement('a'); a.href=k.url; a.target='_blank'; a.rel='noopener'; a.textContent=k.kind+(k.name?': '+k.name:'');
+      li.appendChild(a); box.querySelector('.mc-evlist').insertBefore(li,box.querySelector('.mc-evlist').firstChild);
+      box.querySelector('summary').textContent='Evidence ('+box.querySelectorAll('.mc-evlist li').length+')';
+      fi.value=''; note.value=''; msg.textContent='Saved.';
+    }).catch(function(e){msg.textContent=e.message;}).then(function(){btn.disabled=false;});
+  });
+})();
+function mcLabels(size){
+  var ids=[].map.call(document.querySelectorAll('.selbox:checked'),function(b){return b.value});
+  if(!ids.length){alert('Tick at least one order first.');return;}
+  window.open("{% url 'admin:store_label' %}?ids="+ids.join(',')+"&size="+size,'_blank');
+}
+</script>
 
 {% if page.has_other_pages %}
 <p class="mc-note" style="margin-top:12px">
   Page {{ page.number }} of {{ page.paginator.num_pages }}
-  {% if page.has_previous %}&nbsp;<a href="?tab={{ tab }}&amp;q={{ q|urlencode }}&amp;page={{ page.previous_page_number }}">&larr; Newer</a>{% endif %}
+  {% if page.has_previous %}&nbsp;<a href="?tab={{ tab }}&amp;q={{ q|urlencode }}&amp;page={{ page.previous_page_number }}">&larr; Previous</a>{% endif %}
   {% if page.has_next %}&nbsp;<a href="?tab={{ tab }}&amp;q={{ q|urlencode }}&amp;page={{ page.next_page_number }}">Next &rarr;</a>{% endif %}
 </p>
 {% endif %}
 {% else %}
 <p class="mc-empty" style="font-size:15px;padding:24px 0">
-  {% if tab == 'toship' %}Nothing waiting to ship. New paid orders will appear here.{% else %}No orders here yet.{% endif %}
+  {% if tab == 'new' %}No new orders to accept. New paid orders will appear here.{% else %}No orders here.{% endif %}
 </p>
 {% endif %}
 {% endblock %}

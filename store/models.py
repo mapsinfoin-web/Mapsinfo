@@ -1568,6 +1568,8 @@ class Order(models.Model):
     STATUS_CHOICES = (
         ('PENDING', 'Pending'),
         ('CONFIRMED', 'Confirmed'),
+        ('ACCEPTED', 'Being packed'),
+        ('RTD', 'Ready to dispatch'),
         ('SHIPPED', 'Shipped'),
         ('DELIVERED', 'Delivered'),
         ('CANCELLED', 'Cancelled'),
@@ -1617,9 +1619,13 @@ class Order(models.Model):
     razorpay_payment_id = models.CharField(max_length=64, blank=True, default='')
     # Set when the shop owner has paid a refund back (hides the order from the "Refund needed" list)
     refunded_at = models.DateTimeField(null=True, blank=True)
+    refund_id = models.CharField(max_length=64, blank=True, default='')       # Razorpay refund reference (rfnd_...)
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
     tracking_number = models.CharField(max_length=100, blank=True)
+    courier = models.CharField(max_length=60, blank=True, default='')
+    reject_requested = models.BooleanField(default=False)       # a helper asked the owner to reject this order
+    reject_reason = models.CharField(max_length=200, blank=True, default='')
 
     date_ordered = models.DateTimeField(auto_now_add=True)
 
@@ -1718,7 +1724,8 @@ class Order(models.Model):
                 return False
             locked.release_reservations()
             locked.status = 'CANCELLED'
-            locked.save(update_fields=['status'])   # save() so the "order cancelled" email still goes out
+            locked.reject_requested = False
+            locked.save(update_fields=['status', 'reject_requested'])   # save() so the "order cancelled" email still goes out
         self.status = 'CANCELLED'
         return True
 
@@ -1758,6 +1765,26 @@ class Order(models.Model):
 
     def __str__(self):
         return f'Order {self.order_code or f"#{self.id}"} - {self.full_name}'
+
+
+class OrderEvidence(models.Model):
+    """A photo, video or file kept as proof for an order (damaged parcel, packing video, courier receipt ...).
+    The file itself lives on Cloudinary; the browser uploads it there directly (Vercel cannot take big uploads)."""
+    order = models.ForeignKey('Order', on_delete=models.CASCADE, related_name='evidence')
+    url = models.CharField(max_length=500)
+    public_id = models.CharField(max_length=200, blank=True, default='')
+    kind = models.CharField(max_length=10, default='file')          # image / video / file
+    file_name = models.CharField(max_length=200, blank=True, default='')
+    note = models.CharField(max_length=200, blank=True, default='')
+    uploaded_by = models.CharField(max_length=150, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-id']
+        verbose_name_plural = 'order evidence'
+
+    def __str__(self):
+        return f'{self.kind}: {self.file_name or self.url}'
 
 
 class OrderItem(models.Model):

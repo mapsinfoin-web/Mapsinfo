@@ -19,7 +19,7 @@
     // The filter bar leaves the table's layout: it sits in front of the list, and the list becomes a plain full-width list.
     var host = list.parentNode;
     host.insertBefore(filter, list);
-    host.insertBefore(btn, filter);
+    filter.appendChild(btn);                       // the button sits in the same row as the filters
     list.classList.remove('filtered');
     if (hidden === '1') filter.classList.add('mc-filter-off');
     btn.addEventListener('click', function () {

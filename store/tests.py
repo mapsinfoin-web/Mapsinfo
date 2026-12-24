@@ -1387,41 +1387,272 @@ class ShippingPageAndProductFormTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, paid.order_code)
         self.assertNotContains(page, unpaid.order_code)
-        self.assertContains(page, 'Mark shipped')
+        self.assertContains(page, 'Accept')
         shopper = Client()
         shopper.force_login(self.shopper)
         self.assertEqual(shopper.get('/admin/ship/').status_code, 302)
 
-    def test_one_click_ship_saves_tracking_and_emails_the_customer(self):
+    def test_one_click_ship_needs_accept_first_then_saves_courier_and_emails(self):
         from unittest.mock import patch
         o = self._order(is_paid=True)
         with patch('store.emails.send_order_status_email') as mail:
-            r = self.c.post('/admin/ship/', {'ship': o.pk, f'tracking_{o.pk}': 'DTDC12345'})
-        self.assertEqual(r.status_code, 302)
+            self.c.post('/admin/ship/', {'ship': o.pk, f'courier_{o.pk}': 'DTDC', f'tracking_{o.pk}': 'DTDC12345'})
+            o.refresh_from_db()
+            self.assertNotEqual(o.status, 'SHIPPED')          # not accepted yet
+            self.c.post('/admin/ship/', {'accept': o.pk})
+            o.refresh_from_db()
+            self.assertEqual(o.status, 'ACCEPTED')
+            self.c.post('/admin/ship/', {'rtd': o.pk})
+            o.refresh_from_db()
+            self.assertEqual(o.status, 'RTD')
+            self.c.post('/admin/ship/', {'ship': o.pk, f'courier_{o.pk}': 'DTDC', f'tracking_{o.pk}': 'DTDC12345'})
         o.refresh_from_db()
         self.assertEqual(o.status, 'SHIPPED')
         self.assertEqual(o.tracking_number, 'DTDC12345')
+        self.assertEqual(o.courier, 'DTDC')
         self.assertEqual(mail.call_count, 1)
 
-    def test_unpaid_or_cancelled_order_cannot_be_shipped(self):
+    def test_ship_straight_from_accepted_and_courier_must_be_valid(self):
+        o = self._order(is_paid=True, status='ACCEPTED')
+        self.c.post('/admin/ship/', {'ship': o.pk, f'courier_{o.pk}': 'Nonsense', f'tracking_{o.pk}': 'X1'})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'ACCEPTED')
+        self.c.post('/admin/ship/', {'ship': o.pk, f'courier_{o.pk}': 'delhivery', f'tracking_{o.pk}': 'X1'})
+        o.refresh_from_db()
+        self.assertEqual((o.status, o.courier), ('SHIPPED', 'Delhivery'))
+
+    def test_unpaid_or_cancelled_order_cannot_be_accepted_or_shipped(self):
         unpaid = self._order()
-        self.c.post('/admin/ship/', {'ship': unpaid.pk})
+        self.c.post('/admin/ship/', {'accept': unpaid.pk})
         unpaid.refresh_from_db()
-        self.assertNotEqual(unpaid.status, 'SHIPPED')
+        self.assertNotIn(unpaid.status, ('ACCEPTED', 'SHIPPED'))
         cancelled = self._order(is_paid=True, status='CANCELLED')
-        self.c.post('/admin/ship/', {'ship': cancelled.pk})
+        self.c.post('/admin/ship/', {'ship': cancelled.pk, f'courier_{cancelled.pk}': 'DTDC', f'tracking_{cancelled.pk}': 'T'})
         cancelled.refresh_from_db()
         self.assertEqual(cancelled.status, 'CANCELLED')
 
-    def test_mark_delivered_and_save_tracking(self):
+    def test_mark_delivered_owner_only_flow(self):
         o = self._order(is_paid=True, status='SHIPPED')
-        self.c.post('/admin/ship/?tab=shipped', {'save_tracking': o.pk, f'tracking_{o.pk}': 'ABC999'})
-        o.refresh_from_db()
-        self.assertEqual(o.tracking_number, 'ABC999')
-        self.assertEqual(o.status, 'SHIPPED')
         self.c.post('/admin/ship/?tab=shipped', {'delivered': o.pk})
         o.refresh_from_db()
         self.assertEqual(o.status, 'DELIVERED')
+
+    def test_owner_reject_cancels_restores_stock_and_lists_refund(self):
+        o = self._order(is_paid=True)
+        self.c.post('/admin/ship/', {'reject': o.pk, f'reason_{o.pk}': 'Out of stock'})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'CANCELLED')
+        self.assertIn('Out of stock', o.reject_reason)
+        self.assertContains(self.c.get('/admin/payments/'), o.order_code)
+
+    def test_reject_request_then_owner_approves_or_declines(self):
+        a = self._order(is_paid=True)
+        b = self._order(is_paid=True)
+        for o in (a, b):
+            self.c.post('/admin/ship/', {'request_reject': o.pk, f'reason_{o.pk}': 'Address incomplete or suspicious'})
+            o.refresh_from_db()
+            self.assertTrue(o.reject_requested)
+            self.assertNotEqual(o.status, 'CANCELLED')
+        self.c.post('/admin/ship/', {'accept': a.pk})          # cannot accept while a reject is pending
+        a.refresh_from_db()
+        self.assertNotEqual(a.status, 'ACCEPTED')
+        self.c.post('/admin/ship/', {'approve_reject': a.pk})
+        self.c.post('/admin/ship/', {'decline_reject': b.pk})
+        a.refresh_from_db(); b.refresh_from_db()
+        self.assertEqual(a.status, 'CANCELLED')
+        self.assertFalse(b.reject_requested)
+        self.assertNotEqual(b.status, 'CANCELLED')
+
+    def _helper(self):
+        from django.contrib.auth.models import Group, Permission, User
+        g, _ = Group.objects.get_or_create(name='Order handlers')
+        g.permissions.add(Permission.objects.get(content_type__app_label='store', codename='view_order'))
+        u = User.objects.create_user('packer', 'p@example.com', 'pw12345!x', is_staff=True)
+        u.groups.add(g)
+        c = Client()
+        c.force_login(u)
+        return c
+
+    def test_helper_can_accept_rtd_request_reject_and_ship_but_nothing_else(self):
+        c = self._helper()
+        o = self._order(is_paid=True)
+        self.assertEqual(c.get('/admin/ship/').status_code, 200)
+        c.post('/admin/ship/', {'accept': o.pk})
+        c.post('/admin/ship/', {'rtd': o.pk})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'RTD')
+        c.post('/admin/ship/', {'ship': o.pk, f'courier_{o.pk}': 'Blue Dart', f'tracking_{o.pk}': 'BD1'})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+        # owner-only things are refused
+        for data in ({'delivered': o.pk}, {'reject': o.pk}, {'approve_reject': o.pk}, {'decline_reject': o.pk}):
+            self.assertEqual(c.post('/admin/ship/', data).status_code, 403)
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+        self.assertEqual(c.get('/admin/payments/').status_code, 403)
+        self.assertEqual(c.get(f'/admin/store/order/{o.pk}/change/').status_code, 200)          # view only
+        r = c.post(f'/admin/store/order/{o.pk}/change/', {'status': 'DELIVERED'})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+
+    def test_helper_cannot_run_order_list_actions(self):
+        c = self._helper()
+        o = self._order(is_paid=True)
+        c.post('/admin/store/order/', {'action': 'mark_shipped', '_selected_action': [o.pk]})
+        o.refresh_from_db()
+        self.assertNotEqual(o.status, 'SHIPPED')
+
+    def test_shopper_without_group_cannot_use_desk(self):
+        from django.contrib.auth.models import User
+        u = User.objects.create_user('plain', 'x@example.com', 'pw12345!x', is_staff=True)
+        c = Client()
+        c.force_login(u)
+        self.assertEqual(c.get('/admin/ship/').status_code, 403)
+
+    def test_bulk_accept_and_rtd(self):
+        a = self._order(is_paid=True)
+        b = self._order(is_paid=True)
+        self.c.post('/admin/ship/', {'accept_selected': 1, 'sel': [a.pk, b.pk]})
+        self.c.post('/admin/ship/', {'rtd_selected': 1, 'sel': [a.pk]})
+        a.refresh_from_db(); b.refresh_from_db()
+        self.assertEqual((a.status, b.status), ('RTD', 'ACCEPTED'))
+
+    def test_label_page_default_3x5_and_4x6(self):
+        a = self._order(is_paid=True, status='ACCEPTED')
+        b = self._order(is_paid=True, status='ACCEPTED', full_name='Meera Iyer')
+        page = self.c.get(f'/admin/orders/label/?ids={a.pk},{b.pk}')
+        self.assertContains(page, 'size:3in 5in')
+        for t in (a.order_code, b.order_code, 'Asha Rao', 'Meera Iyer', '1 Main Road'):
+            self.assertContains(page, t)
+        self.assertContains(self.c.get(f'/admin/orders/label/?ids={a.pk}&size=4x6'), 'size:4in 6in')
+        self.assertContains(self.c.get(f'/admin/orders/label/?ids={a.pk}&size=9x9'), 'size:3in 5in')
+
+    def _csv(self, rows):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        text = 'Order ID,Courier,Tracking Number\n' + '\n'.join(','.join(r) for r in rows)
+        return SimpleUploadedFile('c.csv', text.encode('utf-8'), content_type='text/csv')
+
+    def test_courier_upload_check_only_changes_nothing_then_apply_ships(self):
+        from unittest.mock import patch
+        ok = self._order(is_paid=True, status='ACCEPTED')
+        new = self._order(is_paid=True)                                  # not accepted
+        rows = [[ok.order_code, 'DTDC', 'T100'], [new.order_code, 'DTDC', 'T101'], ['MC-ZZZZZZ', 'DTDC', 'T102'],
+                [ok.order_code, 'DTDC', 'T103']]
+        r = self.c.post('/admin/orders/courier-upload/', {'sheet': self._csv(rows), 'preview': '1'})
+        self.assertContains(r, 'nothing was changed')
+        ok.refresh_from_db()
+        self.assertEqual(ok.status, 'ACCEPTED')
+        with patch('store.emails.send_order_status_email') as mail:
+            r = self.c.post('/admin/orders/courier-upload/', {'sheet': self._csv(rows)})
+        ok.refresh_from_db(); new.refresh_from_db()
+        self.assertEqual((ok.status, ok.courier, ok.tracking_number), ('SHIPPED', 'DTDC', 'T100'))
+        self.assertNotEqual(new.status, 'SHIPPED')
+        self.assertContains(r, 'appears twice')
+        self.assertContains(r, 'not found')
+        self.assertEqual(mail.call_count, 1)
+
+    def test_courier_upload_bad_files_and_helper_allowed(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        r = self.c.post('/admin/orders/courier-upload/', {'sheet': SimpleUploadedFile('a.txt', b'x')})
+        self.assertContains(r, 'Please upload the Excel')
+        r = self.c.post('/admin/orders/courier-upload/', {'sheet': SimpleUploadedFile('a.csv', b'A,B\n1,2')})
+        self.assertContains(r, 'headings')
+        o = self._order(is_paid=True, status='RTD')
+        c = self._helper()
+        c.post('/admin/orders/courier-upload/', {'sheet': self._csv([[o.order_code, 'Delhivery', 'D9']])})
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'SHIPPED')
+
+    def test_refund_now_calls_razorpay_once_and_marks_refunded(self):
+        from unittest.mock import MagicMock, patch
+        o = self._order(is_paid=True, status='CANCELLED', razorpay_payment_id='pay_TEST1')
+        client = MagicMock()
+        client.payment.fetch.return_value = {'amount': 90000, 'amount_refunded': 0, 'status': 'captured'}
+        client.payment.refund.return_value = {'id': 'rfnd_TEST1'}
+        with patch('store.razorpay_service.get_razorpay_client', return_value=client):
+            self.c.post('/admin/payments/', {'refund_now': o.pk})
+            self.c.post('/admin/payments/', {'refund_now': o.pk})          # double click: must not refund twice
+        o.refresh_from_db()
+        self.assertIsNotNone(o.refunded_at)
+        self.assertEqual(o.refund_id, 'rfnd_TEST1')
+        self.assertEqual(client.payment.refund.call_count, 1)
+        args = client.payment.refund.call_args[0]
+        self.assertEqual(args[0], 'pay_TEST1')
+        self.assertEqual(args[1]['amount'], 90000)
+
+    def test_refund_failure_leaves_order_in_refund_list(self):
+        from unittest.mock import MagicMock, patch
+        from razorpay.errors import BadRequestError
+        o = self._order(is_paid=True, status='CANCELLED', razorpay_payment_id='pay_TEST2')
+        client = MagicMock()
+        client.payment.fetch.return_value = {'amount': 90000, 'amount_refunded': 0, 'status': 'captured'}
+        client.payment.refund.side_effect = BadRequestError('Insufficient balance')
+        with patch('store.razorpay_service.get_razorpay_client', return_value=client):
+            self.c.post('/admin/payments/', {'refund_now': o.pk})
+        o.refresh_from_db()
+        self.assertIsNone(o.refunded_at)
+
+    def test_already_refunded_at_razorpay_is_just_marked(self):
+        from unittest.mock import MagicMock, patch
+        o = self._order(is_paid=True, status='CANCELLED', razorpay_payment_id='pay_TEST3')
+        client = MagicMock()
+        client.payment.fetch.return_value = {'amount': 90000, 'amount_refunded': 90000, 'status': 'refunded'}
+        with patch('store.razorpay_service.get_razorpay_client', return_value=client):
+            self.c.post('/admin/payments/', {'refund_now': o.pk})
+        o.refresh_from_db()
+        self.assertIsNotNone(o.refunded_at)
+        self.assertEqual(client.payment.refund.call_count, 0)
+
+    def test_reject_with_refund_tick_refunds_in_one_go_but_helper_never_can(self):
+        from unittest.mock import MagicMock, patch
+        o = self._order(is_paid=True, razorpay_payment_id='pay_TEST4')
+        client = MagicMock()
+        client.payment.fetch.return_value = {'amount': 90000, 'amount_refunded': 0, 'status': 'captured'}
+        client.payment.refund.return_value = {'id': 'rfnd_4'}
+        with patch('store.razorpay_service.get_razorpay_client', return_value=client):
+            self.c.post('/admin/ship/', {'reject': o.pk, f'reason_{o.pk}': 'Other', f'refund_{o.pk}': '1'})
+        o.refresh_from_db()
+        self.assertEqual((o.status, o.refund_id), ('CANCELLED', 'rfnd_4'))
+        h = self._helper()
+        self.assertEqual(h.post('/admin/payments/', {'refund_now': o.pk}).status_code, 403)
+
+    def test_evidence_sign_save_and_show(self):
+        from django.test import override_settings
+        o = self._order(is_paid=True, status='ACCEPTED')
+        cfg = {'CLOUD_NAME': 'democloud', 'API_KEY': '123', 'API_SECRET': 'sekret'}
+        with override_settings(CLOUDINARY_STORAGE=cfg):
+            r = self.c.post('/admin/orders/evidence-sign/')
+            self.assertEqual(r.status_code, 200)
+            data = r.json()
+            self.assertEqual((data['cloud'], data['folder']), ('democloud', 'order-evidence'))
+            self.assertNotIn('sekret', r.content.decode())
+            self.assertEqual(self.c.get('/admin/orders/evidence-sign/').status_code, 403)
+            bad = self.c.post('/admin/orders/evidence-save/', {'order': o.pk, 'url': 'https://evil.example/x.jpg'})
+            self.assertEqual(bad.status_code, 400)
+            good = {'order': o.pk, 'url': 'https://res.cloudinary.com/democloud/video/upload/v1/order-evidence/a.mp4',
+                    'resource_type': 'video', 'file_name': 'parcel.mp4', 'note': 'opened on arrival'}
+            self.assertEqual(self.c.post('/admin/orders/evidence-save/', good).status_code, 200)
+            h = self._helper()
+            self.assertEqual(h.post('/admin/orders/evidence-sign/').status_code, 200)
+            self.assertEqual(h.post('/admin/orders/evidence-save/', good).status_code, 200)
+        self.assertEqual(o.evidence.count(), 2)
+        self.assertEqual(o.evidence.first().kind, 'video')
+        self.assertContains(self.c.get('/admin/ship/?tab=packing'), 'parcel.mp4')
+        from django.contrib.auth.models import User
+        plain = Client()
+        plain.force_login(User.objects.create_user('np', 'n@example.com', 'pw12345!x', is_staff=True))
+        self.assertEqual(plain.post('/admin/orders/evidence-sign/').status_code, 403)
+
+    def test_courier_template_download_lists_ready_orders(self):
+        o = self._order(is_paid=True, status='ACCEPTED')
+        r = self.c.get('/admin/orders/courier-template/?fmt=csv')
+        self.assertEqual(r.status_code, 200)
+        text = r.content.decode('utf-8-sig')
+        self.assertTrue(text.startswith('Order ID,Courier,Tracking Number'))
+        self.assertIn(o.order_code, text)
+        x = self.c.get('/admin/orders/courier-template/')
+        self.assertEqual(x.status_code, 200)
+        self.assertIn(x['Content-Type'].split(';')[0], ('text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
 
     def test_packing_slip_shows_address_items_and_prints_several(self):
         a = self._order(is_paid=True)
@@ -1450,7 +1681,7 @@ class ShippingPageAndProductFormTests(TestCase):
         self._order(is_paid=True)
         home = self.c.get('/admin/')
         self.assertContains(home, '/admin/ship/')
-        self.assertContains(home, 'Orders to ship')
+        self.assertContains(home, 'Order desk')
 
     def test_product_form_is_split_into_named_groups_with_tabs_script(self):
         page = self.c.get('/admin/store/product/add/')
@@ -1783,3 +2014,11 @@ class CheckoutPhoneBoxTests(TestCase):
         self.assertContains(page, 'name="phone_country"')
         self.assertContains(page, 'India (+91)')
         self.assertContains(page, 'United States (+1)')
+
+
+class OrderAddRemovedTests(TestCase):
+    def test_admin_cannot_create_orders_by_hand(self):
+        admin = User.objects.create_superuser('boss2', 'boss2@example.com', 'BossPass!1')
+        c = Client(); c.force_login(admin)
+        self.assertEqual(c.get('/admin/store/order/add/').status_code, 403)
+        self.assertNotContains(c.get('/admin/store/order/'), 'Add order')

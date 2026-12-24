@@ -1,0 +1,12 @@
+<details class="mc-ev" style="margin-top:6px" data-order="{{ o.pk }}">
+  <summary>Evidence ({{ o.evidence.all|length }})</summary>
+  <ul class="mc-evlist" style="margin:4px 0;padding-left:16px">
+    {% for e in o.evidence.all %}<li><a href="{{ e.url }}" target="_blank" rel="noopener">{{ e.get_kind_display|default:e.kind }}{% if e.file_name %}: {{ e.file_name }}{% endif %}</a>{% if e.note %} &ndash; {{ e.note }}{% endif %} <small>({{ e.uploaded_by }}, {{ e.created_at|date:"d M H:i" }})</small></li>{% endfor %}
+  </ul>
+  {% if can_act %}
+  <input type="file" class="mc-evfile" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt">
+  <input type="text" class="mc-evnote" placeholder="Note (optional)" maxlength="200">
+  <button type="button" class="mc-evbtn">Upload evidence</button>
+  <small class="mc-evmsg"></small>
+  {% endif %}
+</details>

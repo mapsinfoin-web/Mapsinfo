@@ -115,3 +115,42 @@ def verify_razorpay_signature(order_id, payment_id, signature):
         return False
 
     return True
+
+
+class RefundError(Exception):
+    """A refund could not be made; the text is safe to show to the shop owner."""
+
+
+def refund_payment(payment_id, receipt=''):
+    """Refund the WHOLE captured payment (normal speed). Returns (refund_id, already_done).
+    If Razorpay already shows the payment as fully refunded, nothing new is created (so a double click can never pay twice)."""
+    if not payment_id:
+        raise RefundError("This order has no Razorpay payment number, so it cannot be refunded here. Refund it in the Razorpay dashboard.")
+    try:
+        client = get_razorpay_client()
+    except RazorpayAuthError as exc:
+        raise RefundError("Razorpay keys are not set up on the server.") from exc
+    try:
+        pay = client.payment.fetch(payment_id)
+        total = int(pay.get('amount') or 0)
+        already = int(pay.get('amount_refunded') or 0)
+        if pay.get('status') == 'refunded' or (total and already >= total):
+            return '', True
+        if pay.get('status') != 'captured':
+            raise RefundError(f"The payment is '{pay.get('status')}', not captured, so there is nothing to refund yet.")
+        data = {'amount': total - already, 'speed': 'normal'}
+        if receipt:
+            data['receipt'] = str(receipt)[:40]
+        res = client.payment.refund(payment_id, data)
+        return res.get('id', ''), False
+    except RefundError:
+        raise
+    except BadRequestError as exc:
+        logger.warning("Razorpay refund rejected for %s: %s", payment_id, exc)
+        raise RefundError(f"Razorpay said: {exc}") from exc
+    except (GatewayError, ServerError, requests.exceptions.RequestException) as exc:
+        logger.error("Razorpay refund error for %s: %s", payment_id, exc)
+        raise RefundError("Razorpay could not be reached. Nothing was changed; please try again in a minute.") from exc
+    except Exception as exc:
+        logger.exception("Unexpected refund error")
+        raise RefundError("Unexpected error while talking to Razorpay. Nothing was marked as refunded; check the Razorpay dashboard.") from exc

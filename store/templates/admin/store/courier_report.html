@@ -1,0 +1,16 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:store_ship' %}">Order desk</a> &rsaquo; Courier upload</div>{% endblock %}
+{% block content %}
+{% if error %}
+<p class="mc-note" style="color:#b00020"><b>{{ error }}</b></p>
+{% else %}
+  {% if preview %}<p class="mc-note"><b>Check only &mdash; nothing was changed.</b> {{ n_ok }} row(s) are fine, {{ n_bad }} have a problem. Fix the sheet, then upload again with the tick removed.</p>
+  {% else %}<p class="mc-note"><b>Done.</b> {{ n_ok }} order(s) shipped (customers e-mailed), {{ n_bad }} skipped.</p>{% endif %}
+  <table class="mc-table">
+    <tr><th>Row</th><th>Order</th><th>Courier</th><th>Tracking</th><th>Result</th></tr>
+    {% for r in report %}<tr><td>{{ r.row }}</td><td>{{ r.order }}</td><td>{{ r.courier }}</td><td>{{ r.tracking }}</td>
+      <td>{% if r.ok %}<span class="mc-badge ok">{{ r.message }}</span>{% else %}<span style="color:#b00020"><b>{{ r.message }}</b></span>{% endif %}</td></tr>{% endfor %}
+  </table>
+{% endif %}
+<p style="margin-top:14px"><a class="button" href="{% url 'admin:store_ship' %}?tab=rtd">Back to the Order desk</a></p>
+{% endblock %}

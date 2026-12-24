@@ -25,7 +25,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from .models import (
-    BogoOffer, Cart, CartGift, CartItem, Category, ContactInquiry, FilterOption, Notification, Order, OrderItem, PaymentSettings,
+    BogoOffer, Cart, CartGift, CartItem, Category, ContactInquiry, FilterOption, Notification, Order, OrderEvidence, OrderItem, PaymentSettings,
     Product, ProductColor, ProductGallery, ProductReview, Profile, QuantityOffer,
 )
 
@@ -1489,6 +1489,24 @@ class OrderItemInline(admin.TabularInline):
         return False
 
 
+class OrderEvidenceInline(admin.TabularInline):
+    """Proof files for the order (photos / videos / documents). They are added on the Order desk; here the owner can open or remove them."""
+    model = OrderEvidence
+    extra = 0
+    fields = ['open_file', 'kind', 'file_name', 'note', 'uploaded_by', 'created_at']
+    readonly_fields = ['open_file', 'kind', 'file_name', 'note', 'uploaded_by', 'created_at']
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description='File')
+    def open_file(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener">Open</a>', obj.url) if obj.pk else '-'
+
+
 class PaymentStatusFilter(admin.SimpleListFilter):
     """Sidebar filter to find unpaid vs paid orders."""
     title = 'payment'
@@ -1511,6 +1529,10 @@ class PaymentStatusFilter(admin.SimpleListFilter):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        """Orders are only created by customers at checkout (that is what reserves stock, applies offers and takes payment)."""
+        return False
+
     ordering = ['-id']   # newest order first
     save_on_top = True
     list_per_page = 25
@@ -1524,10 +1546,10 @@ class OrderAdmin(admin.ModelAdmin):
     date_hierarchy = 'date_ordered'
     list_filter = [PaymentStatusFilter, 'payment_state', 'status', 'is_paid', 'country', 'city']
     search_fields = ['full_name', 'email', 'mobile_number', 'shipping_address', 'city', 'postal_code', 'id', 'tracking_number']
-    inlines = [OrderItemInline]
-    readonly_fields = ['discount_amount', 'coupon_code', 'coupon_discount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
+    inlines = [OrderItemInline, OrderEvidenceInline]
+    readonly_fields = ['refund_id', 'discount_amount', 'coupon_code', 'coupon_discount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
 
-    @admin.action(description='Confirm selected payments (CONFIRMED)')
+    @admin.action(description='Confirm selected payments (CONFIRMED)', permissions=['change'])
     def confirm_payments(self, request, queryset):
         count = 0
         for o in queryset:
@@ -1537,7 +1559,7 @@ class OrderAdmin(admin.ModelAdmin):
             count += 1
         self.message_user(request, f"{count} order payment(s) marked CONFIRMED.")
 
-    @admin.action(description='Reject selected payments (REJECTED)')
+    @admin.action(description='Reject selected payments (REJECTED)', permissions=['change'])
     def reject_payments(self, request, queryset):
         count = 0
         for o in queryset:
@@ -1752,7 +1774,7 @@ class OrderAdmin(admin.ModelAdmin):
                     messages.WARNING,
                 )
 
-    @admin.action(description='Payment verified: mark as Paid and Confirmed')
+    @admin.action(description='Payment verified: mark as Paid and Confirmed', permissions=['change'])
     def mark_payment_verified(self, request, queryset):
         # save() (not .update()) so payment_state stays in step with is_paid
         count = 0
@@ -1773,15 +1795,15 @@ class OrderAdmin(admin.ModelAdmin):
             count += 1
         self.message_user(request, f"{count} order(s) marked as {label}.", messages.SUCCESS)
 
-    @admin.action(description='Mark selected orders as Confirmed')
+    @admin.action(description='Mark selected orders as Confirmed', permissions=['change'])
     def mark_confirmed(self, request, queryset):
         self._set_status(request, queryset, 'CONFIRMED', 'Confirmed')
 
-    @admin.action(description='Mark selected orders as Shipped (customer is e-mailed)')
+    @admin.action(description='Mark selected orders as Shipped (customer is e-mailed)', permissions=['change'])
     def mark_shipped(self, request, queryset):
         self._set_status(request, queryset, 'SHIPPED', 'Shipped')
 
-    @admin.action(description='Mark selected orders as Delivered')
+    @admin.action(description='Mark selected orders as Delivered', permissions=['change'])
     def mark_delivered(self, request, queryset):
         self._set_status(request, queryset, 'DELIVERED', 'Delivered')
 
@@ -1791,7 +1813,7 @@ class OrderAdmin(admin.ModelAdmin):
         ids = ','.join(str(pk) for pk in queryset.values_list('pk', flat=True)[:60])
         return HttpResponseRedirect(reverse('admin:store_slip') + '?ids=' + ids)
 
-    @admin.action(description='Cancel selected orders and restore stock')
+    @admin.action(description='Cancel selected orders and restore stock', permissions=['change'])
     def cancel_and_restore_stock(self, request, queryset):
         count = sum(1 for order in queryset.exclude(status='CANCELLED') if order.cancel())
         self.message_user(request, f"{count} order(s) cancelled; stock and coupon uses restored.", messages.SUCCESS)

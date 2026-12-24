@@ -81,8 +81,8 @@ def mc_nav(context):
 
     home_url = reverse('admin:index')
     ctx = {'show': True, 'home_url': home_url, 'home_on': path == home_url, 'groups': groups}
-    if user.has_perm('store.view_order'):
-        from store.admin_dashboard import _to_ship
+    from store.admin_dashboard import _can_open_desk, _to_ship
+    if _can_open_desk(user):
         ship_url = reverse('admin:store_ship')
         ctx.update({'ship_url': ship_url, 'ship_on': _is_on(path, ship_url), 'ship_count': _to_ship().count()})
     return ctx

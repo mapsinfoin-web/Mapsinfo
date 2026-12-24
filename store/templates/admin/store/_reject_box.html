@@ -1,0 +1,7 @@
+<details style="margin-top:6px"><summary>{% if is_owner %}Reject order{% else %}Ask owner to reject{% endif %}</summary>
+  <select name="reason_{{ o.pk }}">{% for r in reject_reasons %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select>
+  <input type="text" name="note_{{ o.pk }}" placeholder="Short note (optional)" maxlength="120">
+  {% if is_owner %}<label style="display:block"><input type="checkbox" name="refund_{{ o.pk }}" value="1" checked> Also refund the money now</label>
+  <button type="submit" name="reject" value="{{ o.pk }}" onclick="return confirm('Reject and cancel this order? Stock returns and the customer is e-mailed. Then refund it from the Payments page.')">Reject &amp; cancel</button>
+  {% else %}<button type="submit" name="request_reject" value="{{ o.pk }}">Send request</button>{% endif %}
+</details>

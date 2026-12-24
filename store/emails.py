@@ -256,7 +256,7 @@ def send_order_status_email(order):
     if order.tracking_number:
         tracking_html = (
             f"<div style='background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px;color:#1E3A8A;'>"
-            f"<strong>Tracking Number:</strong> {escape(order.tracking_number)}</div>"
+            f"<strong>{escape(order.courier + ' ') if order.courier else ''}Tracking Number:</strong> {escape(order.tracking_number)}</div>"
         )
     body = f"""
         <p style="font-size:15px;line-height:1.65;margin:0 0 12px;">
