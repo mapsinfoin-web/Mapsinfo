@@ -81,8 +81,9 @@
 
     // Mark tabs that contain a validation error, and open the first one.
     var firstErr = null;
+    var pageHasErrors = !!form.querySelector('.errornote') || !!document.querySelector('.errornote');
     defs.forEach(function (d) {
-      var has = d.els.some(function (el) { return el.querySelector('.errorlist, .errors'); });
+      var has = pageHasErrors && d.els.some(function (el) { return el.querySelector('.errorlist'); });
       if (has) {
         buttons[d.id].classList.add('err');
         if (!firstErr) firstErr = d.id;
@@ -90,10 +91,18 @@
     });
 
     // A browser refuses to submit when a required field is hidden: jump to that tab instead.
+    var triedToSave = false;
+    form.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('input[type=submit], button[type=submit]')) triedToSave = true;
+    }, true);
     form.addEventListener('invalid', function (e) {
+      if (!triedToSave) return;                  // ignore browser checks that run while the page is loading
       var id = tabOf(e.target);
       if (id) show(id);
     }, true);
+    var userChose = false;
+    bar.addEventListener('click', function () { userChose = true; });
 
     // Always open on "Basics". Only when you come back to the SAME existing product (e.g. after
     // "Save and continue editing") do we return to the tab you were on. A new product always starts on Basics.
@@ -104,7 +113,11 @@
     if (!start && !isNewProduct && cameFromSamePage) {
       try { start = sessionStorage.getItem('mcProductTab:' + location.pathname); } catch (e) {}
     }
-    show(start && buttons[start] ? start : defs[0].id);
+    var intended = start && buttons[start] ? start : defs[0].id;
+    show(intended);
+    window.addEventListener('load', function () {
+      setTimeout(function () { if (!userChose && !triedToSave) show(intended); }, 50);
+    });
   }
 
   if (document.readyState === 'loading') {
