@@ -1388,6 +1388,8 @@ class ShippingPageAndProductFormTests(TestCase):
         self.assertContains(page, paid.order_code)
         self.assertNotContains(page, unpaid.order_code)
         self.assertContains(page, 'Accept')
+        self.assertContains(page, 'To accept')
+        self.assertContains(page, 'accept_selected')
         shopper = Client()
         shopper.force_login(self.shopper)
         self.assertEqual(shopper.get('/admin/ship/').status_code, 302)

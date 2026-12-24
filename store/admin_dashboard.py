@@ -401,7 +401,7 @@ def ship_view(request):
             cond |= Q(pk=int(q))
         rows = rows.filter(cond)
     order_by = 'id' if tab in ('new', 'packing', 'rtd', 'rejects') else '-id'          # oldest first: pack in the order they came in
-    page = Paginator(rows.prefetch_related('items__product', 'evidence').order_by(order_by), 25).get_page(request.GET.get('page'))
+    page = Paginator(rows.prefetch_related('items__product', 'evidence').order_by(order_by), 100 if tab in ('new', 'packing', 'rtd') else 25).get_page(request.GET.get('page'))
 
     order_admin = dj_admin.site._registry.get(Order)
     page.object_list = list(page.object_list)

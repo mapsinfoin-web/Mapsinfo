@@ -7,13 +7,25 @@
   {% if is_handler %}<br>You can accept orders, ask the owner to reject one, mark orders ready and enter courier details. Everything else is done by the owner.{% endif %}
 </p>
 
-<div class="mc-pills">
-  <a href="?tab=new" class="{% if tab == 'new' %}on{% endif %}">1 New ({{ counts.new }})</a>
-  <a href="?tab=packing" class="{% if tab == 'packing' %}on{% endif %}">2 Print &amp; pack ({{ counts.packing }})</a>
-  <a href="?tab=rtd" class="{% if tab == 'rtd' %}on{% endif %}">3 Ready to dispatch ({{ counts.rtd }})</a>
-  <a href="?tab=shipped" class="{% if tab == 'shipped' %}on{% endif %}">Shipped ({{ counts.shipped }})</a>
-  <a href="?tab=delivered" class="{% if tab == 'delivered' %}on{% endif %}">Delivered ({{ counts.delivered }})</a>
-  {% if is_owner %}<a href="?tab=rejects" class="{% if tab == 'rejects' %}on{% endif %}">Reject requests ({{ counts.rejects }})</a>{% endif %}
+<style>
+.mc-tiles{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
+.mc-tile2{display:block;min-width:130px;padding:10px 16px;border:1px solid rgba(128,128,128,.45);border-radius:12px;text-decoration:none!important;color:inherit!important}
+.mc-tile2 .n{display:block;font-size:26px;font-weight:700;line-height:1.1}
+.mc-tile2 .l{display:block;font-size:13px;opacity:.85}
+.mc-tile2.on{background:rgba(37,99,235,.12);border:2px solid #2563eb}
+.mc-tile2.sep{margin-left:14px}
+.mc-primary{background:#2563eb!important;color:#fff!important;font-size:15px!important;font-weight:700!important;padding:0 22px!important;height:42px!important;border-radius:8px!important;border:0!important;cursor:pointer}
+.mc-primary[disabled]{opacity:.45;cursor:not-allowed}
+.mc-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0;padding:10px;border:1px solid rgba(128,128,128,.35);border-radius:10px}
+.mc-toolbar .sp{flex:1}
+</style>
+<div class="mc-tiles">
+  <a href="?tab=new" class="mc-tile2 {% if tab == 'new' %}on{% endif %}"><span class="n">{{ counts.new }}</span><span class="l">To accept</span></a>
+  <a href="?tab=packing" class="mc-tile2 {% if tab == 'packing' %}on{% endif %}"><span class="n">{{ counts.packing }}</span><span class="l">To pack (print label)</span></a>
+  <a href="?tab=rtd" class="mc-tile2 {% if tab == 'rtd' %}on{% endif %}"><span class="n">{{ counts.rtd }}</span><span class="l">To dispatch (courier)</span></a>
+  <a href="?tab=shipped" class="mc-tile2 sep {% if tab == 'shipped' %}on{% endif %}"><span class="n">{{ counts.shipped }}</span><span class="l">In transit</span></a>
+  <a href="?tab=delivered" class="mc-tile2 {% if tab == 'delivered' %}on{% endif %}"><span class="n">{{ counts.delivered }}</span><span class="l">Delivered</span></a>
+  {% if is_owner %}<a href="?tab=rejects" class="mc-tile2 sep {% if tab == 'rejects' %}on{% endif %}"><span class="n">{{ counts.rejects }}</span><span class="l">Reject requests</span></a>{% endif %}
 </div>
 
 <form method="get" class="mc-bar">
@@ -40,19 +52,23 @@
 <form method="post" id="deskform">
 {% csrf_token %}
 {% if can_act and tab in 'new,packing,rtd' %}
-<p class="mc-bar" style="margin:8px 0">
-  <label><input type="checkbox" onclick="document.querySelectorAll('.selbox').forEach(function(b){b.checked=this.checked}.bind(this))"> Tick all</label>
-  {% if tab == 'new' %}<button type="submit" name="accept_selected" value="1" class="default">Accept ticked</button>{% endif %}
-  {% if tab == 'packing' %}<button type="submit" name="rtd_selected" value="1" class="default">Mark ticked as Ready to dispatch</button>{% endif %}
-  {% if tab != 'new' %}<button type="button" onclick="mcLabels('3x5')">Print labels 3x5 (ticked)</button>
-  <button type="button" onclick="mcLabels('4x6')">Print labels 4x6 (ticked)</button>{% endif %}
-</p>
+<div class="mc-toolbar">
+  <label><input type="checkbox" id="selall" checked> <b>Select all</b></label>
+  <span><b id="selcount">0</b> of {{ page.object_list|length }} selected</span>
+  <span class="sp"></span>
+  {% if tab != 'new' %}
+  <button type="button" onclick="mcLabels('3x5')">Print <span class="selnum">0</span> label(s) 3x5</button>
+  <button type="button" onclick="mcLabels('4x6')">Print <span class="selnum">0</span> label(s) 4x6</button>
+  {% endif %}
+  {% if tab == 'new' %}<button type="submit" name="accept_selected" value="1" class="mc-primary mc-go">Accept <span class="selnum">0</span> Orders</button>{% endif %}
+  {% if tab == 'packing' %}<button type="submit" name="rtd_selected" value="1" class="mc-primary mc-go">Ready to dispatch <span class="selnum">0</span> Orders</button>{% endif %}
+</div>
 {% endif %}
 <table class="mc-table mc-ship">
   <tr>{% if can_act and tab in 'new,packing,rtd' %}<th></th>{% endif %}<th>Order</th><th>Customer</th><th>Items</th><th>Deliver to</th><th class="num">Amount</th><th>Actions</th></tr>
   {% for o in page %}
   <tr>
-    {% if can_act and tab in 'new,packing,rtd' %}<td><input type="checkbox" class="selbox" name="sel" value="{{ o.pk }}"></td>{% endif %}
+    {% if can_act and tab in 'new,packing,rtd' %}<td><input type="checkbox" class="selbox" name="sel" value="{{ o.pk }}" checked></td>{% endif %}
     <td>{% if is_owner %}<a href="{% url 'admin:store_order_change' o.pk %}"><b>{{ o.order_code }}</b></a>{% else %}<b>{{ o.order_code }}</b>{% endif %}<br><small>{{ o.date_ordered|date:"d M, H:i" }}</small>
       {% if o.reject_requested %}<br><span class="mc-badge">Reject requested</span>{% endif %}</td>
     <td><b>{{ o.full_name }}</b><br>{{ o.mobile_number }}<br><small>{{ o.email }}</small></td>
@@ -126,6 +142,20 @@
       fi.value=''; note.value=''; msg.textContent='Saved.';
     }).catch(function(e){msg.textContent=e.message;}).then(function(){btn.disabled=false;});
   });
+})();
+(function(){
+  var all=document.getElementById('selall');
+  function boxes(){return document.querySelectorAll('.selbox');}
+  function refresh(){
+    var n=document.querySelectorAll('.selbox:checked').length, t=boxes().length;
+    document.querySelectorAll('.selnum').forEach(function(e){e.textContent=n;});
+    var c=document.getElementById('selcount'); if(c)c.textContent=n;
+    document.querySelectorAll('.mc-go').forEach(function(b){b.disabled=(n===0);});
+    if(all)all.checked=(t>0&&n===t);
+  }
+  if(all)all.addEventListener('change',function(){boxes().forEach(function(b){b.checked=all.checked;});refresh();});
+  document.addEventListener('change',function(e){if(e.target.classList&&e.target.classList.contains('selbox'))refresh();});
+  refresh();
 })();
 function mcLabels(size){
   var ids=[].map.call(document.querySelectorAll('.selbox:checked'),function(b){return b.value});
