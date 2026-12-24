@@ -282,6 +282,12 @@
                     {% if not order.is_paid and order.status != 'CANCELLED' %}
                     <a href="{% url 'store:order_payment' order.id %}" class="btn"><i class="fas fa-credit-card"></i> Pay Now</a>
                     {% endif %}
+                    {% if order.items.all %}
+                    <form method="POST" action="{% url 'store:buy_again' order.id %}" style="margin:10px 0 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn buy-again-btn"><i class="fas fa-redo"></i> Buy again</button>
+                    </form>
+                    {% endif %}
                     {% if order.can_customer_cancel %}
                     <div class="cancel-wrap" data-cancel-box>
                         <div class="cancel-countdown" data-deadline-ts="{{ order.cancel_deadline|date:'U' }}" data-window-sec="{% widthratio 3600 1 order.CANCEL_WINDOW_HOURS %}" role="timer" aria-live="off">

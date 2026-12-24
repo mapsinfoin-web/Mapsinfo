@@ -1341,6 +1341,46 @@ class CancelWindowTests(TestCase):
         self.assertContains(page, 'Cancellation window (1 hour) has closed')
 
 
+class BuyAgainTests(TestCase):
+    """The 'Buy again' button on My Orders puts the earlier items back in the cart."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('ba', 'ba@example.com', 'pass12345')
+        self.c = Client()
+        self.c.login(username='ba', password='pass12345')
+        cat = Category.objects.create(name='Rings', slug='rings-ba')
+        self.ring = Product.objects.create(category=cat, title='Halo Ring', sku='HR-BA', price=Decimal('900.00'), stock=5)
+        self.gone = Product.objects.create(category=cat, title='Old Ring', sku='OR-BA', price=Decimal('300.00'), stock=0)
+        self.order = Order.objects.create(user=self.user, full_name='Asha', email='ba@example.com', mobile_number='9876543210',
+                                          shipping_address='1 Main Road', city='Delhi', postal_code='110001',
+                                          amount_paid=Decimal('2100.00'), payment_method='RAZORPAY', status='CANCELLED')
+        OrderItem.objects.create(order=self.order, product=self.ring, quantity=3, price=Decimal('900.00'))
+        OrderItem.objects.create(order=self.order, product=self.gone, quantity=1, price=Decimal('300.00'))
+
+    def test_button_is_shown_even_for_cancelled_orders(self):
+        page = self.c.get(reverse('store:my_orders'))
+        self.assertContains(page, reverse('store:buy_again', args=[self.order.pk]))
+
+    def test_adds_available_items_and_reports_the_rest(self):
+        r = self.c.post(reverse('store:buy_again', args=[self.order.pk]), follow=True)
+        self.assertRedirects(r, reverse('store:cart_detail'))
+        line = CartItem.objects.get(product=self.ring)
+        self.assertEqual(line.quantity, 3)
+        self.assertFalse(CartItem.objects.filter(product=self.gone).exists())
+        self.assertContains(r, 'Old Ring')
+
+    def test_twice_does_not_exceed_stock_and_other_users_cannot_use_it(self):
+        self.c.post(reverse('store:buy_again', args=[self.order.pk]))
+        self.c.post(reverse('store:buy_again', args=[self.order.pk]))
+        self.assertEqual(CartItem.objects.get(product=self.ring).quantity, 5)      # stock is 5
+        other = Client()
+        User.objects.create_user('zz', 'zz@example.com', 'pass12345')
+        other.login(username='zz', password='pass12345')
+        self.assertEqual(other.post(reverse('store:buy_again', args=[self.order.pk])).status_code, 404)
+        self.assertEqual(self.c.get(reverse('store:buy_again', args=[self.order.pk])).status_code, 405)
+
+
 class AdminHomeLayoutTests(TestCase):
     """The admin home is split into tabs so the owner does not have to scroll."""
 

@@ -1630,6 +1630,44 @@ def my_orders(request):
 
 @login_required(login_url='store:login_user')
 @require_POST
+def buy_again(request, order_id):
+    """Put the items of an earlier order back in the cart (same colour and quantity, limited to what is in stock now), then open the cart."""
+    order = get_object_or_404(Order.objects.prefetch_related('items__product', 'items__variant'), pk=order_id, user=request.user)
+    cart = _get_cart(request, create=True)
+    added, skipped = [], []
+    for item in order.items.all():
+        if item.is_free_gift:
+            continue                                   # free gifts come back by themselves when the offer applies
+        product = item.product
+        if not product.is_active:
+            skipped.append(f"{product.title} (no longer sold)")
+            continue
+        variant = resolve_variant(product, item.variant, item.color, item.quantity)
+        have = available_quantity(product, variant)
+        line = CartItem.objects.filter(cart=cart, product=product, is_active=True, variant=variant).first()
+        in_cart = line.quantity if line else 0
+        qty = min(item.quantity, have - in_cart)
+        if qty <= 0:
+            skipped.append(f"{product.title} (out of stock)")
+            continue
+        if line:
+            line.quantity += qty
+            line.save(update_fields=['quantity'])
+        else:
+            CartItem.objects.create(product=product, cart=cart, variant=variant,
+                                    color_name=variant.name if variant else '', quantity=qty)
+        added.append(product.title if qty == item.quantity else f"{product.title} (only {qty} of {item.quantity})")
+    if added:
+        messages.success(request, f"Added to your cart: {', '.join(added)}.")
+    if skipped:
+        messages.warning(request, f"Could not add: {', '.join(skipped)}.")
+    if not added and not skipped:
+        messages.info(request, "There was nothing to add from that order.")
+    return redirect('store:cart_detail' if added else 'store:my_orders')
+
+
+@login_required(login_url='store:login_user')
+@require_POST
 def cancel_order(request, order_id):
     """Allow customers to cancel their own pending/confirmed (unshipped) orders and restore stock."""
     with transaction.atomic():
