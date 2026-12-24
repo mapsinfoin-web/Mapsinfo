@@ -337,3 +337,19 @@ a.deletelink:hover { box-shadow: 0 0 0 3px rgba(143,27,18,.35) !important; }
 .module.aligned .datetime label { display: inline-block !important; padding: 0 4px 0 0 !important; margin: 0 !important; font-weight: 700; }
 .datetime input { width: 130px !important; }
 .datetimeshortcuts { white-space: nowrap; }
+
+/* ================= v4.10: tick-box lists (Sub-categories etc.) sit right under their label, in tidy columns ================= */
+.module.aligned .form-row .related-widget-wrapper:has(ul) { display: block !important; }
+.module.aligned .form-row ul:has(input[type=checkbox]),
+.module.aligned .form-row ul:has(input[type=radio]) {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 22px;
+  list-style: none; margin: 4px 0 6px !important; padding: 0 !important; width: 100%; max-width: none; float: none !important; }
+.module.aligned .form-row ul:has(input[type=checkbox]) li,
+.module.aligned .form-row ul:has(input[type=radio]) li { margin: 0 !important; padding: 0 !important; list-style: none; }
+.module.aligned .form-row ul:has(input[type=checkbox]) label,
+.module.aligned .form-row ul:has(input[type=radio]) label { display: flex !important; align-items: center; gap: 8px; padding: 6px 10px !important; margin: 0 !important;
+  font-weight: 500; width: auto !important; float: none !important; border: 1px solid var(--hairline-color, #E3DED2); border-radius: 8px; background: #fff; cursor: pointer; }
+.module.aligned .form-row ul:has(input[type=checkbox]) label:hover { border-color: #B8913F; background: #FBF4E3; }
+.module.aligned .form-row ul input[type=checkbox], .module.aligned .form-row ul input[type=radio] { margin: 0; flex: 0 0 auto; }
+/* Is active / Trending: side by side, not stacked far apart */
+.module.aligned .form-row:has(.checkbox-row) { padding-top: 6px; padding-bottom: 6px; }
