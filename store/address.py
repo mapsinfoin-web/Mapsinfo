@@ -1,7 +1,8 @@
 """Delivery-address and phone rules per country (checkout).
 
-Which countries can order?  SHIP_TO_COUNTRIES below (default: India only).  To open another country later, add its code to
-SHIP_TO_COUNTRIES (here or in core/settings.py) - every country in the table already has its own state / postal-code / phone rules.
+Which countries can order?  India plus high-income countries (the SHIP_TO_COUNTRIES list below). Set SHIP_TO_COUNTRIES in Vercel
+(e.g. IN or IN,US,GB, or ALL for every country) to change it.
+The big markets have their own state / postal-code / phone rules; the rest use simple optional rules.
 (You must still decide its shipping charge and currency: checkout charges in rupees.)
 
 Phone numbers: the customer picks a dial code (any country in the table can be a phone country, even if delivery is in India).
@@ -11,7 +12,12 @@ import re
 
 from django.conf import settings
 
-SHIP_TO_COUNTRIES = ['IN']          # <- countries we deliver to right now
+# India + high-income countries only (decision of the owner). Add or remove codes here, or set SHIP_TO_COUNTRIES in Vercel.
+SHIP_TO_COUNTRIES = [
+    'IN', 'US', 'CA', 'GB', 'AU', 'NZ', 'AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'SG', 'HK', 'MO', 'JP', 'KR', 'TW', 'BN',
+    'DE', 'FR', 'IT', 'ES', 'PT', 'NL', 'BE', 'AT', 'CH', 'IE', 'SE', 'NO', 'DK', 'FI', 'IS', 'LU', 'MT', 'CY', 'GR',
+    'CZ', 'EE', 'LV', 'LT', 'SI', 'SK', 'HR', 'PL', 'HU', 'IL', 'LI', 'MC', 'AD',
+]
 DEFAULT_COUNTRY = 'IN'
 
 INDIAN_STATES = [
@@ -99,6 +105,43 @@ _TABLE = [
     ('BR', 'Brazil', '55', (10, 11), (r'\d{5}-?\d{3}', 'CEP', 'e.g. 01310-100'), ('State', True, None)),
 ]
 
+# The rest of the world: country name + dial code. Rule = postal code optional, state / region optional, phone 6 to 15 digits
+# (10 digits for the +1 countries). Countries under trade sanctions (Iran, Syria, Cuba, North Korea) are left out on purpose.
+_OTHER = [
+    ('AF', 'Afghanistan', '93'), ('AL', 'Albania', '355'), ('DZ', 'Algeria', '213'), ('AD', 'Andorra', '376'), ('AO', 'Angola', '244'),
+    ('AR', 'Argentina', '54'), ('AM', 'Armenia', '374'), ('AZ', 'Azerbaijan', '994'), ('BS', 'Bahamas', '1'), ('BB', 'Barbados', '1'),
+    ('BY', 'Belarus', '375'), ('BZ', 'Belize', '501'), ('BJ', 'Benin', '229'), ('BT', 'Bhutan', '975'), ('BO', 'Bolivia', '591'),
+    ('BA', 'Bosnia and Herzegovina', '387'), ('BW', 'Botswana', '267'), ('BN', 'Brunei', '673'), ('BG', 'Bulgaria', '359'),
+    ('BF', 'Burkina Faso', '226'), ('BI', 'Burundi', '257'), ('KH', 'Cambodia', '855'), ('CM', 'Cameroon', '237'),
+    ('CV', 'Cape Verde', '238'), ('CF', 'Central African Republic', '236'), ('TD', 'Chad', '235'), ('CL', 'Chile', '56'),
+    ('CO', 'Colombia', '57'), ('CR', 'Costa Rica', '506'), ('HR', 'Croatia', '385'), ('CY', 'Cyprus', '357'), ('CZ', 'Czechia', '420'),
+    ('CD', 'DR Congo', '243'), ('CG', 'Republic of the Congo', '242'), ('DJ', 'Djibouti', '253'), ('DO', 'Dominican Republic', '1'),
+    ('EC', 'Ecuador', '593'), ('SV', 'El Salvador', '503'), ('EE', 'Estonia', '372'), ('ET', 'Ethiopia', '251'), ('FJ', 'Fiji', '679'),
+    ('GA', 'Gabon', '241'), ('GM', 'Gambia', '220'), ('GE', 'Georgia', '995'), ('GH', 'Ghana', '233'), ('GR', 'Greece', '30'),
+    ('GT', 'Guatemala', '502'), ('GN', 'Guinea', '224'), ('GY', 'Guyana', '592'), ('HT', 'Haiti', '509'), ('HN', 'Honduras', '504'),
+    ('HU', 'Hungary', '36'), ('IS', 'Iceland', '354'), ('IQ', 'Iraq', '964'), ('JM', 'Jamaica', '1'), ('JO', 'Jordan', '962'),
+    ('KZ', 'Kazakhstan', '7'), ('KG', 'Kyrgyzstan', '996'), ('LA', 'Laos', '856'), ('LV', 'Latvia', '371'), ('LB', 'Lebanon', '961'),
+    ('LS', 'Lesotho', '266'), ('LR', 'Liberia', '231'), ('LY', 'Libya', '218'), ('LI', 'Liechtenstein', '423'), ('LT', 'Lithuania', '370'),
+    ('LU', 'Luxembourg', '352'), ('MO', 'Macau', '853'), ('MG', 'Madagascar', '261'), ('MW', 'Malawi', '265'), ('MV', 'Maldives', '960'),
+    ('ML', 'Mali', '223'), ('MT', 'Malta', '356'), ('MR', 'Mauritania', '222'), ('MD', 'Moldova', '373'), ('MC', 'Monaco', '377'),
+    ('MN', 'Mongolia', '976'), ('ME', 'Montenegro', '382'), ('MA', 'Morocco', '212'), ('MZ', 'Mozambique', '258'), ('MM', 'Myanmar', '95'),
+    ('NA', 'Namibia', '264'), ('NI', 'Nicaragua', '505'), ('NE', 'Niger', '227'), ('MK', 'North Macedonia', '389'), ('PA', 'Panama', '507'),
+    ('PG', 'Papua New Guinea', '675'), ('PY', 'Paraguay', '595'), ('PE', 'Peru', '51'), ('PS', 'Palestine', '970'), ('RO', 'Romania', '40'),
+    ('RW', 'Rwanda', '250'), ('SN', 'Senegal', '221'), ('RS', 'Serbia', '381'), ('SC', 'Seychelles', '248'), ('SL', 'Sierra Leone', '232'),
+    ('SK', 'Slovakia', '421'), ('SI', 'Slovenia', '386'), ('SO', 'Somalia', '252'), ('SD', 'Sudan', '249'), ('SR', 'Suriname', '597'),
+    ('TW', 'Taiwan', '886'), ('TJ', 'Tajikistan', '992'), ('TZ', 'Tanzania', '255'), ('TL', 'Timor-Leste', '670'), ('TG', 'Togo', '228'),
+    ('TT', 'Trinidad and Tobago', '1'), ('TN', 'Tunisia', '216'), ('TM', 'Turkmenistan', '993'), ('UG', 'Uganda', '256'),
+    ('UA', 'Ukraine', '380'), ('UY', 'Uruguay', '598'), ('UZ', 'Uzbekistan', '998'), ('VE', 'Venezuela', '58'), ('YE', 'Yemen', '967'),
+    ('ZM', 'Zambia', '260'), ('ZW', 'Zimbabwe', '263'),
+]
+_known = {row[0] for row in _TABLE}
+for _code, _name, _dial in _OTHER:
+    if _code not in _known:
+        _lo, _hi = (10, 10) if _dial == '1' else (6, 15)
+        _TABLE.append((_code, _name, _dial, (_lo, _hi), (None, 'Postal Code (optional)', 'optional'),
+                       ('State / Region (optional)', False, None)))
+
+
 # India: first digits of a PIN code -> states / union territories it can belong to (used for a friendly warning, never to block).
 INDIA_PIN_REGIONS = {
     '11': ['Delhi'], '12': ['Haryana', 'Delhi'], '13': ['Haryana'], '14': ['Punjab', 'Chandigarh'], '15': ['Punjab'],
@@ -146,9 +189,20 @@ COUNTRY_RULES = _build_rules()
 
 
 def shipping_countries():
-    """Countries the shop delivers to right now (India only until you add more)."""
-    wanted = getattr(settings, 'SHIP_TO_COUNTRIES', None) or SHIP_TO_COUNTRIES or [DEFAULT_COUNTRY]
-    return [c for c in wanted if c in COUNTRY_RULES] or [DEFAULT_COUNTRY]
+    """Countries the shop delivers to: India first, then A to Z.
+    Default = India plus high-income countries (list above). To change it, set the environment variable SHIP_TO_COUNTRIES (e.g. "IN" or "IN,US,GB,AE"),
+    or the Django setting of the same name."""
+    import os
+    wanted = getattr(settings, 'SHIP_TO_COUNTRIES', None) or SHIP_TO_COUNTRIES
+    env = (os.environ.get('SHIP_TO_COUNTRIES') or '').strip()
+    if env:
+        wanted = [c.strip().upper() for c in env.split(',') if c.strip()]
+    if not wanted or 'ALL' in [str(w).upper() for w in wanted]:
+        wanted = list(COUNTRY_RULES)
+    ok = [c for c in wanted if c in COUNTRY_RULES]
+    if not ok:
+        ok = [DEFAULT_COUNTRY]
+    return sorted(ok, key=lambda c: (c != DEFAULT_COUNTRY, COUNTRY_RULES[c]['name']))
 
 
 def dial_options():

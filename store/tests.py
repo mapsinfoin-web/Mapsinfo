@@ -1906,6 +1906,32 @@ class AddressRulesTests(TestCase):
         self.assertIsNotNone(clean_address('IN', 'Nowhere Land', '110001', '9876543210')[1])
         self.assertIsNotNone(clean_address('IN', 'Delhi', '110001', '12345')[1])          # phone too short
 
+    def test_only_rich_countries_are_open_by_default(self):
+        from store.address import clean_address, shipping_countries
+        open_ = shipping_countries()
+        self.assertEqual(open_[0], 'IN')
+        for code in ('US', 'GB', 'AE', 'SG', 'DE', 'JP'):
+            self.assertIn(code, open_)
+        for code in ('PK', 'LK', 'BD', 'NP', 'AF', 'NG'):
+            self.assertNotIn(code, open_)
+        err = clean_address('PK', '', '54000', '3001234567', 'PK')[1]
+        self.assertIn("don't deliver", err)
+
+    def test_every_country_can_be_opened_with_all(self):
+        import os
+        from unittest.mock import patch
+        from store.address import clean_address, shipping_countries
+        with patch.dict(os.environ, {'SHIP_TO_COUNTRIES': 'ALL'}):
+            self.assertGreater(len(shipping_countries()), 150)
+            ok, err = clean_address('BR', 'Sao Paulo', '01310-100', '11987654321', 'BR')
+            self.assertIsNone(err)
+            ok, err = clean_address('PE', '', '', '987654321', 'PE')        # a country with only the simple rules
+            self.assertIsNone(err)
+            self.assertEqual(ok['mobile_number'], '+51987654321')
+        with patch.dict(os.environ, {'SHIP_TO_COUNTRIES': 'IN'}):
+            self.assertEqual(shipping_countries(), ['IN'])
+            self.assertIsNotNone(clean_address('US', 'Texas', '75001', '2145551234', 'US')[1])
+
     def test_missing_country_means_india(self):
         from store.address import clean_address
         ok, err = clean_address('', 'Delhi', '110001', '9876543210')
