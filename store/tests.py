@@ -1410,7 +1410,7 @@ class ShippingPageAndProductFormTests(TestCase):
         self.assertEqual(o.status, 'SHIPPED')
         self.assertEqual(o.tracking_number, 'DTDC12345')
         self.assertEqual(o.courier, 'DTDC')
-        self.assertEqual(mail.call_count, 1)
+        self.assertEqual(mail.call_count, 2)          # one e-mail for "accepted", one for "shipped"
 
     def test_ship_straight_from_accepted_and_courier_must_be_valid(self):
         o = self._order(is_paid=True, status='ACCEPTED')

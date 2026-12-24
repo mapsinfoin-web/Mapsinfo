@@ -244,6 +244,7 @@ def send_order_status_email(order):
     code = order.order_code
     status_copy = {
         'PROCESSING': ("Your Order is Being Prepared", "Our atelier team is inspecting and gift-packing your jewellery."),
+        'ACCEPTED': ("Your Order is Accepted", "Great news - we have accepted your order and our team is now packing it. We will e-mail you again with the tracking details as soon as it ships."),
         'SHIPPED': ("Your Order Has Shipped!", "Your MAPSCART parcel is on its way to you."),
         'DELIVERED': ("Your Order Has Been Delivered", "Your MAPSCART order has been delivered. We hope you love wearing it!"),
         'CANCELLED': ("Order Cancelled", "Your order has been cancelled. If you have any questions, please reach out to us."),

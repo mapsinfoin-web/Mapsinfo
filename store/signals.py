@@ -222,7 +222,7 @@ def send_order_update_emails(sender, instance, created, **kwargs):
     if not was_paid and instance.is_paid:
         send_order_confirmed_email(instance)
 
-    if prev_status and instance.status != prev_status and instance.status in ('PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'):
+    if prev_status and instance.status != prev_status and instance.status in ('PROCESSING', 'ACCEPTED', 'SHIPPED', 'DELIVERED', 'CANCELLED'):
         send_order_status_email(instance)
         if instance.status == 'CANCELLED' and instance.user_id:
             from store.models import Notification
