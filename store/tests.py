@@ -1594,6 +1594,17 @@ class PickListFieldTests(TestCase):
         self.assertTrue(f.is_valid(), f.errors.as_text())
         self.assertEqual(f.cleaned_data['brand'], 'MAPSCART')
 
+    def test_old_brand_spelling_is_never_offered(self):
+        Product.objects.create(category=self.cat, title='Old one', price=Decimal('100'), mrp=Decimal('150'), stock=1,
+                               brand='MAPSKART', product_type='Necklace')
+        from store.admin import ProductAdminForm
+        f = ProductAdminForm()
+        self.assertEqual([v for v, _ in f.fields['brand'].choices if v != '__new__'], ['MAPSCART'])
+        old = Product.objects.get(title='Old one')
+        g = ProductAdminForm(instance=old)
+        self.assertEqual([v for v, _ in g.fields['brand'].choices if v != '__new__'], ['MAPSCART'])
+        self.assertEqual(g.initial['brand'], 'MAPSCART')
+
     def test_add_page_loads_with_the_lists(self):
         admin = User.objects.create_superuser(username='boss5', email='b5@example.com', password='BossPass!1')
         c = Client(); c.force_login(admin)

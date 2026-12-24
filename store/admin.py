@@ -439,6 +439,7 @@ class ProductAdminForm(forms.ModelForm):
     NEW_VALUE = '__new__'
     STANDARD_PRODUCT_TYPES = ['Necklace', 'Earrings', 'Bracelet', 'Ring', 'Jewellery Set']
     DEFAULT_BRAND = 'MAPSCART'
+    RETIRED_BRANDS = ('mapskart',)     # old spellings: never offered in the list, and quietly become MAPSCART when a product is opened
 
     class Meta:
         model = Product
@@ -470,6 +471,9 @@ class ProductAdminForm(forms.ModelForm):
             opts = [(v, v) for v in values]
             first = [('', '--- Select ---')] if name == 'product_type' else []
             self.fields[name].choices = first + opts + [(self.NEW_VALUE, '+ Add new...')]
+        old_brand = ''.join(ch for ch in (self.initial.get('brand') or '').lower() if ch.isalnum())
+        if old_brand in self.RETIRED_BRANDS:
+            self.initial['brand'] = self.DEFAULT_BRAND     # opening an old product shows MAPSCART; saving fixes it
         if 'description' in self.fields:
             self.fields['description'].widget.attrs.update({'rows': 5})   # was 10 lines tall
         if 'sub_categories' in self.fields:
@@ -501,6 +505,11 @@ class ProductAdminForm(forms.ModelForm):
         except Exception:
             used = []
         current = getattr(self.instance, name, '') if self.instance is not None else ''
+        if name == 'brand':
+            retired = lambda v: ''.join(ch for ch in v.lower() if ch.isalnum()) in self.RETIRED_BRANDS
+            used = [v for v in used if not retired(v)]
+            if current and retired(current):
+                current = ''
         out, seen = [], set()
         for v in list(standard) + sorted(used, key=lambda x: x.lower()) + ([current] if current else []):
             if v.lower() not in seen:
@@ -585,7 +594,7 @@ class ProductAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Basic Details', {
-            'fields': ('title', ('category', 'brand', 'brand_new'), ('product_type', 'product_type_new', 'sku'), 'sub_categories', 'description',
+            'fields': ('title', 'description', ('category', 'brand', 'brand_new'), ('product_type', 'product_type_new', 'sku'), 'sub_categories',
                        ('is_active', 'is_trending')),
         }),
         ('Price & Stock', {
