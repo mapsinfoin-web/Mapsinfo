@@ -1618,3 +1618,93 @@ class PageTitleOnceTests(TestCase):
             page = c.get(url)
             self.assertEqual(page.status_code, 200, url)
             self.assertEqual(page.content.decode().count('<h1'), 1, url + ' shows its title more than once')
+
+
+class AddressRulesTests(TestCase):
+    """Country-aware delivery address checks."""
+
+    def test_india_needs_state_and_six_digit_pin(self):
+        from store.address import clean_address
+        ok, err = clean_address('IN', 'Delhi', '110 001', '+91 98765 43210')
+        self.assertIsNone(err)
+        self.assertEqual((ok['postal_code'], ok['mobile_number'], ok['country']), ('110001', '9876543210', 'India'))
+        self.assertIsNotNone(clean_address('IN', '', '110001', '9876543210')[1])          # state missing
+        self.assertIsNotNone(clean_address('IN', 'Delhi', '11001', '9876543210')[1])      # PIN too short
+        self.assertIsNotNone(clean_address('IN', 'Nowhere Land', '110001', '9876543210')[1])
+        self.assertIsNotNone(clean_address('IN', 'Delhi', '110001', '12345')[1])          # phone too short
+
+    def test_missing_country_means_india(self):
+        from store.address import clean_address
+        ok, err = clean_address('', 'Delhi', '110001', '9876543210')
+        self.assertIsNone(err)
+        self.assertEqual(ok['country_code'], 'IN')
+
+    @override_settings(SHIP_TO_COUNTRIES=['IN', 'GB', 'AE'])
+    def test_other_countries_use_their_own_rules(self):
+        from store.address import clean_address
+        ok, err = clean_address('GB', '', 'sw1a1aa', '07911 123456')
+        self.assertIsNone(err)
+        self.assertEqual((ok['postal_code'], ok['mobile_number']), ('SW1A 1AA', '+447911123456'))
+        self.assertIsNotNone(clean_address('GB', '', '12345', '7911123456')[1])
+        ok, err = clean_address('AE', 'Dubai', '', '501234567')      # the UAE has no postal code
+        self.assertIsNone(err)
+        self.assertEqual(ok['mobile_number'], '+971501234567')
+
+    def test_country_not_enabled_is_refused(self):
+        from store.address import clean_address
+        self.assertIsNotNone(clean_address('GB', '', 'SW1A 1AA', '7911123456')[1])   # only India is on by default
+
+
+class CheckoutAddressTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        cat = Category.objects.create(name='Studs', slug='studs-addr')
+        self.prod = Product.objects.create(category=cat, title='Plain Studs', sku='PS-A1', price=Decimal('300.00'), stock=9)
+        self.user = User.objects.create_user(username='addrbuyer', email='ab@example.com', password='BuyerPass!1')
+        self.c = Client(); self.c.force_login(self.user)
+        self.c.post(reverse('store:add_cart', args=[self.prod.pk]))
+
+    def _data(self, **over):
+        d = {'full_name': 'Buyer', 'email': 'ab@example.com', 'mobile_number': '9876543210', 'flat_no': '12',
+             'street_area': 'MG Road', 'landmark': '', 'city': 'Pune', 'state': 'Maharashtra',
+             'postal_code': '411001', 'country': 'IN', 'expected_total': '300.00'}
+        d.update(over)
+        return d
+
+    def test_page_has_country_and_state_boxes(self):
+        page = self.c.get(reverse('store:checkout'))
+        self.assertContains(page, 'name="country"')
+        self.assertContains(page, 'id="state_text"')
+        self.assertContains(page, 'Maharashtra')
+
+    def test_order_saves_state_and_country_separately(self):
+        resp = self.c.post(reverse('store:checkout'), self._data())
+        self.assertEqual(resp.status_code, 302)
+        o = Order.objects.get()
+        self.assertEqual((o.city, o.state, o.country, o.country_code), ('Pune', 'Maharashtra', 'India', 'IN'))
+        self.assertEqual(o.city_line, 'Pune, Maharashtra - 411001')
+
+    def test_order_without_country_field_still_works_as_india(self):
+        data = self._data(); data.pop('country')
+        self.assertEqual(self.c.post(reverse('store:checkout'), data).status_code, 302)
+        self.assertEqual(Order.objects.get().country_code, 'IN')
+
+    def test_country_that_is_not_enabled_creates_no_order(self):
+        resp = self.c.post(reverse('store:checkout'), self._data(country='GB', postal_code='SW1A 1AA'),
+                           HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(Order.objects.count(), 0)
+
+    @override_settings(SHIP_TO_COUNTRIES=['IN', 'GB'])
+    def test_enabled_foreign_country_is_saved_with_its_own_format(self):
+        resp = self.c.post(reverse('store:checkout'), self._data(country='GB', city='London', state='', postal_code='sw1a1aa',
+                                                                 mobile_number='07911123456'))
+        self.assertEqual(resp.status_code, 302)
+        o = Order.objects.get()
+        self.assertEqual((o.country_code, o.postal_code, o.mobile_number), ('GB', 'SW1A 1AA', '+447911123456'))
+        self.assertEqual(o.city_line, 'London - SW1A 1AA, United Kingdom')
+
+    def test_old_orders_still_show_their_address(self):
+        o = Order.objects.create(full_name='Old', email='o@example.com', mobile_number='9876543210', shipping_address='1 Main',
+                                 city='New Delhi, Delhi', postal_code='110001', amount_paid=Decimal('10'))
+        self.assertEqual(o.city_line, 'New Delhi, Delhi - 110001')

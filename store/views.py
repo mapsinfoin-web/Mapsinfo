@@ -1,4 +1,5 @@
 import logging
+import json
 import re
 import time
 import unicodedata
@@ -935,7 +936,7 @@ CHECKOUT_FIELD_LIMITS = {
     'street_area': ('Street / Area', 250),
     'landmark': ('Landmark', 120),
     'city': ('City', 60),
-    'state': ('State', 35),
+    'state': ('State / region', 60),
 }
 MAX_OPEN_UNPAID_ORDERS = 3
 
@@ -1003,6 +1004,13 @@ def checkout(request):
         'applied_offers': pricing['applied'],
         'razorpay_key_id': getattr(settings, 'RAZORPAY_KEY_ID', ''),
     }
+    from . import address as address_rules
+    ship_countries, address_cfg = address_rules.checkout_config()
+    context.update({
+        'ship_countries': [(c, address_rules.COUNTRY_RULES[c]['name']) for c in ship_countries],
+        'indian_states': address_rules.INDIAN_STATES,
+        'address_cfg_json': json.dumps(address_cfg),
+    })
 
     if request.method == 'POST':
         fields = {name: (request.POST.get(name) or '').strip() for name in
@@ -1037,7 +1045,8 @@ def checkout(request):
         cart.save(update_fields=['customer_name', 'customer_email', 'customer_phone', 'updated_at'])
 
         # 1. Validate the form (required fields, lengths, email, 10-digit Indian phone, 6-digit PIN)
-        required = [full_name, email, mobile_number, flat_no, street_area, city, state, postal_code]
+        country_code = (request.POST.get('country') or address_rules.DEFAULT_COUNTRY).strip().upper()
+        required = [full_name, email, mobile_number, flat_no, street_area, city]
         if not all(required):
             return _err_resp("Please fill in all required delivery fields (marked with *).")
 
@@ -1050,23 +1059,12 @@ def checkout(request):
         except ValidationError:
             return _err_resp("Please enter a valid email address.")
 
-        phone_digits = re.sub(r'\D', '', mobile_number)
-        if len(phone_digits) == 12 and phone_digits.startswith('91'):
-            phone_digits = phone_digits[2:]
-        elif len(phone_digits) == 11 and phone_digits.startswith('0'):
-            phone_digits = phone_digits[1:]
-        if len(phone_digits) != 10:
-            return _err_resp("Please enter a valid 10-digit Indian mobile number.")
-        mobile_number = phone_digits
-
-        pin_clean = re.sub(r'\s+', '', postal_code)
-        if not re.fullmatch(r'\d{6}', pin_clean):
-            return _err_resp("Please enter a valid 6-digit Indian PIN code.")
-        postal_code = pin_clean
+        addr, addr_error = address_rules.clean_address(country_code, state, postal_code, mobile_number)
+        if addr_error:
+            return _err_resp(addr_error)
+        mobile_number, state, postal_code = addr['mobile_number'], addr['state'], addr['postal_code']
 
         shipping_address = ', '.join(p for p in [flat_no, street_area, landmark] if p)
-        if state and state.lower() not in city.lower():
-            city = f"{city}, {state}"
 
         # Unpaid orders hold stock: don't let one account lock up the catalogue
         if Order.unpaid_open().filter(user=request.user).count() >= MAX_OPEN_UNPAID_ORDERS:
@@ -1138,6 +1136,9 @@ def checkout(request):
                     mobile_number=mobile_number,
                     shipping_address=shipping_address,
                     city=city[:100],
+                    state=state,
+                    country=addr['country'],
+                    country_code=addr['country_code'],
                     postal_code=postal_code,
                     amount_paid=final_total,
                     discount_amount=pricing['discount'] + coupon_discount,

@@ -1588,6 +1588,9 @@ class Order(models.Model):
     shipping_address = models.TextField()
     city = models.CharField(max_length=100)
     postal_code = models.CharField(max_length=20)
+    state = models.CharField(max_length=60, blank=True, default='')
+    country = models.CharField(max_length=60, blank=True, default='India')
+    country_code = models.CharField(max_length=2, blank=True, default='IN')
     amount_paid = models.DecimalField(max_digits=10, decimal_places=2)
     # Offer details saved at purchase time, so history stays correct even if the offer changes later
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -1718,6 +1721,18 @@ class Order(models.Model):
             locked.save(update_fields=['status'])   # save() so the "order cancelled" email still goes out
         self.status = 'CANCELLED'
         return True
+
+    @property
+    def city_line(self):
+        """'City, State - Postal code' (plus the country when it is not India). Older orders already have the state inside city."""
+        city = (self.city or '').strip()
+        state = (self.state or '').strip()
+        if state and state.lower() not in city.lower():
+            city = f"{city}, {state}"
+        line = f"{city} - {self.postal_code}" if self.postal_code else city
+        if (self.country_code or 'IN') != 'IN' and self.country:
+            line = f"{line}, {self.country}"
+        return line
 
     _CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ'  # unambiguous uppercase letters (no I, O)
 

@@ -271,7 +271,7 @@
             <div class="order-bottom">
                 <div class="addr">
                     <b style="color: var(--ink);">Delivered to</b><br />
-                    {{ order.full_name }}, {{ order.shipping_address }}, {{ order.city }} - {{ order.postal_code }}<br />
+                    {{ order.full_name }}, {{ order.shipping_address }}, {{ order.city_line }}<br />
                     Phone: {{ order.mobile_number }}
                     {% if order.tracking_number %}<br /><b style="color: var(--ink);">Tracking number:</b> {{ order.tracking_number }}{% endif %}
                 </div>

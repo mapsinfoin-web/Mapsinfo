@@ -1522,8 +1522,8 @@ class OrderAdmin(admin.ModelAdmin):
     list_display_links = ['order_id_badge']
     list_editable = ['payment_state', 'status', 'is_paid', 'tracking_number']
     date_hierarchy = 'date_ordered'
-    list_filter = [PaymentStatusFilter, 'payment_state', 'status', 'is_paid', 'city']
-    search_fields = ['full_name', 'email', 'mobile_number', 'shipping_address', 'id', 'tracking_number']
+    list_filter = [PaymentStatusFilter, 'payment_state', 'status', 'is_paid', 'country', 'city']
+    search_fields = ['full_name', 'email', 'mobile_number', 'shipping_address', 'city', 'postal_code', 'id', 'tracking_number']
     inlines = [OrderItemInline]
     readonly_fields = ['discount_amount', 'coupon_code', 'coupon_discount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
 
@@ -1567,7 +1567,7 @@ class OrderAdmin(admin.ModelAdmin):
         return format_html(
             '<div style="display:flex;flex-direction:column;gap:2px;white-space:nowrap;">'
             '<span style="background:#1E3A8A;color:#fff;padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;width:fit-content;letter-spacing:.3px;">{}</span>'
-            '<span style="font-size:11px;color:#94a3b8;">{}</span>'
+            '<span style="font-size:13px;font-weight:600;color:#3F4650;">{}</span>'
             '</div>',
             obj.order_code, dt
         )
@@ -1577,8 +1577,8 @@ class OrderAdmin(admin.ModelAdmin):
         return format_html(
             '<div style="min-width:140px;line-height:1.35;">'
             '<div style="font-weight:700;font-size:13px;">{}</div>'
-            '<div style="font-size:11.5px;color:#60a5fa;">📞 {}</div>'
-            '<div style="font-size:11px;color:#94a3b8;word-break:break-all;">{}</div>'
+            '<div style="font-size:13px;font-weight:600;color:#1D4ED8;">📞 {}</div>'
+            '<div style="font-size:12.5px;color:#3F4650;word-break:break-all;">{}</div>'
             '</div>',
             obj.full_name, obj.mobile_number or '—', obj.email or ''
         )
@@ -1602,9 +1602,9 @@ class OrderAdmin(admin.ModelAdmin):
         return format_html(
             '<div style="max-width:190px;font-size:12px;line-height:1.35;">'
             '<div>{}</div>'
-            '<div style="color:#94a3b8;font-size:11px;">{}, {}</div>'
+            '<div style="color:#3F4650;font-size:12.5px;">{}</div>'
             '</div>',
-            obj.shipping_address, obj.city, obj.postal_code
+            obj.shipping_address, obj.city_line
         )
 
     @admin.display(description='Total', ordering='amount_paid')

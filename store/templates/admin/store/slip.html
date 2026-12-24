@@ -36,7 +36,7 @@
     <div><div class="code">{{ o.order_code }}</div><div class="meta">Ordered {{ o.date_ordered|date:"d M Y" }}</div></div>
   </div>
   <div class="box"><h4>Ship to</h4>
-    <div class="ship"><b>{{ o.full_name }}</b><br>{{ o.shipping_address }}<br>{{ o.city }} - {{ o.postal_code }}<br>Phone: <b>{{ o.mobile_number }}</b></div>
+    <div class="ship"><b>{{ o.full_name }}</b><br>{{ o.shipping_address }}<br>{{ o.city_line }}<br>Phone: <b>{{ o.mobile_number }}</b></div>
   </div>
   <table>
     <tr><th class="q">Qty</th><th>Item</th><th>Colour</th><th>SKU</th></tr>

@@ -151,7 +151,7 @@ def send_order_placed_email(order):
         <div style="background:#F8FAFC;border:1px solid #E1E9F0;border-radius:12px;padding:14px 16px;font-size:13.5px;color:#2B3F57;margin-bottom:20px;">
             <strong>Delivery Address:</strong><br>
             {escape(order.full_name)}<br>
-            {escape(order.shipping_address)}, {escape(order.city)} - {escape(order.postal_code)}<br>
+            {escape(order.shipping_address)}, {escape(order.city_line)}<br>
             Phone: {escape(order.mobile_number)}
         </div>
         <div style="text-align:center;">
