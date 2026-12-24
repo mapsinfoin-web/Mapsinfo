@@ -1917,6 +1917,20 @@
         </section>
 
         <!-- ===== 3. TRUST STRIP (4 Pillars) ===== -->
+        <style>
+        /* Trust strip: colourful cards, same palette as the Collections cards (blue, rose, green, purple) */
+        .trust-item { position: relative; overflow: hidden; border: 0 !important; color: #fff !important; }
+        .trust-item::before { content: ''; position: absolute; inset: 5px; border: 1px solid rgba(255,255,255,.28); border-radius: 12px; pointer-events: none; }
+        .trust-item:nth-child(4n+1) { background: linear-gradient(135deg, #3b6998 0%, #4b7fb5 55%, #6699cc 100%) !important; box-shadow: 0 10px 22px rgba(59,105,152,.25); }
+        .trust-item:nth-child(4n+2) { background: linear-gradient(135deg, #8b3a52 0%, #a84d67 55%, #c2667f 100%) !important; box-shadow: 0 10px 22px rgba(139,58,82,.25); }
+        .trust-item:nth-child(4n+3) { background: linear-gradient(135deg, #276956 0%, #34836b 55%, #489d83 100%) !important; box-shadow: 0 10px 22px rgba(39,105,86,.25); }
+        .trust-item:nth-child(4n+4) { background: linear-gradient(135deg, #5d4785 0%, #735aa0 55%, #8d74b8 100%) !important; box-shadow: 0 10px 22px rgba(93,71,133,.25); }
+        .trust-item:hover { border-color: transparent !important; }
+        .trust-item i { background: rgba(255,255,255,.2) !important; border: 1px solid rgba(255,255,255,.35) !important; color: #fff !important; position: relative; }
+        .trust-item strong { color: #fff !important; }
+        .trust-item span { color: rgba(255,255,255,.92) !important; }
+        .trust-item > div { position: relative; }
+        </style>
         <section class="trust reveal">
             <div class="container">
                 <div class="trust-grid">
