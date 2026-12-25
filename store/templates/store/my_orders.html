@@ -16,12 +16,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         :root {
-            --navy: #0B3C49; --navy-2: #072C36; --blue: #A98440; --brand: #C8A15A; --accent: #C8A15A; --ink: #0B3C49; --text: #0B3C49;
-            --muted: #4A5F66; --bg: #F6F1E7; --soft: #EFE8D6; --line: #E2D9C2; --red: #8E1B53;
-            --green: #1f9d63; --shadow: 0 10px 30px rgba(11,60,73, .08); --container: 1280px;
+            --navy: #1A1A1F; --navy-2: #101014; --blue: #A2A5AF; --brand: #C4C7CF; --accent: #C4C7CF; --ink: #1A1A1F; --text: #1A1A1F;
+            --muted: #55565F; --bg: #F8F8F6; --soft: #EEEEEC; --line: #DEDFE2; --red: #9B1B30;
+            --green: #1f9d63; --shadow: 0 10px 30px rgba(26,26,31, .08); --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F6F1E7; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F8F6; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
@@ -31,13 +31,13 @@
         main { padding: 18px 0 70px; }
         h1 { font-family: 'Inter', sans-serif; font-size: 32px; font-weight: 700; color: var(--ink); margin: 0 0 6px; letter-spacing: -.6px; }
         .sub { color: var(--muted); margin: 0 0 26px; }
-        .order { background: #fff; border: 1px solid #E2D9C2; border-radius: 22px; box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 22px; }
+        .order { background: #fff; border: 1px solid #DEDFE2; border-radius: 22px; box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 22px; }
         .order-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 14px; }
         .order-id { font-size: 18px; font-weight: 700; color: var(--ink); }
         .order-date { font-size: 13px; color: var(--muted); margin-top: 2px; }
         .badges { display: flex; flex-wrap: wrap; gap: 6px; }
         .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
-        .b-pending { background: #fef3c7; color: #92400e; } .b-confirmed, .b-accepted, .b-rtd { background: #EFE8D6; color: #0B3C49; }
+        .b-pending { background: #fef3c7; color: #92400e; } .b-confirmed, .b-accepted, .b-rtd { background: #EEEEEC; color: #1A1A1F; }
         .b-shipped { background: #ede9fe; color: #5b21b6; } .b-delivered { background: #dcfce7; color: #166534; }
         .b-cancelled { background: var(--soft); color: var(--muted); }
         .p-wait { background: #fee2e2; color: #991b1b; } .p-verify { background: #fef3c7; color: #92400e; }
@@ -56,8 +56,8 @@
         .addr { font-size: 13.5px; color: var(--muted); line-height: 1.6; max-width: 480px; }
         .totals { text-align: right; font-size: 14px; }
         .totals .grand { font-size: 22px; font-weight: 800; color: var(--ink); }
-        .btn { display: inline-block; padding: 11px 22px; border-radius: 999px; background: #C8A15A; color: #0B3C49; font-size: 14px; font-weight: 700; margin-top: 10px; }
-        .btn:hover { background: #A98440; color: #0B3C49; }
+        .btn { display: inline-block; padding: 11px 22px; border-radius: 999px; background: #C4C7CF; color: #1A1A1F; font-size: 14px; font-weight: 700; margin-top: 10px; }
+        .btn:hover { background: #A2A5AF; color: #1A1A1F; }
         .cancel-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 8px; vertical-align: bottom; }
         .cancel-countdown { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
         .cancel-countdown.expired { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
@@ -73,7 +73,7 @@
         .cancel-order-btn {
             position: relative;
             background: #fff;
-            color: #8E1B53;
+            color: #9B1B30;
             border: 1.5px solid #e0a3a3;
             cursor: pointer;
             margin-top: 0;
@@ -81,9 +81,9 @@
         }
         .cancel-order-btn:not(:disabled):hover,
         .cancel-order-btn:not(:disabled):focus-visible {
-            background: #8E1B53;
+            background: #9B1B30;
             color: #fff;
-            border-color: #8E1B53;
+            border-color: #9B1B30;
             box-shadow: 0 8px 20px rgba(157, 52, 52, .28);
             transform: translateY(-2px);
             outline: none;
@@ -97,14 +97,14 @@
             max-width: 250px;
             padding: 8px 12px;
             border-radius: 10px;
-            background: #0B3C49;
-            color: #F6F1E7;
+            background: #1A1A1F;
+            color: #F8F8F6;
             font-size: 12px;
             font-weight: 500;
             line-height: 1.45;
             text-align: left;
             white-space: normal;
-            box-shadow: 0 10px 24px rgba(11,60,73, .24);
+            box-shadow: 0 10px 24px rgba(26,26,31, .24);
             opacity: 0;
             visibility: hidden;
             transform: translateY(4px);
@@ -118,7 +118,7 @@
             bottom: calc(100% + 4px);
             right: 22px;
             border: 6px solid transparent;
-            border-top-color: #0B3C49;
+            border-top-color: #1A1A1F;
             opacity: 0;
             visibility: hidden;
             transform: translateY(4px);
@@ -138,7 +138,7 @@
     
 
         /* ===== SITE CHROME: announcement bar, header, footer (shared on every page) ===== */
-        :root { --brand: #C8A15A; --blue: #A98440; --accent: #C8A15A; --secondary: #EFE8D6; --soft: #EFE8D6; --soft-2: #E2D9C2; --line: #E2D9C2; --ink: #0B3C49; --text: #0B3C49; --muted: #4A5F66; --red: #8E1B53; --navy: #0B3C49; --navy-2: #072C36; --shadow-lg: 0 20px 50px rgba(11,60,73, .16); }
+        :root { --brand: #C4C7CF; --blue: #A2A5AF; --accent: #C4C7CF; --secondary: #EEEEEC; --soft: #EEEEEC; --soft-2: #DEDFE2; --line: #DEDFE2; --ink: #1A1A1F; --text: #1A1A1F; --muted: #55565F; --red: #9B1B30; --navy: #1A1A1F; --navy-2: #101014; --shadow-lg: 0 20px 50px rgba(26,26,31, .16); }
         .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
         .announce-track { display: inline-flex; gap: 60px; padding: 10px 0; animation: marquee 28s linear infinite; }
         .announce:hover .announce-track { animation-play-state: paused; }
@@ -169,8 +169,8 @@
         .nav-toggle { display: none; }
         .footer {
             margin-top: 80px;
-            background: #C8A15A;
-            color: #0B3C49;
+            background: #C4C7CF;
+            color: #1A1A1F;
             border-top: 1px solid rgba(100, 160, 210, 0.30);
             position: relative;
         }
@@ -180,7 +180,7 @@
         .socials { display: flex; gap: 10px; }
         .socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(30, 58, 95, 0.30); display: grid; place-items: center; transition: all .3s; }
         .socials a:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); transform: translateY(-3px); }
-        .fcol h4 { color: #0B3C49; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
+        .fcol h4 { color: #1A1A1F; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
         .fcol a { display: block; margin-bottom: 12px; font-size: 14.5px; font-weight: 300; transition: color .2s, padding .2s; }
         .fcol a:hover { color: var(--accent); padding-left: 5px; }
         .footer-bottom { border-top: 1px solid rgba(100, 160, 210, 0.25); padding: 26px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }

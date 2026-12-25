@@ -19,29 +19,29 @@
 
     <style>
         :root {
-            --navy: #0B3C49;      /* Primary */
-            --navy-2: #072C36;    /* Foreground */
-            --blue: #A98440;      /* Gold hover step */
-            --brand: #C8A15A;     /* Champagne Gold */
-            --accent: #C8A15A;    /* Accent */
-            --secondary: #EFE8D6; /* Soft Beige */
-            --ink: #0B3C49;       /* Deep Charcoal */
-            --text: #0B3C49;      /* Primary text */
-            --muted: #4A5F66;     /* Muted text */
-            --bg: #F6F1E7;        /* Warm Ivory */
-            --soft: #EFE8D6;      /* Soft Beige */
-            --soft-2: #E2D9C2;    /* Warm border */
-            --line: #E2D9C2;      /* Borders */
-            --red: #8E1B53;       /* Sale accent */
+            --navy: #1A1A1F;      /* Primary */
+            --navy-2: #101014;    /* Foreground */
+            --blue: #A2A5AF;      /* Gold hover step */
+            --brand: #C4C7CF;     /* Champagne Gold */
+            --accent: #C4C7CF;    /* Accent */
+            --secondary: #EEEEEC; /* Soft Beige */
+            --ink: #1A1A1F;       /* Deep Charcoal */
+            --text: #1A1A1F;      /* Primary text */
+            --muted: #55565F;     /* Muted text */
+            --bg: #F8F8F6;        /* Warm Ivory */
+            --soft: #EEEEEC;      /* Soft Beige */
+            --soft-2: #DEDFE2;    /* Warm border */
+            --line: #DEDFE2;      /* Borders */
+            --red: #9B1B30;       /* Sale accent */
             --green: #1f9d63;
             --radius: 18px;
-            --shadow: 0 10px 30px rgba(11,60,73, .08);
-            --shadow-lg: 0 20px 50px rgba(11,60,73, .16);
+            --shadow: 0 10px 30px rgba(26,26,31, .08);
+            --shadow-lg: 0 20px 50px rgba(26,26,31, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; scroll-padding-top: 100px; overflow-x: clip; }
-        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F6F1E7; background-color: var(--bg); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F8F6; background-color: var(--bg); overflow-x: clip; -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
         img { max-width: 100%; display: block; }
@@ -62,8 +62,8 @@
         .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(179,224,255,.45); }
         .btn-ghost { background: rgba(255,255,255,.1); color: var(--ink); border-color: var(--line); }
         .btn-ghost:hover { background: var(--soft); }
-        .btn-dark { background: #C8A15A; color: #0B3C49; }
-        .btn-dark:hover { background: #A98440; color: #0B3C49; transform: translateY(-2px); }
+        .btn-dark { background: #C4C7CF; color: #1A1A1F; }
+        .btn-dark:hover { background: #A2A5AF; color: #1A1A1F; transform: translateY(-2px); }
 
         /* ===== SECTION HEAD ===== */
         .section { padding: 18px 0 10px; }
@@ -393,12 +393,12 @@
         .card.hide { display: none !important; }
         .filter-empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); color: var(--muted); display: none; }
         .filter-empty i { font-size: 40px; color: var(--line); margin-bottom: 12px; }
-        .filter-empty button { display: inline-block; margin-top: 14px; padding: 10px 24px; border-radius: 999px; background: #C8A15A; color: #0B3C49; font-weight: 700; font-size: 13px; border: none; cursor: pointer; font-family: inherit; }
-        .filter-empty button:hover { background: #A98440; }
+        .filter-empty button { display: inline-block; margin-top: 14px; padding: 10px 24px; border-radius: 999px; background: #C4C7CF; color: #1A1A1F; font-weight: 700; font-size: 13px; border: none; cursor: pointer; font-family: inherit; }
+        .filter-empty button:hover { background: #A2A5AF; }
     
 
         /* ===== SITE CHROME: announcement bar, header, footer (shared on every page) ===== */
-        :root { --brand: #C8A15A; --blue: #A98440; --accent: #C8A15A; --secondary: #EFE8D6; --soft: #EFE8D6; --soft-2: #E2D9C2; --line: #E2D9C2; --ink: #0B3C49; --text: #0B3C49; --muted: #4A5F66; --red: #8E1B53; --navy: #0B3C49; --navy-2: #072C36; --shadow-lg: 0 20px 50px rgba(11,60,73, .16); }
+        :root { --brand: #C4C7CF; --blue: #A2A5AF; --accent: #C4C7CF; --secondary: #EEEEEC; --soft: #EEEEEC; --soft-2: #DEDFE2; --line: #DEDFE2; --ink: #1A1A1F; --text: #1A1A1F; --muted: #55565F; --red: #9B1B30; --navy: #1A1A1F; --navy-2: #101014; --shadow-lg: 0 20px 50px rgba(26,26,31, .16); }
         .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
         .announce-track { display: inline-flex; gap: 60px; padding: 10px 0; animation: marquee 28s linear infinite; }
         .announce:hover .announce-track { animation-play-state: paused; }
@@ -429,8 +429,8 @@
         .nav-toggle { display: none; }
         .footer {
             margin-top: 80px;
-            background: #C8A15A;
-            color: #0B3C49;
+            background: #C4C7CF;
+            color: #1A1A1F;
             border-top: 1px solid rgba(100, 160, 210, 0.30);
             position: relative;
         }
@@ -440,7 +440,7 @@
         .socials { display: flex; gap: 10px; }
         .socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(30, 58, 95, 0.30); display: grid; place-items: center; transition: all .3s; }
         .socials a:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); transform: translateY(-3px); }
-        .fcol h4 { color: #0B3C49; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
+        .fcol h4 { color: #1A1A1F; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
         .fcol a { display: block; margin-bottom: 12px; font-size: 14.5px; font-weight: 300; transition: color .2s, padding .2s; }
         .fcol a:hover { color: var(--accent); padding-left: 5px; }
         .footer-bottom { border-top: 1px solid rgba(100, 160, 210, 0.25); padding: 26px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
