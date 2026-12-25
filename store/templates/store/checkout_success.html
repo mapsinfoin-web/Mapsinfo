@@ -16,24 +16,24 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         :root {
-            --navy: #29251F; --navy-2: #1D1A15; --blue: #B39154; --brand: #C6A66B; --accent: #C6A66B; --ink: #29251F; --text: #29251F;
-            --muted: #6E655A; --bg: #F8F5EF; --soft: #F0E9DE; --line: #E8DFD2; --green: #1f9d63;
-            --shadow: 0 10px 30px rgba(41, 37, 31, .08); --container: 1280px;
+            --navy: #14100B; --navy-2: #0E0B07; --blue: #9A7220; --brand: #BC8F2E; --accent: #BC8F2E; --ink: #14100B; --text: #14100B;
+            --muted: #5E5442; --bg: #FBF6E9; --soft: #F5ECD5; --line: #E6D6B0; --green: #1f9d63;
+            --shadow: 0 10px 30px rgba(20, 16, 11, .08); --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F5EF; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #FBF6E9; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
         .container { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
 
         .success-wrapper { flex: 1; display: grid; place-items: center; padding: 60px 20px; }
-        .success-box { width: 100%; max-width: 560px; background: #fff; border: 1px solid #E8DFD2; border-radius: 24px; box-shadow: var(--shadow); padding: 50px 40px; text-align: center; }
+        .success-box { width: 100%; max-width: 560px; background: #fff; border: 1px solid #E6D6B0; border-radius: 24px; box-shadow: var(--shadow); padding: 50px 40px; text-align: center; }
         .success-icon { display: block; font-size: 64px; color: var(--green); margin-bottom: 18px; }
         .success-box h1 { font-family: 'Inter', sans-serif; font-size: 36px; font-weight: 700; color: var(--ink); margin: 0 0 12px; letter-spacing: -.6px; }
         .success-box p { font-size: 16px; line-height: 1.8; color: var(--text); margin: 0 0 30px; }
-        .btn-dark { display: inline-block; padding: 16px 40px; background: #C6A66B; color: #29251F; border-radius: 999px; font-size: 15px; font-weight: 700; transition: all .25s ease; }
-        .btn-dark:hover { background: #B39154; color: #29251F; transform: translateY(-2px); }
+        .btn-dark { display: inline-block; padding: 16px 40px; background: #BC8F2E; color: #14100B; border-radius: 999px; font-size: 15px; font-weight: 700; transition: all .25s ease; }
+        .btn-dark:hover { background: #9A7220; color: #14100B; transform: translateY(-2px); }
         @media (max-width: 600px) {
             .success-box { padding: 32px 22px; }
             .success-box h1 { font-size: 32px; }
@@ -43,7 +43,7 @@
     
 
         /* ===== SITE CHROME: announcement bar, header, footer (shared on every page) ===== */
-        :root { --brand: #C6A66B; --blue: #B39154; --accent: #C6A66B; --secondary: #F0E9DE; --soft: #F0E9DE; --soft-2: #E8DFD2; --line: #E8DFD2; --ink: #29251F; --text: #29251F; --muted: #6E655A; --red: #9D3434; --navy: #29251F; --navy-2: #1D1A15; --shadow-lg: 0 20px 50px rgba(41, 37, 31, .16); }
+        :root { --brand: #BC8F2E; --blue: #9A7220; --accent: #BC8F2E; --secondary: #F5ECD5; --soft: #F5ECD5; --soft-2: #E6D6B0; --line: #E6D6B0; --ink: #14100B; --text: #14100B; --muted: #5E5442; --red: #8C1D3A; --navy: #14100B; --navy-2: #0E0B07; --shadow-lg: 0 20px 50px rgba(20, 16, 11, .16); }
         .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
         .announce-track { display: inline-flex; gap: 60px; padding: 10px 0; animation: marquee 28s linear infinite; }
         .announce:hover .announce-track { animation-play-state: paused; }
@@ -108,6 +108,7 @@
             .footer-bottom { flex-direction: column; align-items: flex-start; }
         }
     </style>
+    {% include 'store/includes/luxe_theme.html' %}
 </head>
 <body>
 

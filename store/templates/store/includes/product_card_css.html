@@ -1,14 +1,14 @@
         /* ===== UNIFIED PRODUCT CARD (Matches Home Collection Grid) ===== */
         .col-card, .grid > .card, .collection-grid > .card, article.card, article.col-card {
             background: #FFFFFF;
-            border: 1px solid #E8DFD2;
+            border: 1px solid #E6D6B0;
             border-radius: 22px;
             padding: 12px;
             display: flex !important;
             flex-direction: column !important;
             height: 100% !important;
             box-sizing: border-box !important;
-            box-shadow: 0 4px 18px rgba(41, 37, 31, 0.05);
+            box-shadow: 0 4px 18px rgba(20, 16, 11, 0.05);
             transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease, border-color .35s ease;
             position: relative;
         }
@@ -17,8 +17,8 @@
         }
         .col-card:hover, .grid > .card:hover, .collection-grid > .card:hover, article.card:hover, article.col-card:hover {
             transform: translateY(-8px);
-            border-color: #C6A66B;
-            box-shadow: 0 20px 44px rgba(41, 37, 31, 0.12);
+            border-color: #BC8F2E;
+            box-shadow: 0 20px 44px rgba(20, 16, 11, 0.12);
         }
         .col-card.hide, .card.hide { display: none !important; }
 
@@ -30,7 +30,7 @@
             border-radius: 16px;
             overflow: hidden;
             background: #FFFFFF;
-            border: 1px solid #E8DFD2;
+            border: 1px solid #E6D6B0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -105,9 +105,9 @@
             letter-spacing: .5px;
             text-transform: uppercase;
         }
-        .col-tag.sale { background: #9D3434; color: #fff; }
+        .col-tag.sale { background: #8C1D3A; color: #fff; }
         .col-tag.bogo { background: var(--green); color: #fff; }
-        .col-tag.out { background: #29251F; color: #fff; }
+        .col-tag.out { background: #14100B; color: #fff; }
 
         .col-wish, .card .wish {
             position: absolute;
@@ -118,17 +118,17 @@
             height: 36px;
             border-radius: 50%;
             background: #fff;
-            border: 1px solid #E8DFD2;
+            border: 1px solid #E6D6B0;
             display: grid;
             place-items: center;
-            color: #29251F;
+            color: #14100B;
             cursor: pointer;
             font-size: 14px;
-            box-shadow: 0 2px 8px rgba(41,37,31,.08);
+            box-shadow: 0 2px 8px rgba(20, 16, 11,.08);
             transition: all .2s;
         }
-        .col-wish:hover, .card .wish:hover { transform: scale(1.1); color: #9D3434; }
-        .col-wish.on, .card .wish.on { color: #9D3434; }
+        .col-wish:hover, .card .wish:hover { transform: scale(1.1); color: #8C1D3A; }
+        .col-wish.on, .card .wish.on { color: #8C1D3A; }
         .col-wish.on i, .card .wish.on i { font-weight: 900; }
 
         .col-body, .card .card-body {
@@ -166,9 +166,9 @@
             font-size: 11px;
             font-weight: 700;
             line-height: 1.2;
-            color: #29251F;
-            background: #F0E9DE;
-            border: 1px solid #E8DFD2;
+            color: #14100B;
+            background: #F5ECD5;
+            border: 1px solid #E6D6B0;
             padding: 2px 8px;
             border-radius: 999px;
             white-space: nowrap;
@@ -211,7 +211,7 @@
             font-size: 16px;
             font-weight: 700;
             line-height: 1.35;
-            color: #29251F;
+            color: #14100B;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -221,12 +221,12 @@
             text-transform: capitalize;
         }
         .col-title a, .card .card-body h3 a {
-            color: #29251F;
+            color: #14100B;
             text-decoration: none;
             transition: color .2s;
         }
         .col-title a:hover, .card .card-body h3 a:hover {
-            color: #7F5F25;
+            color: #6B4E14;
         }
 
         .card-color-swatches {
@@ -261,7 +261,7 @@
             padding-bottom: 12px;
         }
         .col-prices { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .col-price { font-size: 20px; font-weight: 800; color: #29251F; }
+        .col-price { font-size: 20px; font-weight: 800; color: #14100B; }
         .col-mrp { font-size: 14px; color: var(--muted); text-decoration: line-through; font-weight: 500; }
         .discount-badge {
             display: inline-flex;
@@ -269,7 +269,7 @@
             font-size: 11px;
             font-weight: 700;
             color: #fff;
-            background: #9D3434;
+            background: #8C1D3A;
             padding: 3px 8px;
             border-radius: 6px;
             letter-spacing: .3px;
@@ -310,24 +310,24 @@
             width: 100%;
             height: 42px;
             padding: 10px 14px;
-            background: #C6A66B;
-            color: #29251F;
+            background: #BC8F2E;
+            color: #14100B;
             white-space: nowrap !important;
         }
         .col-btn-action.add:hover {
-            background: #B39154;
-            color: #29251F;
+            background: #9A7220;
+            color: #14100B;
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(198,166,107,.32);
+            box-shadow: 0 4px 12px rgba(188, 143, 46,.32);
         }
         .col-btn-action.detail {
             position: relative;
             width: 42px;
             height: 42px;
             flex-shrink: 0;
-            background: #F0E9DE;
-            color: #29251F;
-            border: 1px solid #E8DFD2;
+            background: #F5ECD5;
+            color: #14100B;
+            border: 1px solid #E6D6B0;
             border-radius: 12px;
         }
         .col-btn-action.detail[data-tooltip]::after {
@@ -335,8 +335,8 @@
             position: absolute;
             bottom: calc(100% + 8px);
             right: 0;
-            background: #29251F;
-            color: #F8F5EF;
+            background: #14100B;
+            color: #FBF6E9;
             font-size: 11px;
             font-weight: 600;
             padding: 5px 9px;
@@ -355,9 +355,9 @@
             transform: translateY(0);
         }
         .col-btn-action.detail:hover {
-            background: #C6A66B;
-            color: #29251F;
-            border-color: #C6A66B;
+            background: #BC8F2E;
+            color: #14100B;
+            border-color: #BC8F2E;
             transform: translateX(2px);
         }
         .col-btn-action.disabled {

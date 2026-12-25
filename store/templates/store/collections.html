@@ -35,14 +35,14 @@
 
     <style>
         :root {
-            --navy: #29251F; --navy-2: #1D1A15; --blue: #B39154; --brand: #C6A66B; --accent: #C6A66B; --secondary: #F0E9DE;
-            --ink: #29251F; --text: #29251F; --muted: #6E655A; --bg: #F8F5EF; --soft: #F0E9DE;
-            --line: #E8DFD2; --red: #9D3434; --green: #1f9d63; --radius: 18px;
-            --shadow: 0 10px 30px rgba(41, 37, 31, .08); --shadow-lg: 0 20px 50px rgba(41, 37, 31, .16);
+            --navy: #14100B; --navy-2: #0E0B07; --blue: #9A7220; --brand: #BC8F2E; --accent: #BC8F2E; --secondary: #F5ECD5;
+            --ink: #14100B; --text: #14100B; --muted: #5E5442; --bg: #FBF6E9; --soft: #F5ECD5;
+            --line: #E6D6B0; --red: #8C1D3A; --green: #1f9d63; --radius: 18px;
+            --shadow: 0 10px 30px rgba(20, 16, 11, .08); --shadow-lg: 0 20px 50px rgba(20, 16, 11, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F5EF; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #FBF6E9; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
@@ -115,25 +115,25 @@
             cursor: pointer;
         }
         .main-cat-tab:hover {
-            border-color: #C6A66B;
-            color: #29251F;
-            background: #F0E9DE;
+            border-color: #BC8F2E;
+            color: #14100B;
+            background: #F5ECD5;
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(198, 166, 107, .18);
+            box-shadow: 0 6px 16px rgba(188, 143, 46, .18);
         }
         .main-cat-tab.active {
-            background: #C6A66B;
-            color: #29251F;
-            border-color: #C6A66B;
-            box-shadow: 0 6px 18px rgba(198, 166, 107, .28);
+            background: #BC8F2E;
+            color: #14100B;
+            border-color: #BC8F2E;
+            box-shadow: 0 6px 18px rgba(188, 143, 46, .28);
         }
         .main-cat-tab i {
             font-size: 14px;
-            color: #C6A66B;
+            color: #BC8F2E;
             transition: color .2s;
         }
         .main-cat-tab.active i {
-            color: #29251F;
+            color: #14100B;
         }
 
         /* ===== Main Category Cards (Spotlight Banner) ===== */
@@ -147,7 +147,7 @@
         }
         .cat-card-item {
             position: relative;
-            background: linear-gradient(135deg, #3b6998 0%, #4b7fb5 55%, #6699cc 100%);
+            background: linear-gradient(135deg, #12305A 0%, #1E4A85 55%, #2D63A8 100%);
             border: 1px solid rgba(255, 255, 255, .22);
             border-radius: 20px;
             padding: 22px 24px;
@@ -174,23 +174,23 @@
         }
         .cat-card-item.cat-earrings,
         .cat-card-item:nth-child(4n+1) {
-            background: linear-gradient(135deg, #3b6998 0%, #4b7fb5 55%, #6699cc 100%);
-            box-shadow: 0 12px 26px rgba(59, 105, 152, .22);
+            background: linear-gradient(135deg, #12305A 0%, #1E4A85 55%, #2D63A8 100%);
+            box-shadow: 0 12px 26px rgba(18, 48, 90, .22);
         }
         .cat-card-item.cat-necklaces,
         .cat-card-item:nth-child(4n+2) {
-            background: linear-gradient(135deg, #8b3a52 0%, #a84d67 55%, #c2667f 100%);
-            box-shadow: 0 12px 26px rgba(139, 58, 82, .22);
+            background: linear-gradient(135deg, #5C1226 0%, #7D1D38 55%, #9C2C4B 100%);
+            box-shadow: 0 12px 26px rgba(92, 18, 38, .22);
         }
         .cat-card-item.cat-rings,
         .cat-card-item:nth-child(4n+3) {
-            background: linear-gradient(135deg, #276956 0%, #34836b 55%, #489d83 100%);
-            box-shadow: 0 12px 26px rgba(39, 105, 86, .22);
+            background: linear-gradient(135deg, #0B4034 0%, #14614D 55%, #1F7D65 100%);
+            box-shadow: 0 12px 26px rgba(11, 64, 52, .22);
         }
         .cat-card-item.cat-bracelets,
         .cat-card-item:nth-child(4n+4) {
-            background: linear-gradient(135deg, #5d4785 0%, #735aa0 55%, #8d74b8 100%);
-            box-shadow: 0 12px 26px rgba(93, 71, 133, .22);
+            background: linear-gradient(135deg, #35235E 0%, #4B3380 55%, #66489F 100%);
+            box-shadow: 0 12px 26px rgba(53, 35, 94, .22);
         }
         .cat-card-item::before {
             content: '';
@@ -540,8 +540,8 @@
             margin-top: 14px;
             padding: 8px 18px;
             border-radius: 999px;
-            background: #C6A66B;
-            color: #29251F;
+            background: #BC8F2E;
+            color: #14100B;
             border: none;
             font-family: inherit;
             font-size: 13px;
@@ -645,6 +645,7 @@
             .footer-bottom { flex-direction: column; align-items: flex-start; }
         }
     </style>
+    {% include 'store/includes/luxe_theme.html' %}
 </head>
 <body>
 
