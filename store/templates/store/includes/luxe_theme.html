@@ -2,31 +2,31 @@
 <style id="luxe-theme">
 /* ===== MAPSCART "Ultra Luxe" theme: deep jewel tones, antique gold, ivory, 3D buttons and cards. Loaded last on every page. ===== */
 :root {
-    --brand: #BC8F2E; --accent: #BC8F2E; --blue: #9A7220;
-    --ink: #14100B; --navy: #14100B; --text: #14100B; --muted: #5E5442;
-    --bg: #FBF6E9; --soft: #F5ECD5; --secondary: #F5ECD5; --line: #E6D6B0; --red: #8C1D3A;
-    --gold-hi: #E7C766; --gold: #BC8F2E; --gold-lo: #8A6418;
+    --brand: #C49A3C; --accent: #C49A3C; --blue: #A07A28;
+    --ink: #0F2F27; --navy: #0F2F27; --text: #0F2F27; --muted: #4E5A52;
+    --bg: #FAF6EC; --soft: #F0EAD3; --secondary: #F0EAD3; --line: #E4DABB; --red: #7A1E2B;
+    --gold-hi: #EAD28A; --gold: #C49A3C; --gold-lo: #86651C;
 }
-body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(188,143,46,.10), rgba(188,143,46,0)); background-repeat: no-repeat; }
+body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(196,154,60,.10), rgba(196,154,60,0)); background-repeat: no-repeat; }
 
 /* Header: ivory with a fine gold edge */
-.header, header.header, header#header { border-bottom: 1px solid #D9BE7C !important; box-shadow: 0 6px 18px -8px rgba(20,16,11,.25) !important; }
+.header, header.header, header#header { border-bottom: 1px solid #D3BC7A !important; box-shadow: 0 6px 18px -8px rgba(15,47,39,.25) !important; }
 
 /* Gold 3D buttons */
 .btn-gold, .btn-dark, .btn-primary, a.btn-gold, button.btn-gold {
-    background: linear-gradient(180deg, #EBCB70 0%, #BC8F2E 55%, #96701C 100%) !important;
-    color: #14100B !important; border: 1px solid #8A6418 !important; text-shadow: 0 1px 0 rgba(255,255,255,.35);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 0 #6B4E14, 0 12px 20px rgba(107,78,20,.35) !important;
+    background: linear-gradient(180deg, #EFD58F 0%, #C49A3C 55%, #8F6D1F 100%) !important;
+    color: #0F2F27 !important; border: 1px solid #86651C !important; text-shadow: 0 1px 0 rgba(255,255,255,.35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 0 #5A4410, 0 12px 20px rgba(107,78,20,.35) !important;
     transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
 }
 .btn-gold:hover, .btn-dark:hover, .btn-primary:hover { transform: translateY(-2px) !important; filter: brightness(1.06);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 0 #6B4E14, 0 16px 26px rgba(107,78,20,.4) !important; }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 0 #5A4410, 0 16px 26px rgba(107,78,20,.4) !important; }
 .btn-gold:active, .btn-dark:active, .btn-primary:active { transform: translateY(3px) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 #6B4E14, 0 4px 8px rgba(107,78,20,.35) !important; }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 #5A4410, 0 4px 8px rgba(107,78,20,.35) !important; }
 
 /* Jewel-tone 3D cards: collections cards, home trust boxes, product-page perks */
 .cat-card-item, .trust-item, .overview-perks-box .perk-item {
-    --a: 18,48,90; --b: 30,74,133; --c: 45,99,168; --edge: 8,24,48;
+    --a: 10,48,39; --b: 20,84,68; --c: 31,107,88; --edge: 4,24,20;
     position: relative; color: #fff !important; border: 1px solid rgba(255,255,255,.16) !important;
     background:
         linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 38%, rgba(0,0,0,0) 52%, rgba(0,0,0,.22) 100%),
@@ -39,9 +39,9 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(188,14
     transition: transform .22s ease, box-shadow .22s ease !important;
     transform: translateY(0);
 }
-.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 92,18,38; --b: 125,29,56; --c: 156,44,75; --edge: 44,8,18; }
-.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 11,64,52; --b: 20,97,77; --c: 31,125,101; --edge: 4,32,26; }
-.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4) { --a: 53,35,94; --b: 75,51,128; --c: 102,72,159; --edge: 26,16,50; }
+.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 92,18,38; --b: 122,30,43; --c: 150,45,62; --edge: 44,8,18; }
+.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 96,72,20; --b: 138,106,31; --c: 170,134,48; --edge: 48,34,8; }
+.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4) { --a: 12,52,60; --b: 20,84,92; --c: 31,110,118; --edge: 4,26,30; }
 .cat-card-item:hover, .trust-item:hover, .overview-perks-box .perk-item:hover {
     transform: translateY(-4px) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.28), 0 10px 0 rgb(var(--edge)), 0 26px 34px -8px rgba(var(--edge), .65) !important;
@@ -53,14 +53,14 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(188,14
 .trust-item span, .perk-text span { color: rgba(255,255,255,.92) !important; }
 
 /* Product cards and budget cards: raised ivory tiles with a gold edge */
-.card, .budget-card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(20,16,11,.28), 0 2px 0 #E6D6B0 !important; }
-.budget-card:hover, .card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(20,16,11,.40), 0 3px 0 #BC8F2E !important; }
+.card, .budget-card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(15,47,39,.28), 0 2px 0 #E4DABB !important; }
+.budget-card:hover, .card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(15,47,39,.40), 0 3px 0 #C49A3C !important; }
 
 /* Section heading accents and links */
-.eyebrow { color: #8A6418 !important; }
-a.view-all { border-color: #BC8F2E !important; }
-a.view-all:hover { background: #14100B !important; color: #F5D98A !important; border-color: #14100B !important; }
+.eyebrow { color: #86651C !important; }
+a.view-all { border-color: #C49A3C !important; }
+a.view-all:hover { background: #0F2F27 !important; color: #F0DC9C !important; border-color: #0F2F27 !important; }
 
 /* Footer: richer champagne with a bold gold top edge */
-#footer.footer, footer.footer, .footer { background: linear-gradient(180deg, #F5ECD5 0%, #EBDDB8 100%) !important; border-top: 3px solid #BC8F2E !important; }
+#footer.footer, footer.footer, .footer { background: linear-gradient(180deg, #F0EAD3 0%, #E6DEC0 100%) !important; border-top: 3px solid #C49A3C !important; }
 </style>
