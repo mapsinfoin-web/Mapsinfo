@@ -91,7 +91,7 @@
         height: 18px;
         padding: 0 5px;
         border-radius: 999px;
-        background: #7A1E2B;
+        background: #6B2140;
         color: #fff;
         font-size: 10px;
         font-weight: 700;
@@ -115,8 +115,8 @@
         max-width: calc(100vw - 28px);
         background: #ffffff;
         border-radius: 20px;
-        border: 1px solid #E4DABB;
-        box-shadow: 0 20px 50px rgba(14,59,49, .18), 0 6px 18px rgba(0, 0, 0, .06);
+        border: 1px solid #E3DDD0;
+        box-shadow: 0 20px 50px rgba(14,26,51, .18), 0 6px 18px rgba(0, 0, 0, .06);
         z-index: 2500;
         overflow: hidden;
         animation: notifFadeIn .22s ease-out forwards;
@@ -133,9 +133,9 @@
         align-items: center;
         justify-content: space-between;
         padding: 16px 20px 14px;
-        background: #0E3B31;
-        color: #FAF6EC;
-        border-bottom: 2px solid #C9A24B;
+        background: #0E1A33;
+        color: #F6F3EC;
+        border-bottom: 2px solid #D8BE8C;
     }
 
     .notif-head-title {
@@ -148,12 +148,12 @@
     }
 
     .notif-head-title i {
-        color: #C9A24B;
+        color: #D8BE8C;
         font-size: 15px;
     }
 
     .notif-unread-count {
-        background: #7A1E2B;
+        background: #6B2140;
         color: #fff;
         font-size: 10.5px;
         font-weight: 800;
@@ -192,7 +192,7 @@
         width: 5px;
     }
     .notif-list::-webkit-scrollbar-thumb {
-        background: #E4DABB;
+        background: #E3DDD0;
         border-radius: 999px;
     }
 
@@ -202,8 +202,8 @@
         gap: 14px;
         padding: 14px;
         border-radius: 14px;
-        background: #FAF6EC;
-        border: 1px solid #E4DABB;
+        background: #F6F3EC;
+        border: 1px solid #E3DDD0;
         margin-bottom: 10px;
         transition: transform .2s, box-shadow .2s, background .2s, border-color .2s;
         position: relative;
@@ -215,9 +215,9 @@
 
     .notif-card:hover {
         background: #ffffff;
-        box-shadow: 0 6px 18px rgba(14,59,49, .08);
+        box-shadow: 0 6px 18px rgba(14,26,51, .08);
         transform: translateY(-1px);
-        border-color: #C9A24B;
+        border-color: #D8BE8C;
     }
 
     .notif-card.is-read {
@@ -244,12 +244,12 @@
         color: #047857;
     }
     .notif-type-collection .notif-icon-box {
-        background: #F0EAD3;
-        color: #5A4410;
+        background: #EFEBE2;
+        color: #57431F;
     }
     .notif-type-sale .notif-icon-box {
         background: #fee2e2;
-        color: #7A1E2B;
+        color: #6B2140;
     }
     .notif-type-info .notif-icon-box {
         background: #f1f5f9;
@@ -279,13 +279,13 @@
     }
 
     .notif-pill-restock { background: #d1fae5; color: #047857; }
-    .notif-pill-collection { background: #F0EAD3; color: #0E3B31; }
-    .notif-pill-sale { background: #fee2e2; color: #7A1E2B; }
-    .notif-pill-info { background: #E4DABB; color: #0E3B31; }
+    .notif-pill-collection { background: #EFEBE2; color: #0E1A33; }
+    .notif-pill-sale { background: #fee2e2; color: #6B2140; }
+    .notif-pill-info { background: #E3DDD0; color: #0E1A33; }
 
     .notif-time {
         font-size: 11px;
-        color: #4E5A52;
+        color: #4D5568;
         margin-left: auto;
     }
 
@@ -293,7 +293,7 @@
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #7A1E2B;
+        background: #6B2140;
         display: inline-block;
         flex-shrink: 0;
     }
@@ -301,7 +301,7 @@
     .notif-title {
         font-size: 13.5px;
         font-weight: 700;
-        color: #0E3B31;
+        color: #0E1A33;
         margin: 2px 0 4px;
         line-height: 1.35;
         text-transform: capitalize;
@@ -309,7 +309,7 @@
 
     .notif-desc {
         font-size: 12px;
-        color: #4E5A52;
+        color: #4D5568;
         line-height: 1.5;
         margin: 0 0 8px;
         word-break: break-word;
@@ -321,8 +321,8 @@
         gap: 6px;
         font-size: 11.5px;
         font-weight: 700;
-        color: #0E3B31;
-        background: #F0EAD3;
+        color: #0E1A33;
+        background: #EFEBE2;
         padding: 4px 10px;
         border-radius: 8px;
         text-decoration: none;
@@ -335,8 +335,8 @@
     }
 
     .notif-link-btn:hover {
-        background: #C9A24B;
-        color: #0E3B31;
+        background: #D8BE8C;
+        color: #0E1A33;
     }
 
     .notif-link-btn:hover i {
@@ -353,8 +353,8 @@
         width: 48px;
         height: 48px;
         border-radius: 50%;
-        background: #F0EAD3;
-        color: #4E5A52;
+        background: #EFEBE2;
+        color: #4D5568;
         display: grid;
         place-items: center;
         margin: 0 auto 12px;
@@ -364,7 +364,7 @@
     .notif-empty-title {
         font-size: 14.5px;
         font-weight: 700;
-        color: #0E3B31;
+        color: #0E1A33;
         margin-bottom: 4px;
         text-transform: capitalize;
     }
@@ -380,11 +380,11 @@
     .notif-foot {
         text-align: center;
         padding: 10px 16px;
-        background: #FAF6EC;
-        border-top: 1px solid #E4DABB;
+        background: #F6F3EC;
+        border-top: 1px solid #E3DDD0;
         font-size: 11px;
         font-weight: 600;
-        color: #4E5A52;
+        color: #4D5568;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -392,7 +392,7 @@
     }
 
     .notif-foot i {
-        color: #C9A24B;
+        color: #D8BE8C;
     }
 
     @media (max-width: 640px) {

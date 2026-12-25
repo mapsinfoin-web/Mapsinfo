@@ -2,31 +2,31 @@
 <style id="luxe-theme">
 /* ===== MAPSCART "Ultra Luxe" theme: deep jewel tones, antique gold, ivory, 3D buttons and cards. Loaded last on every page. ===== */
 :root {
-    --brand: #C9A24B; --accent: #C9A24B; --blue: #A07A28;
-    --ink: #0E3B31; --navy: #0E3B31; --text: #0E3B31; --muted: #4E5A52;
-    --bg: #FAF6EC; --soft: #F0EAD3; --secondary: #F0EAD3; --line: #E4DABB; --red: #7A1E2B;
-    --gold-hi: #EAD28A; --gold: #C9A24B; --gold-lo: #86651C;
+    --brand: #D8BE8C; --accent: #D8BE8C; --blue: #B89E68;
+    --ink: #0E1A33; --navy: #0E1A33; --text: #0E1A33; --muted: #4D5568;
+    --bg: #F6F3EC; --soft: #EFEBE2; --secondary: #EFEBE2; --line: #E3DDD0; --red: #6B2140;
+    --gold-hi: #E6D3A6; --gold: #D8BE8C; --gold-lo: #7D6436;
 }
-body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(201,162,75,.10), rgba(201,162,75,0)); background-repeat: no-repeat; }
+body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(216,190,140,.10), rgba(216,190,140,0)); background-repeat: no-repeat; }
 
 /* Header: ivory with a fine gold edge */
-.header, header.header, header#header { border-bottom: 1px solid #D3BC7A !important; box-shadow: 0 6px 18px -8px rgba(14,59,49,.25) !important; }
+.header, header.header, header#header { border-bottom: 1px solid #D2BE90 !important; box-shadow: 0 6px 18px -8px rgba(14,26,51,.25) !important; }
 
 /* Gold 3D buttons */
 .btn-gold, .btn-dark, .btn-primary, a.btn-gold, button.btn-gold {
-    background: linear-gradient(180deg, #EFD58F 0%, #C9A24B 55%, #8F6D1F 100%) !important;
-    color: #0E3B31 !important; border: 1px solid #86651C !important; text-shadow: 0 1px 0 rgba(255,255,255,.35);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 0 #5A4410, 0 12px 20px rgba(107,78,20,.35) !important;
+    background: linear-gradient(180deg, #EBDAB2 0%, #D8BE8C 55%, #8C7440 100%) !important;
+    color: #0E1A33 !important; border: 1px solid #7D6436 !important; text-shadow: 0 1px 0 rgba(255,255,255,.35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 0 #57431F, 0 12px 20px rgba(107,78,20,.35) !important;
     transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
 }
 .btn-gold:hover, .btn-dark:hover, .btn-primary:hover { transform: translateY(-2px) !important; filter: brightness(1.06);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 0 #5A4410, 0 16px 26px rgba(107,78,20,.4) !important; }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 0 #57431F, 0 16px 26px rgba(107,78,20,.4) !important; }
 .btn-gold:active, .btn-dark:active, .btn-primary:active { transform: translateY(3px) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 #5A4410, 0 4px 8px rgba(107,78,20,.35) !important; }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 #57431F, 0 4px 8px rgba(107,78,20,.35) !important; }
 
 /* Jewel-tone 3D cards: collections cards, home trust boxes, product-page perks */
 .cat-card-item, .trust-item, .overview-perks-box .perk-item {
-    --a: 14,59,49; --b: 22,86,70; --c: 31,107,88; --edge: 6,30,25;
+    --a: 14,26,51; --b: 30,54,102; --c: 36,69,127; --edge: 6,12,28;
     position: relative; color: #fff !important; border: 1px solid rgba(255,255,255,.16) !important;
     background:
         linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 38%, rgba(0,0,0,0) 52%, rgba(0,0,0,.22) 100%),
@@ -39,9 +39,9 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(201,16
     transition: transform .22s ease, box-shadow .22s ease !important;
     transform: translateY(0);
 }
-.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 92,18,38; --b: 122,30,43; --c: 150,45,62; --edge: 44,8,18; }
-.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 96,72,20; --b: 138,106,31; --c: 170,134,48; --edge: 48,34,8; }
-.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4) { --a: 12,52,60; --b: 20,84,92; --c: 31,110,118; --edge: 4,26,30; }
+.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 70,20,50; --b: 107,33,64; --c: 134,48,82; --edge: 36,8,24; }
+.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 15,60,80; --b: 24,93,120; --c: 36,120,150; --edge: 6,28,40; }
+.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4) { --a: 40,52,80; --b: 62,80,120; --c: 84,104,150; --edge: 18,24,40; }
 .cat-card-item:hover, .trust-item:hover, .overview-perks-box .perk-item:hover {
     transform: translateY(-4px) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.28), 0 10px 0 rgb(var(--edge)), 0 26px 34px -8px rgba(var(--edge), .65) !important;
@@ -53,34 +53,55 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(201,16
 .trust-item span, .perk-text span { color: rgba(255,255,255,.92) !important; }
 
 /* Product cards and budget cards: raised ivory tiles with a gold edge */
-.card, .budget-card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(14,59,49,.28), 0 2px 0 #E4DABB !important; }
-.budget-card:hover, .card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(14,59,49,.40), 0 3px 0 #C9A24B !important; }
+.card, .budget-card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(14,26,51,.28), 0 2px 0 #E3DDD0 !important; }
+.budget-card:hover, .card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(14,26,51,.40), 0 3px 0 #D8BE8C !important; }
 
 /* Section heading accents and links */
-.eyebrow { color: #86651C !important; }
-a.view-all { border-color: #C9A24B !important; }
-a.view-all:hover { background: #0E3B31 !important; color: #F0DC9C !important; border-color: #0E3B31 !important; }
+.eyebrow { color: #7D6436 !important; }
+a.view-all { border-color: #D8BE8C !important; }
+a.view-all:hover { background: #0E1A33 !important; color: #EFE0BD !important; border-color: #0E1A33 !important; }
 
 /* Footer: richer champagne with a bold gold top edge */
-#footer.footer, footer.footer, .footer { background: linear-gradient(180deg, #F0EAD3 0%, #E6DEC0 100%) !important; border-top: 3px solid #C9A24B !important; }
+#footer.footer, footer.footer, .footer { background: linear-gradient(180deg, #EFEBE2 0%, #E4DED0 100%) !important; border-top: 3px solid #D8BE8C !important; }
 
 /* ===== Header like the admin bar: dark bar, logo on a cream badge, cream menu text, gold accents ===== */
 html body .header, html body header.header, html body header#header.header, html body .header.scrolled, html body header#header.header.scrolled, html body.home-warm-theme header#header.header, html body.home-warm-theme header#header.header.scrolled {
-    background: #0E3B31 !important; border-top: 1px solid #C9A24B !important; border-bottom: 2px solid #C9A24B !important;
+    background: #0E1A33 !important; border-top: 1px solid #D8BE8C !important; border-bottom: 2px solid #D8BE8C !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 8px 22px -10px rgba(0,0,0,.55) !important;
 }
 html body .header .logo img.logo-text, .header .logo-text {
     background: #FDFAF4; padding: 4px 12px; box-sizing: content-box; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.35);
 }
-html body .header .actions .icon-btn, .header .icon-btn, .header .nav-toggle, .header .nav-toggle i { color: #F0EAD3 !important; }
-html body .header .icon-btn:hover { background: rgba(255,255,255,.12) !important; color: #EAD28A !important; }
+html body .header .actions .icon-btn, .header .icon-btn, .header .nav-toggle, .header .nav-toggle i { color: #EFEBE2 !important; }
+html body .header .icon-btn:hover { background: rgba(255,255,255,.12) !important; color: #E6D3A6 !important; }
 @media (min-width: 1101px) {
     html body .header .logo img.logo-text, html body .header .logo-text { height: 52px !important; max-width: 200px !important; }
-    html body .header .nav .nav-link { color: #F0EAD3 !important; }
+    html body .header .nav .nav-link { color: #EFEBE2 !important; }
     html body .header .nav .nav-link:hover, html body .header .nav .nav-link.active, html body .header .nav .nav-item:hover > .nav-link, html body .header .nav .has-megamenu:hover > .nav-link, html body .header .nav .has-megamenu.dropdown-open > .nav-link {
-        background: rgba(255,255,255,.12) !important; color: #EAD28A !important; }
-    html body .header .nav .nav-link.highlight-nav { background: rgba(201,162,75,.20) !important; border: 1px solid #C9A24B !important; color: #F0DC9C !important; }
+        background: rgba(255,255,255,.12) !important; color: #E6D3A6 !important; }
+    html body .header .nav .nav-link.highlight-nav { background: rgba(216,190,140,.20) !important; border: 1px solid #D8BE8C !important; color: #EFE0BD !important; }
     html body .header .nav .nav-link.sale { color: #F4B8C2 !important; }
     .header .nav .nav-arrow, .header .nav .nav-sparkle { color: inherit; }
+}
+
+/* Laptop widths: keep the logo badge, menu and search box from squeezing each other */
+@media (min-width: 1101px) and (max-width: 1340px) {
+    html body .header .logo img.logo-text, html body .header .logo-text { height: 40px !important; max-width: 150px !important; padding: 3px 8px !important; }
+    html body .header .nav .nav-link { padding: 5px 6px !important; font-size: 12px !important; }
+    html body .header .search { flex: 1 1 150px !important; min-width: 140px !important; max-width: 190px !important; }
+    html body .header .search input { font-size: 12px !important; }
+}
+@media (min-width: 1101px) and (max-width: 1230px) {
+    html body .header .nav .nav-link { padding: 5px 4px !important; font-size: 11.5px !important; }
+    html body .header .search { min-width: 125px !important; }
+    html body .header .sale-badge { display: none !important; }
+}
+
+/* Tablet and phone: a slimmer logo badge */
+@media (max-width: 1100px) {
+    html body .header .logo img.logo-text, html body .header .logo-text { height: 40px !important; max-width: 150px !important; padding: 3px 8px !important; }
+}
+@media (max-width: 480px) {
+    html body .header .logo img.logo-text, html body .header .logo-text { height: 32px !important; max-width: 120px !important; padding: 2px 6px !important; border-radius: 9px; }
 }
 </style>

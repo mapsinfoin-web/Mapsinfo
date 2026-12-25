@@ -90,14 +90,14 @@
 
     <style>
         :root {
-            --navy: #0E3B31; --navy-2: #0A2B24; --blue: #A07A28; --brand: #C9A24B; --accent: #C9A24B; --secondary: #F0EAD3;
-            --ink: #0E3B31; --text: #0E3B31; --muted: #4E5A52; --bg: #FAF6EC; --soft: #F0EAD3;
-            --line: #E4DABB; --red: #7A1E2B; --radius: 18px;
-            --shadow: 0 10px 30px rgba(14,59,49, .08); --shadow-lg: 0 20px 50px rgba(14,59,49, .16);
+            --navy: #0E1A33; --navy-2: #0A1226; --blue: #B89E68; --brand: #D8BE8C; --accent: #D8BE8C; --secondary: #EFEBE2;
+            --ink: #0E1A33; --text: #0E1A33; --muted: #4D5568; --bg: #F6F3EC; --soft: #EFEBE2;
+            --line: #E3DDD0; --red: #6B2140; --radius: 18px;
+            --shadow: 0 10px 30px rgba(14,26,51, .08); --shadow-lg: 0 20px 50px rgba(14,26,51, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #FAF6EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F6F3EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
 
         .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
@@ -108,8 +108,8 @@
 
         /* Page Hero Header */
         .faq-hero {
-            background: linear-gradient(180deg, #E6DEC0 0%, #E3D0A2 100%);
-            border-bottom: 1.5px solid #C9B67C;
+            background: linear-gradient(180deg, #E4DED0 0%, #E3D0A2 100%);
+            border-bottom: 1.5px solid #C9B88C;
             padding: 20px 20px 36px;
             text-align: center;
         }
@@ -122,8 +122,8 @@
             align-items: center;
             gap: 8px;
             background: #FFFFFF;
-            border: 1px solid #C9A24B;
-            color: #0E3B31;
+            border: 1px solid #D8BE8C;
+            color: #0E1A33;
             padding: 5px 14px;
             border-radius: 999px;
             font-size: 11.5px;
@@ -205,15 +205,15 @@
             gap: 6px;
         }
         .faq-filter-btn:hover {
-            border-color: #C9A24B;
-            color: #0E3B31;
-            background: #F0EAD3;
+            border-color: #D8BE8C;
+            color: #0E1A33;
+            background: #EFEBE2;
         }
         .faq-filter-btn.active {
-            background: #C9A24B;
-            color: #0E3B31;
-            border-color: #C9A24B;
-            box-shadow: 0 4px 12px rgba(201,162,75, 0.26);
+            background: #D8BE8C;
+            color: #0E1A33;
+            border-color: #D8BE8C;
+            box-shadow: 0 4px 12px rgba(216,190,140, 0.26);
         }
 
         /* FAQ Content Container */
@@ -251,12 +251,12 @@
             overflow: hidden;
         }
         .faq-item:hover {
-            border-color: #C9A24B;
-            box-shadow: 0 4px 16px rgba(14,59,49, 0.06);
+            border-color: #D8BE8C;
+            box-shadow: 0 4px 16px rgba(14,26,51, 0.06);
         }
         .faq-item.active {
-            border-color: #C9A24B;
-            box-shadow: 0 6px 20px rgba(14,59,49, 0.08);
+            border-color: #D8BE8C;
+            box-shadow: 0 6px 20px rgba(14,26,51, 0.08);
         }
         .faq-question {
             width: 100%;
@@ -284,8 +284,8 @@
             width: 24px;
             height: 24px;
             border-radius: 50%;
-            background: #F0EAD3;
-            color: #0E3B31;
+            background: #EFEBE2;
+            color: #0E1A33;
             font-size: 11px;
             font-weight: 800;
             display: grid;
@@ -296,8 +296,8 @@
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            background: #F0EAD3;
-            color: #0E3B31;
+            background: #EFEBE2;
+            color: #0E1A33;
             display: grid;
             place-items: center;
             font-size: 12px;
@@ -306,8 +306,8 @@
         }
         .faq-item.active .faq-toggle-icon {
             transform: rotate(180deg);
-            background: #C9A24B;
-            color: #0E3B31;
+            background: #D8BE8C;
+            color: #0E1A33;
         }
         .faq-answer {
             max-height: 0;

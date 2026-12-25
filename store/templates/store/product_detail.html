@@ -41,14 +41,14 @@
 
     <style>
         :root {
-            --navy: #0E3B31; --navy-2: #0A2B24; --blue: #A07A28; --brand: #C9A24B; --accent: #C9A24B; --secondary: #F0EAD3;
-            --ink: #0E3B31; --text: #0E3B31; --muted: #4E5A52; --bg: #FAF6EC; --soft: #F0EAD3;
-            --line: #E4DABB; --red: #7A1E2B; --radius: 18px;
-            --shadow: 0 10px 30px rgba(14,59,49, .08); --shadow-lg: 0 20px 50px rgba(14,59,49, .16);
+            --navy: #0E1A33; --navy-2: #0A1226; --blue: #B89E68; --brand: #D8BE8C; --accent: #D8BE8C; --secondary: #EFEBE2;
+            --ink: #0E1A33; --text: #0E1A33; --muted: #4D5568; --bg: #F6F3EC; --soft: #EFEBE2;
+            --line: #E3DDD0; --red: #6B2140; --radius: 18px;
+            --shadow: 0 10px 30px rgba(14,26,51, .08); --shadow-lg: 0 20px 50px rgba(14,26,51, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #FAF6EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #F6F3EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
@@ -390,9 +390,9 @@
         .alert.success { background: #dcfce7; color: #166534; }
 
         /* Buttons & Gallery Actions */
-        .btn { display: block; width: 100%; padding: 16px; text-align: center; border-radius: 14px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; transition: all .25s ease; border: 2px solid #C9A24B; box-sizing: border-box; }
-        .btn-add { background: #C9A24B; color: #0E3B31; }
-        .btn-add:hover { background: #A07A28; border-color: #A07A28; color: #0E3B31; transform: translateY(-2px); }
+        .btn { display: block; width: 100%; padding: 16px; text-align: center; border-radius: 14px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; transition: all .25s ease; border: 2px solid #D8BE8C; box-sizing: border-box; }
+        .btn-add { background: #D8BE8C; color: #0E1A33; }
+        .btn-add:hover { background: #B89E68; border-color: #B89E68; color: #0E1A33; transform: translateY(-2px); }
         .btn-buy { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #fff; border: 2px solid #b45309; }
         .btn-buy:hover { background: linear-gradient(135deg, #b45309 0%, #92400e 100%); border-color: #92400e; transform: translateY(-2px); }
         .btn.disabled { background: var(--soft); border-color: var(--soft); color: var(--muted); cursor: not-allowed; transform: none; }
@@ -439,16 +439,16 @@
             font-size: 16px;
         }
         .gallery-actions-btns .btn-add {
-            background: #C9A24B;
-            color: #0E3B31;
-            border: 2px solid #C9A24B;
-            box-shadow: 0 4px 14px rgba(201,162,75, .24);
+            background: #D8BE8C;
+            color: #0E1A33;
+            border: 2px solid #D8BE8C;
+            box-shadow: 0 4px 14px rgba(216,190,140, .24);
         }
         .gallery-actions-btns .btn-add:hover {
-            background: #A07A28;
-            border-color: #A07A28;
-            color: #0E3B31;
-            box-shadow: 0 6px 20px rgba(201,162,75, .35);
+            background: #B89E68;
+            border-color: #B89E68;
+            color: #0E1A33;
+            box-shadow: 0 6px 20px rgba(216,190,140, .35);
             transform: translateY(-2px);
         }
         .gallery-actions-btns .btn-buy {
@@ -511,11 +511,11 @@
         /* ===== Progressive Tiered Bundle Box ===== */
         .tiered-bundle-container {
             background: #FFFFFF;
-            border: 1.5px solid #E4DABB;
+            border: 1.5px solid #E3DDD0;
             border-radius: 16px;
             padding: 16px;
             margin: 16px 0;
-            box-shadow: 0 4px 18px rgba(14,59,49, 0.05);
+            box-shadow: 0 4px 18px rgba(14,26,51, 0.05);
             box-sizing: border-box;
             width: 100%;
         }
@@ -527,8 +527,8 @@
             flex-wrap: wrap;
         }
         .tiered-bundle-badge {
-            background: #0E3B31;
-            color: #C9A24B;
+            background: #0E1A33;
+            color: #D8BE8C;
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.6px;
@@ -572,14 +572,14 @@
             user-select: none;
         }
         .tier-card:hover {
-            border-color: #C9A24B;
+            border-color: #D8BE8C;
             transform: translateY(-2px);
-            box-shadow: 0 6px 14px rgba(201,162,75, 0.22);
+            box-shadow: 0 6px 14px rgba(216,190,140, 0.22);
         }
         .tier-card.active {
-            border-color: #C9A24B;
-            background: #F0EAD3;
-            box-shadow: 0 0 0 2px #C9A24B, 0 6px 16px rgba(14,59,49, 0.12);
+            border-color: #D8BE8C;
+            background: #EFEBE2;
+            box-shadow: 0 0 0 2px #D8BE8C, 0 6px 16px rgba(14,26,51, 0.12);
         }
         .tier-card.popular {
             border-color: #f59e0b;
@@ -621,9 +621,9 @@
             transition: all 0.2s;
         }
         .tier-card.active .tier-radio-circle {
-            background: #C9A24B;
-            border-color: #C9A24B;
-            color: #0E3B31;
+            background: #D8BE8C;
+            border-color: #D8BE8C;
+            color: #0E1A33;
         }
         .tier-card.popular.active .tier-radio-circle {
             background: #d97706;
@@ -639,7 +639,7 @@
         .tier-price {
             font-size: 15px;
             font-weight: 800;
-            color: #0E3B31;
+            color: #0E1A33;
             margin-bottom: 3px;
         }
         .tier-card.popular .tier-price {
@@ -787,7 +787,7 @@
     
 
         /* ===== SITE CHROME: announcement bar, header, footer (shared on every page) ===== */
-        :root { --brand: #C9A24B; --blue: #A07A28; --accent: #C9A24B; --secondary: #F0EAD3; --soft: #F0EAD3; --soft-2: #E4DABB; --line: #E4DABB; --ink: #0E3B31; --text: #0E3B31; --muted: #4E5A52; --red: #7A1E2B; --navy: #0E3B31; --navy-2: #0A2B24; --shadow-lg: 0 20px 50px rgba(14,59,49, .16); }
+        :root { --brand: #D8BE8C; --blue: #B89E68; --accent: #D8BE8C; --secondary: #EFEBE2; --soft: #EFEBE2; --soft-2: #E3DDD0; --line: #E3DDD0; --ink: #0E1A33; --text: #0E1A33; --muted: #4D5568; --red: #6B2140; --navy: #0E1A33; --navy-2: #0A1226; --shadow-lg: 0 20px 50px rgba(14,26,51, .16); }
         .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
         .announce-track { display: inline-flex; gap: 60px; padding: 10px 0; animation: marquee 28s linear infinite; }
         .announce:hover .announce-track { animation-play-state: paused; }
@@ -817,8 +817,8 @@
         .nav-toggle { display: none; }
         .footer {
             margin-top: 80px;
-            background: #C9A24B;
-            color: #0E3B31;
+            background: #D8BE8C;
+            color: #0E1A33;
             border-top: 1px solid rgba(100, 160, 210, 0.30);
             position: relative;
         }
@@ -828,7 +828,7 @@
         .socials { display: flex; gap: 10px; }
         .socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(30, 58, 95, 0.30); display: grid; place-items: center; transition: all .3s; }
         .socials a:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); transform: translateY(-3px); }
-        .fcol h4 { color: #0E3B31; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
+        .fcol h4 { color: #0E1A33; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
         .fcol a { display: block; margin-bottom: 12px; font-size: 14.5px; font-weight: 300; transition: color .2s, padding .2s; }
         .fcol a:hover { color: var(--accent); padding-left: 5px; }
         .footer-bottom { border-top: 1px solid rgba(100, 160, 210, 0.25); padding: 26px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
@@ -1534,10 +1534,10 @@
 
         /* ===== Complete The Look / Cross-Sell Card ===== */
         .complete-look-card {
-            background: linear-gradient(135deg, #FFFFFF 0%, #FAF6EC 100%);
-            border: 1.5px solid #E4DABB;
+            background: linear-gradient(135deg, #FFFFFF 0%, #F6F3EC 100%);
+            border: 1.5px solid #E3DDD0;
             border-radius: 18px;
-            box-shadow: 0 8px 24px rgba(14,59,49, .08);
+            box-shadow: 0 8px 24px rgba(14,26,51, .08);
             padding: 20px;
             margin: 22px 0 24px;
             position: relative;
@@ -1700,8 +1700,8 @@
             color: #15803D;
         }
         .combo-add-btn {
-            background: #C9A24B;
-            color: #0E3B31;
+            background: #D8BE8C;
+            color: #0E1A33;
             font-size: 13.5px;
             font-weight: 700;
             padding: 12px 20px;
@@ -1711,13 +1711,13 @@
             gap: 8px;
             text-decoration: none;
             transition: all .25s ease;
-            box-shadow: 0 4px 14px rgba(201,162,75, .24);
+            box-shadow: 0 4px 14px rgba(216,190,140, .24);
         }
         .combo-add-btn:hover {
-            background: #A07A28;
+            background: #B89E68;
             transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(201,162,75, .35);
-            color: #0E3B31;
+            box-shadow: 0 6px 18px rgba(216,190,140, .35);
+            color: #0E1A33;
         }
 
         /* ===== Sticky Mobile Bottom Bar ===== */
@@ -2023,22 +2023,22 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: #C9A24B;
-            color: #0E3B31 !important;
+            background: #D8BE8C;
+            color: #0E1A33 !important;
             font-size: 13.5px;
             font-weight: 700;
             padding: 10px 22px;
             border-radius: 12px;
             text-decoration: none;
-            border: 1px solid #C9A24B;
+            border: 1px solid #D8BE8C;
             cursor: pointer;
-            box-shadow: 0 3px 12px rgba(14,59,49, 0.14);
+            box-shadow: 0 3px 12px rgba(14,26,51, 0.14);
             transition: all .2s ease;
         }
         .write-review-btn:hover {
-            background: #A07A28;
+            background: #B89E68;
             transform: translateY(-1px);
-            box-shadow: 0 5px 16px rgba(14,59,49, 0.22);
+            box-shadow: 0 5px 16px rgba(14,26,51, 0.22);
         }
 
         /* Overview Card */
@@ -2176,9 +2176,9 @@
 
         /* Perk boxes: colourful like the Collections cards */
         .overview-perks-box .perk-item { padding: 10px 12px; border-radius: 12px; color: #fff; align-items: center; }
-        .overview-perks-box .perk-item:nth-child(3n+1) { background: linear-gradient(135deg, #0E3B31 0%, #165646 55%, #1F6B58 100%); }
-        .overview-perks-box .perk-item:nth-child(3n+2) { background: linear-gradient(135deg, #5A1522 0%, #7A1E2B 55%, #9C2C40 100%); }
-        .overview-perks-box .perk-item:nth-child(3n+3) { background: linear-gradient(135deg, #604814 0%, #8A6A1F 55%, #AA8630 100%); }
+        .overview-perks-box .perk-item:nth-child(3n+1) { background: linear-gradient(135deg, #0E1A33 0%, #1E3666 55%, #24457F 100%); }
+        .overview-perks-box .perk-item:nth-child(3n+2) { background: linear-gradient(135deg, #461432 0%, #6B2140 55%, #862F52 100%); }
+        .overview-perks-box .perk-item:nth-child(3n+3) { background: linear-gradient(135deg, #0F3C50 0%, #185D78 55%, #247896 100%); }
         .overview-perks-box .perk-icon { background: rgba(255,255,255,.2); color: #fff; border: 1px solid rgba(255,255,255,.35); }
         .overview-perks-box .perk-text strong { color: #fff; }
         .overview-perks-box .perk-text span { color: rgba(255,255,255,.92); }
@@ -2349,9 +2349,9 @@
             width: 40px;
             height: 40px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #0E3B31 0%, #443E35 100%);
-            color: #C9A24B;
-            border: 1px solid #C9A24B;
+            background: linear-gradient(135deg, #0E1A33 0%, #443E35 100%);
+            color: #D8BE8C;
+            border: 1px solid #D8BE8C;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -2644,18 +2644,18 @@
         .submit-review-btn {
             width: 100%;
             padding: 13px;
-            background: #C9A24B;
-            color: #0E3B31;
+            background: #D8BE8C;
+            color: #0E1A33;
             font-size: 14.5px;
             font-weight: 700;
-            border: 1px solid #C9A24B;
+            border: 1px solid #D8BE8C;
             border-radius: 12px;
             cursor: pointer;
             transition: all .2s ease;
-            box-shadow: 0 4px 14px rgba(14,59,49,0.16);
+            box-shadow: 0 4px 14px rgba(14,26,51,0.16);
         }
         .submit-review-btn:hover {
-            background: #A07A28;
+            background: #B89E68;
             transform: translateY(-1px);
         }
 
@@ -2982,7 +2982,7 @@
                 <a href="{% url 'store:collection_detail' product.category.slug %}" style="font-size: 12.5px; font-weight: 600; color: var(--navy); text-decoration: none;">{{ product.category.name }}</a>
                 {% endif %}
                 {% if product.primary_subcategory and product.primary_subcategory.slug and product.primary_subcategory != product.category %}
-                <a href="{% url 'store:collection_detail' product.primary_subcategory.slug %}" style="font-size: 11.5px; font-weight: 700; color: #0E3B31; background: #F0EAD3; border: 1px solid #E4DABB; padding: 2px 9px; border-radius: 999px; text-decoration: none;">{{ product.primary_subcategory.name }}</a>
+                <a href="{% url 'store:collection_detail' product.primary_subcategory.slug %}" style="font-size: 11.5px; font-weight: 700; color: #0E1A33; background: #EFEBE2; border: 1px solid #E3DDD0; padding: 2px 9px; border-radius: 999px; text-decoration: none;">{{ product.primary_subcategory.name }}</a>
                 {% endif %}
             </div>
             <h1 class="title">{{ product.title }}</h1>
@@ -2999,10 +2999,10 @@
                     <i class="fas fa-check-circle"></i> 100% Verified Buyers
                 </span>
                 {% else %}
-                <a href="#customer-reviews" class="rating-pill-link" style="display:inline-flex; align-items:center; gap:5px; background:#F0EAD3; color:#0E3B31; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:700; text-decoration:none; border:1px solid #C9A24B;">
-                    <i class="fas fa-sparkles" style="color:#C9A24B; font-size:11px;"></i>
+                <a href="#customer-reviews" class="rating-pill-link" style="display:inline-flex; align-items:center; gap:5px; background:#EFEBE2; color:#0E1A33; padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:700; text-decoration:none; border:1px solid #D8BE8C;">
+                    <i class="fas fa-sparkles" style="color:#D8BE8C; font-size:11px;"></i>
                     <span>New Product</span>
-                    <span style="color:#4E5A52; font-weight:500;">• Be the first to review</span>
+                    <span style="color:#4D5568; font-weight:500;">• Be the first to review</span>
                 </a>
                 {% endif %}
                 {% if rating_stats.photo_count > 0 %}
@@ -3269,9 +3269,9 @@
 
             <!-- Restock Alert Box (shown when product or selected colour is out of stock) -->
             <div id="restockAlertBox"
-                 style="{% if product.in_stock and not selected_color_obj %}display:none;{% elif product.in_stock and selected_color_obj.in_stock %}display:none;{% endif %} background:#F0EAD3; border:1.5px solid #C9B67C; border-radius:14px; padding:14px 16px; margin:14px 0 18px;">
-                <div style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#0E3B31; margin-bottom:8px;">
-                    <i class="fas fa-bell" style="color:#C9A24B;"></i>
+                 style="{% if product.in_stock and not selected_color_obj %}display:none;{% elif product.in_stock and selected_color_obj.in_stock %}display:none;{% endif %} background:#EFEBE2; border:1.5px solid #C9B88C; border-radius:14px; padding:14px 16px; margin:14px 0 18px;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#0E1A33; margin-bottom:8px;">
+                    <i class="fas fa-bell" style="color:#D8BE8C;"></i>
                     <span>Notify Me When Back in Stock</span>
                 </div>
                 <form id="restockAlertForm" onsubmit="submitRestockAlert(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin:0;">
@@ -3280,10 +3280,10 @@
                            value="{% if request.user.is_authenticated and request.user.email %}{{ request.user.email }}{% endif %}"
                            placeholder="Enter your email address"
                            required
-                           style="flex:1; min-width:190px; padding:10px 12px; border:1px solid #E4DABB; border-radius:10px; font-size:13.5px; color:#0E3B31; background:#fff;" />
+                           style="flex:1; min-width:190px; padding:10px 12px; border:1px solid #E3DDD0; border-radius:10px; font-size:13.5px; color:#0E1A33; background:#fff;" />
                     <button type="submit"
                             id="restockAlertBtn"
-                            style="padding:10px 18px; border:none; border-radius:10px; background:#C9A24B; color:#0E3B31; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
+                            style="padding:10px 18px; border:none; border-radius:10px; background:#D8BE8C; color:#0E1A33; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap;">
                         Notify Me
                     </button>
                 </form>
@@ -3344,8 +3344,8 @@
                                     <stop offset="100%" stop-color="#92400E"/>
                                 </linearGradient>
                                 <linearGradient id="mkNavyCore" x1="16" y1="16" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#0E3B31"/>
-                                    <stop offset="100%" stop-color="#0A2B24"/>
+                                    <stop offset="0%" stop-color="#0E1A33"/>
+                                    <stop offset="100%" stop-color="#0A1226"/>
                                 </linearGradient>
                             </defs>
                             <!-- Rosette / Seal Outer Ring -->
