@@ -25,7 +25,7 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(201,16
     box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 #5A4416, 0 4px 8px rgba(90,68,22,.35) !important; }
 
 /* Jewel-tone 3D cards: collections cards, home trust boxes, product-page perks */
-.cat-card-item, .trust-item, .overview-perks-box .perk-item {
+.cat-card-item, .trust-item, .budget-card, .unboxing-feature-card, .spec-item, .overview-perks-box .perk-item {
     --a: 12,62,50; --b: 20,92,73; --c: 31,115,92; --edge: 5,30,24;
     position: relative; color: #fff !important; border: 1px solid rgba(255,255,255,.16) !important;
     background:
@@ -39,10 +39,10 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(201,16
     transition: transform .22s ease, box-shadow .22s ease !important;
     transform: translateY(0);
 }
-.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 11,66,80; --b: 16,96,112; --c: 22,122,140; --edge: 4,32,40; }
-.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 94,17,56; --b: 134,26,72; --c: 165,42,96; --edge: 46,6,28; }
-.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4) { --a: 96,74,22; --b: 132,104,32; --c: 166,135,50; --edge: 48,36,10; }
-.cat-card-item:hover, .trust-item:hover, .overview-perks-box .perk-item:hover {
+.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .budget-card:nth-child(4n+2), .unboxing-feature-card:nth-child(4n+2), .spec-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 11,66,80; --b: 16,96,112; --c: 22,122,140; --edge: 4,32,40; }
+.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .budget-card:nth-child(4n+3), .unboxing-feature-card:nth-child(4n+3), .spec-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 94,17,56; --b: 134,26,72; --c: 165,42,96; --edge: 46,6,28; }
+.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4), .budget-card:nth-child(4n+4), .unboxing-feature-card:nth-child(4n+4), .spec-item:nth-child(4n+4) { --a: 96,74,22; --b: 132,104,32; --c: 166,135,50; --edge: 48,36,10; }
+.cat-card-item:hover, .trust-item:hover, .budget-card:hover, .unboxing-feature-card:hover, .spec-item:hover, .overview-perks-box .perk-item:hover {
     transform: translateY(-4px) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.28), 0 10px 0 rgb(var(--edge)), 0 26px 34px -8px rgba(var(--edge), .65) !important;
 }
@@ -53,8 +53,8 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(201,16
 .trust-item span, .perk-text span { color: rgba(255,255,255,.92) !important; }
 
 /* Product cards and budget cards: raised ivory tiles with a gold edge */
-.card, .budget-card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(10,61,60,.28), 0 2px 0 #E3DABF !important; }
-.budget-card:hover, .card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(10,61,60,.40), 0 3px 0 #C9A257 !important; }
+.card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(10,61,60,.28), 0 2px 0 #E3DABF !important; }
+.card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(10,61,60,.40), 0 3px 0 #C9A257 !important; }
 
 /* Section heading accents and links */
 .eyebrow { color: #86672A !important; }
@@ -104,4 +104,21 @@ html body .header .icon-btn:hover { background: rgba(255,255,255,.12) !important
 @media (max-width: 480px) {
     html body .header .logo img.logo-text, html body .header .logo-text { height: 32px !important; max-width: 120px !important; padding: 2px 6px !important; border-radius: 9px; }
 }
+
+/* Shop by budget: jewel-tone 3D cards like the collection cards (white text) */
+html body .budget-card { color: #fff !important; }
+html body .budget-card .budget-price { color: #FFF4D2 !important; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+html body .budget-card .budget-desc { color: rgba(255,255,255,.9) !important; }
+html body .budget-card .budget-cta, html body .budget-card .budget-cta i { color: #F0DDA4 !important; }
+html body .budget-card .budget-badge, html body .budget-card .budget-badge.luxury, html body .budget-card .budget-badge.hot {
+    background: rgba(255,255,255,.18) !important; color: #FFF4D2 !important; border: 1px solid rgba(255,255,255,.35); }
+html body .budget-card::before { display: none; }
+
+/* Any group of four boxes: unboxing features (Home) and jewellery specifications (product page) */
+html body .unboxing-feature-card, html body .spec-item { color: #fff !important; margin-bottom: 6px; }
+html body .unboxing-feature-card h4, html body .unboxing-feature-card h4 i { color: #FFF4D2 !important; }
+html body .unboxing-feature-card p { color: rgba(255,255,255,.9) !important; }
+html body .spec-item .spec-label, html body .spec-item .spec-hint { color: rgba(255,255,255,.85) !important; }
+html body .spec-item .spec-value { color: #FFF4D2 !important; }
+html body .spec-item .spec-icon { background: rgba(255,255,255,.18) !important; color: #F0DDA4 !important; border: 1px solid rgba(255,255,255,.35) !important; }
 </style>
