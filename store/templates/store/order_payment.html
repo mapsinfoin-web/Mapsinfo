@@ -14,10 +14,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         :root {
-            --navy: #0F2F27; --navy-2: #0A211B; --blue: #A07A28; --brand: #C49A3C; --accent: #C49A3C; --secondary: #F0EAD3;
-            --ink: #0F2F27; --text: #0F2F27; --muted: #4E5A52; --bg: #FAF6EC; --soft: #F0EAD3;
+            --navy: #0E3B31; --navy-2: #0A2B24; --blue: #A07A28; --brand: #C9A24B; --accent: #C9A24B; --secondary: #F0EAD3;
+            --ink: #0E3B31; --text: #0E3B31; --muted: #4E5A52; --bg: #FAF6EC; --soft: #F0EAD3;
             --line: #E4DABB; --red: #7A1E2B; --green: #1f9d63; --radius: 18px;
-            --shadow: 0 10px 30px rgba(15,47,39, .08); --container: 1100px;
+            --shadow: 0 10px 30px rgba(14,59,49, .08); --container: 1100px;
         }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #FAF6EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
@@ -31,10 +31,10 @@
         .logo img { height: 48px; width: auto; max-width: 100%; object-fit: contain; }
         .logo-text { height: 48px !important; }
         .nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-        .nav-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; white-space: nowrap; border: 1.5px solid #E4DABB; background: #fff; color: #0F2F27; transition: all .2s; }
-        .nav-btn:hover { border-color: #C49A3C; color: #0F2F27; background: #F0EAD3; transform: translateY(-1px); }
-        .nav-btn.primary { background: #C49A3C; border-color: #C49A3C; color: #0F2F27; }
-        .nav-btn.primary:hover { background: #A07A28; border-color: #A07A28; color: #0F2F27; }
+        .nav-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; white-space: nowrap; border: 1.5px solid #E4DABB; background: #fff; color: #0E3B31; transition: all .2s; }
+        .nav-btn:hover { border-color: #C9A24B; color: #0E3B31; background: #F0EAD3; transform: translateY(-1px); }
+        .nav-btn.primary { background: #C9A24B; border-color: #C9A24B; color: #0E3B31; }
+        .nav-btn.primary:hover { background: #A07A28; border-color: #A07A28; color: #0E3B31; }
 
         main { padding: 36px 0 70px; }
         h1 { font-family: 'Inter', sans-serif; font-size: 32px; font-weight: 700; color: var(--ink); margin: 0 0 6px; letter-spacing: -.6px; }
@@ -56,10 +56,10 @@
         .pay-card { text-align: center; position: sticky; top: 90px; }
         .pay-badge-bar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
         .pay-badge-secure { background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
-        .pay-badge-instant { background: #F0EAD3; color: #0F2F27; border: 1px solid #E4DABB; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+        .pay-badge-instant { background: #F0EAD3; color: #0E3B31; border: 1px solid #E4DABB; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
         .amount { font-size: 36px; font-weight: 800; color: var(--ink); margin: 8px 0 4px; }
         .method-strip { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 14px 0 20px; }
-        .method-chip { background: #F0EAD3; color: #0F2F27; font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 8px; border: 1px solid #E4DABB; display: inline-flex; align-items: center; gap: 5px; }
+        .method-chip { background: #F0EAD3; color: #0E3B31; font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 8px; border: 1px solid #E4DABB; display: inline-flex; align-items: center; gap: 5px; }
 
         .order-lines { list-style: none; margin: 0; padding: 0; }
         .order-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
@@ -69,8 +69,8 @@
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 16px 22px; text-align: center; border: none; border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all .2s; }
         .btn:hover:not(:disabled) { transform: translateY(-2px); }
         .btn:disabled { opacity: .65; cursor: not-allowed; }
-        .btn-navy { background: #C49A3C; color: #0F2F27; box-shadow: 0 6px 18px rgba(196,154,60, .28); }
-        .btn-navy:hover:not(:disabled) { background: #A07A28; color: #0F2F27; }
+        .btn-navy { background: #C9A24B; color: #0E3B31; box-shadow: 0 6px 18px rgba(201,162,75, .28); }
+        .btn-navy:hover:not(:disabled) { background: #A07A28; color: #0E3B31; }
         .hint { font-size: 13px; color: var(--muted); margin: 12px 0 0; line-height: 1.5; }
 
         @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .pay-card { position: static; order: -1; } h1 { font-size: 28px; } }
@@ -162,8 +162,8 @@
                 <div style="font-size: 13.5px; color: var(--muted);">Order {{ order.order_code }} &middot; MAPSCART</div>
 
                 <div class="method-strip">
-                    <span class="method-chip"><i class="fas fa-mobile-screen" style="color:#C49A3C;"></i> UPI</span>
-                    <span class="method-chip"><i class="fas fa-credit-card" style="color:#0F2F27;"></i> Cards</span>
+                    <span class="method-chip"><i class="fas fa-mobile-screen" style="color:#C9A24B;"></i> UPI</span>
+                    <span class="method-chip"><i class="fas fa-credit-card" style="color:#0E3B31;"></i> Cards</span>
                     <span class="method-chip"><i class="fas fa-building-columns" style="color:#047857;"></i> NetBanking</span>
                     <span class="method-chip"><i class="fas fa-wallet" style="color:#7c3aed;"></i> Wallets</span>
                 </div>
@@ -258,7 +258,7 @@
                                 email: "{{ order.email|escapejs }}",
                                 contact: "{{ order.mobile_number|escapejs }}"
                             },
-                            theme: { color: "#0F2F27" },
+                            theme: { color: "#0E3B31" },
                             handler: function (response) {
                                 payBtn.disabled = true;
                                 payBtn.textContent = 'Verifying payment…';

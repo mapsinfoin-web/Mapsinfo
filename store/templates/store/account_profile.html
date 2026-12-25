@@ -14,9 +14,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         :root {
-            --navy: #0F2F27; --navy-2: #0A211B; --blue: #A07A28; --brand: #C49A3C; --accent: #C49A3C; --ink: #0F2F27; --text: #0F2F27;
+            --navy: #0E3B31; --navy-2: #0A2B24; --blue: #A07A28; --brand: #C9A24B; --accent: #C9A24B; --ink: #0E3B31; --text: #0E3B31;
             --muted: #4E5A52; --bg: #FAF6EC; --soft: #F0EAD3; --line: #E4DABB; --red: #7A1E2B;
-            --green: #1f9d63; --shadow: 0 10px 30px rgba(15,47,39, .08); --container: 1280px;
+            --green: #1f9d63; --shadow: 0 10px 30px rgba(14,59,49, .08); --container: 1280px;
         }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #FAF6EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
@@ -29,13 +29,13 @@
         .page-head h1 { font-size: 30px; font-weight: 700; color: var(--ink); margin: 0 0 4px; letter-spacing: -.5px; }
         .sub { color: var(--muted); margin: 0; font-size: 14px; }
         .quick-links { display: flex; gap: 10px; flex-wrap: wrap; }
-        .pill-link { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid #E4DABB; font-size: 13.5px; font-weight: 600; color: #0F2F27; transition: .2s; }
-        .pill-link:hover { border-color: #C49A3C; background: #F0EAD3; }
+        .pill-link { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid #E4DABB; font-size: 13.5px; font-weight: 600; color: #0E3B31; transition: .2s; }
+        .pill-link:hover { border-color: #C9A24B; background: #F0EAD3; }
 
         .card { background: #fff; border: 1px solid #E4DABB; border-radius: 22px; box-shadow: var(--shadow); padding: 26px 28px; margin-bottom: 22px; }
         .profile-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
         .profile-id { display: flex; align-items: center; gap: 14px; }
-        .avatar-circle { width: 54px; height: 54px; border-radius: 50%; background: #C49A3C; color: #0F2F27; display: grid; place-items: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+        .avatar-circle { width: 54px; height: 54px; border-radius: 50%; background: #C9A24B; color: #0E3B31; display: grid; place-items: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
         .profile-name { font-size: 18px; font-weight: 700; color: var(--ink); margin: 0 0 2px; }
         .profile-meta { font-size: 13.5px; color: var(--muted); }
         .google-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #ecfdf5; color: #065f46; font-size: 12.5px; font-weight: 600; border: 1px solid #a7f3d0; }
@@ -56,7 +56,7 @@
         .field-error { color: var(--red); font-size: 12.5px; }
 
         .form-actions { margin-top: 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .btn-save { padding: 12px 26px; border-radius: 999px; border: none; background: #C49A3C; color: #0F2F27; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background .2s; }
+        .btn-save { padding: 12px 26px; border-radius: 999px; border: none; background: #C9A24B; color: #0E3B31; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background .2s; }
         .btn-save:hover { background: #A07A28; }
 
         @media (max-width: 640px) {

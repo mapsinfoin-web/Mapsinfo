@@ -16,9 +16,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         :root {
-            --navy: #0F2F27; --navy-2: #0A211B; --blue: #A07A28; --brand: #C49A3C; --accent: #C49A3C; --ink: #0F2F27; --text: #0F2F27;
+            --navy: #0E3B31; --navy-2: #0A2B24; --blue: #A07A28; --brand: #C9A24B; --accent: #C9A24B; --ink: #0E3B31; --text: #0E3B31;
             --muted: #4E5A52; --bg: #FAF6EC; --soft: #F0EAD3; --line: #E4DABB; --red: #7A1E2B;
-            --green: #1f9d63; --shadow: 0 10px 30px rgba(15,47,39, .08); --container: 1280px;
+            --green: #1f9d63; --shadow: 0 10px 30px rgba(14,59,49, .08); --container: 1280px;
         }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #FAF6EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
@@ -37,7 +37,7 @@
         .order-date { font-size: 13px; color: var(--muted); margin-top: 2px; }
         .badges { display: flex; flex-wrap: wrap; gap: 6px; }
         .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
-        .b-pending { background: #fef3c7; color: #92400e; } .b-confirmed, .b-accepted, .b-rtd { background: #F0EAD3; color: #0F2F27; }
+        .b-pending { background: #fef3c7; color: #92400e; } .b-confirmed, .b-accepted, .b-rtd { background: #F0EAD3; color: #0E3B31; }
         .b-shipped { background: #ede9fe; color: #5b21b6; } .b-delivered { background: #dcfce7; color: #166534; }
         .b-cancelled { background: var(--soft); color: var(--muted); }
         .p-wait { background: #fee2e2; color: #991b1b; } .p-verify { background: #fef3c7; color: #92400e; }
@@ -56,8 +56,8 @@
         .addr { font-size: 13.5px; color: var(--muted); line-height: 1.6; max-width: 480px; }
         .totals { text-align: right; font-size: 14px; }
         .totals .grand { font-size: 22px; font-weight: 800; color: var(--ink); }
-        .btn { display: inline-block; padding: 11px 22px; border-radius: 999px; background: #C49A3C; color: #0F2F27; font-size: 14px; font-weight: 700; margin-top: 10px; }
-        .btn:hover { background: #A07A28; color: #0F2F27; }
+        .btn { display: inline-block; padding: 11px 22px; border-radius: 999px; background: #C9A24B; color: #0E3B31; font-size: 14px; font-weight: 700; margin-top: 10px; }
+        .btn:hover { background: #A07A28; color: #0E3B31; }
         .cancel-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 8px; vertical-align: bottom; }
         .cancel-countdown { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
         .cancel-countdown.expired { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
@@ -97,14 +97,14 @@
             max-width: 250px;
             padding: 8px 12px;
             border-radius: 10px;
-            background: #0F2F27;
+            background: #0E3B31;
             color: #FAF6EC;
             font-size: 12px;
             font-weight: 500;
             line-height: 1.45;
             text-align: left;
             white-space: normal;
-            box-shadow: 0 10px 24px rgba(15,47,39, .24);
+            box-shadow: 0 10px 24px rgba(14,59,49, .24);
             opacity: 0;
             visibility: hidden;
             transform: translateY(4px);
@@ -118,7 +118,7 @@
             bottom: calc(100% + 4px);
             right: 22px;
             border: 6px solid transparent;
-            border-top-color: #0F2F27;
+            border-top-color: #0E3B31;
             opacity: 0;
             visibility: hidden;
             transform: translateY(4px);
@@ -138,7 +138,7 @@
     
 
         /* ===== SITE CHROME: announcement bar, header, footer (shared on every page) ===== */
-        :root { --brand: #C49A3C; --blue: #A07A28; --accent: #C49A3C; --secondary: #F0EAD3; --soft: #F0EAD3; --soft-2: #E4DABB; --line: #E4DABB; --ink: #0F2F27; --text: #0F2F27; --muted: #4E5A52; --red: #7A1E2B; --navy: #0F2F27; --navy-2: #0A211B; --shadow-lg: 0 20px 50px rgba(15,47,39, .16); }
+        :root { --brand: #C9A24B; --blue: #A07A28; --accent: #C9A24B; --secondary: #F0EAD3; --soft: #F0EAD3; --soft-2: #E4DABB; --line: #E4DABB; --ink: #0E3B31; --text: #0E3B31; --muted: #4E5A52; --red: #7A1E2B; --navy: #0E3B31; --navy-2: #0A2B24; --shadow-lg: 0 20px 50px rgba(14,59,49, .16); }
         .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
         .announce-track { display: inline-flex; gap: 60px; padding: 10px 0; animation: marquee 28s linear infinite; }
         .announce:hover .announce-track { animation-play-state: paused; }
