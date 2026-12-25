@@ -1017,6 +1017,7 @@ def checkout(request):
         'razorpay_key_id': getattr(settings, 'RAZORPAY_KEY_ID', ''),
     }
     from . import address as address_rules
+    from . import duty as duty_estimate
     ship_countries, address_cfg, phone_cfg, pin_map = address_rules.checkout_config()
     context.update({
         'ship_countries': [(c, address_rules.COUNTRY_RULES[c]['name']) for c in ship_countries],
@@ -1026,6 +1027,8 @@ def checkout(request):
         'phone_cfg_json': json.dumps(phone_cfg),
         'pin_map_json': json.dumps(pin_map),
         'ship_cfg_json': json.dumps(address_rules.shipping_config()),
+        'duty_cfg_json': json.dumps(duty_estimate.estimate_config()),
+        'cart_qty': sum(i.quantity for i in cart_items),
     })
 
     if request.method == 'POST':
@@ -1081,6 +1084,7 @@ def checkout(request):
         mobile_number, state, postal_code = addr['mobile_number'], addr['state'], addr['postal_code']
         ship_fee = address_rules.shipping_fee(addr['country_code'], final_total)      # 0 for India, or above the free-shipping limit
         charge_total = final_total + ship_fee
+        est_duty = duty_estimate.estimate_import_charges(addr['country_code'], final_total, sum(i.quantity for i in cart_items))   # shown only, NOT charged
 
         shipping_address = ', '.join(p for p in [flat_no, street_area, landmark] if p)
 
@@ -1160,6 +1164,7 @@ def checkout(request):
                     postal_code=postal_code,
                     amount_paid=charge_total,
                     shipping_fee=ship_fee,
+                    est_import_duty=est_duty,
                     discount_amount=pricing['discount'] + coupon_discount,
                     coupon_code=coupon_obj.code if coupon_obj else '',
                     coupon_discount=coupon_discount,

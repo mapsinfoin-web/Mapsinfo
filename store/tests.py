@@ -2204,3 +2204,44 @@ class OrderAddRemovedTests(TestCase):
         c = Client(); c.force_login(admin)
         self.assertEqual(c.get('/admin/store/order/add/').status_code, 403)
         self.assertNotContains(c.get('/admin/store/order/'), 'Add order')
+
+
+class ImportDutyEstimateTests(TestCase):
+    """The duty/VAT line is an estimate only: it is saved on the order but never added to what is charged."""
+
+    def test_india_has_no_estimate(self):
+        from store.duty import estimate_import_charges
+        self.assertEqual(estimate_import_charges('IN', Decimal('1000'), 1), Decimal('0.00'))
+
+    def test_uk_starting_vat(self):
+        from store.duty import estimate_import_charges
+        self.assertEqual(estimate_import_charges('GB', Decimal('1000'), 1), Decimal('200.00'))   # 20% VAT
+
+    def test_admin_row_overrides_and_can_switch_off(self):
+        from store.duty import estimate_import_charges
+        from store.models import ImportTaxRate
+        ImportTaxRate.objects.create(country_code='gb', duty_percent=Decimal('10'), tax_percent=Decimal('20'))
+        self.assertEqual(estimate_import_charges('GB', Decimal('1000'), 1), Decimal('320.00'))   # duty 100 + 20% of 1100
+        ImportTaxRate.objects.filter(country_code='GB').update(enabled=False)
+        self.assertEqual(estimate_import_charges('GB', Decimal('1000'), 1), Decimal('0.00'))
+
+    def test_flat_per_item_duty(self):
+        from store.duty import estimate_import_charges
+        from store.models import ImportTaxRate
+        ImportTaxRate.objects.create(country_code='DE', flat_per_item_usd=Decimal('3.50'), flat_limit_usd=Decimal('175'),
+                                     tax_percent=Decimal('0'))
+        self.assertEqual(estimate_import_charges('DE', Decimal('1000'), 2), Decimal('595.00'))   # 2 x 3.5 x 85
+
+    def test_checkout_saves_estimate_but_charges_only_goods_plus_shipping(self):
+        cat = Category.objects.create(name='Studs', slug='studs-duty')
+        prod = Product.objects.create(category=cat, title='Duty Studs', sku='DS-1', price=Decimal('300.00'), stock=9)
+        user = User.objects.create_user(username='dutybuyer', email='db@example.com', password='BuyerPass!1')
+        c = Client(); c.force_login(user)
+        c.post(reverse('store:add_cart', args=[prod.pk]))
+        data = {'full_name': 'Buyer', 'email': 'db@example.com', 'mobile_number': '07911123456', 'flat_no': '1',
+                'street_area': 'High St', 'landmark': '', 'city': 'London', 'state': '', 'postal_code': 'SW1A 1AA',
+                'country': 'GB', 'expected_total': '1575.00'}
+        self.assertEqual(c.post(reverse('store:checkout'), data).status_code, 302)
+        o = Order.objects.get()
+        self.assertEqual(o.amount_paid, Decimal('1575.00'))          # unchanged: goods + shipping only
+        self.assertEqual(o.est_import_duty, Decimal('60.00'))        # 20% of the 300 goods

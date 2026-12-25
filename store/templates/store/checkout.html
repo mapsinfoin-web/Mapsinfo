@@ -372,8 +372,15 @@
                         </div>
                         <p id="shippingNote" style="display:none;margin:-4px 0 10px;font-size:12px;color:var(--muted);"></p>
                         <div class="summary-total">
-                            <span>Amount to Pay</span>
+                            <span>Total Charged Now</span>
                             <span id="checkoutPayableTotal">₹{{ total }}</span>
+                        </div>
+                        <div id="dutyEstimateBox" style="display:none;margin:10px 0 14px;padding:10px 12px;border:1px dashed var(--gold,#BC8F2E);border-radius:10px;background:#FBF6E9;">
+                            <div class="summary-line" style="margin:0;">
+                                <span>Estimated import duties &amp; VAT <small style="color:var(--muted);">(payable on delivery)</small></span>
+                                <span id="dutyEstimateValue">~₹0</span>
+                            </div>
+                            <p style="margin:6px 0 0;font-size:11.5px;color:var(--muted);">Set by your local customs and paid to them on delivery, not to us. This is only an estimate, and the amount may differ. It is <strong>not</strong> included in the total charged now.</p>
                         </div>
                         <div id="razorpayErrorBox" class="alert" style="display:none; margin-bottom:14px; font-size:13.5px;" role="alert">
                             <i class="fas fa-circle-exclamation"></i> <span id="razorpayErrorText"></span>
@@ -467,7 +474,15 @@ if (h) {
             // International shipping: free in India; abroad a fee unless the goods total is above the free limit
             var SHIP = {{ ship_cfg_json|safe }};
             var goods = parseFloat((document.querySelector('input[name="expected_total"]') || {}).value) || 0;
+            var DUTY = {{ duty_cfg_json|safe }};
+            var QTY = {{ cart_qty|default:1 }};
             function inr(n) { return '₹' + n.toFixed(2); }
+            function dutyEstimate(code) {                       // mirrors store/duty.py; shown only, never added to the total
+                var r = DUTY[code];
+                if (code === 'IN' || !r) return 0;
+                var duty = (r.flat > 0 && (!r.limit || goods <= r.limit)) ? r.flat * Math.max(QTY, 1) : goods * r.duty / 100;
+                return duty + (goods + duty) * r.tax / 100;
+            }
             function mcRefresh() {
                 var code = (document.getElementById('country') || {}).value || 'IN';
                 var fee = 0, note = '';
@@ -481,6 +496,9 @@ if (h) {
                 var feeEl = document.getElementById('shippingFeeValue'), noteEl = document.getElementById('shippingNote');
                 if (feeEl) feeEl.textContent = fee > 0 ? inr(fee) : 'Free';
                 if (noteEl) { noteEl.textContent = note; noteEl.style.display = note ? 'block' : 'none'; }
+                var est = dutyEstimate(code), dBox = document.getElementById('dutyEstimateBox'), dVal = document.getElementById('dutyEstimateValue');
+                if (dBox) { dBox.style.display = est > 0 ? 'block' : 'none'; }
+                if (dVal) { dVal.textContent = '~₹' + Math.round(est).toLocaleString('en-IN'); }
                 var total = goods + fee;
                 var totalEl = document.getElementById('checkoutPayableTotal'), expectedEl = document.querySelector('input[name="expected_total"]');
                 if (totalEl) totalEl.textContent = inr(total);

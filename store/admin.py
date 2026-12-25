@@ -2284,7 +2284,7 @@ class ProductReviewAdmin(admin.ModelAdmin):
     mark_verified.short_description = "Mark selected reviews as Verified Buyer"
 
 
-from .models import Coupon, RestockAlert
+from .models import Coupon, ImportTaxRate, RestockAlert
 
 
 @admin.register(Coupon)
@@ -2304,6 +2304,15 @@ class RestockAlertAdmin(admin.ModelAdmin):
 
 
 
+
+
+@admin.register(ImportTaxRate)
+class ImportTaxRateAdmin(admin.ModelAdmin):
+    """Rates behind the 'estimated import duties & VAT' line at checkout (estimate only, never charged)."""
+    list_display = ('country_code', 'duty_percent', 'tax_percent', 'flat_per_item_usd', 'flat_limit_usd', 'enabled', 'note', 'updated_at')
+    list_editable = ('duty_percent', 'tax_percent', 'flat_per_item_usd', 'flat_limit_usd', 'enabled')
+    search_fields = ('country_code', 'note')
+    list_filter = ('enabled',)
 
 
 # Owner dashboard (home page), Inventory and Payments pages inside this admin

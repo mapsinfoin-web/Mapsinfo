@@ -1599,6 +1599,7 @@ class Order(models.Model):
     # Offer details saved at purchase time, so history stays correct even if the offer changes later
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     shipping_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)       # international shipping charged (already inside amount_paid)
+    est_import_duty = models.DecimalField(max_digits=10, decimal_places=2, default=0)    # ESTIMATE of customs duty + VAT the customer pays on delivery; never charged by us
     coupon_code = models.CharField(max_length=40, blank=True, default='')
     coupon_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     offers_applied = models.JSONField(default=list, blank=True,
@@ -2180,3 +2181,30 @@ class RestockAlert(models.Model):
 
 
 
+
+
+class ImportTaxRate(models.Model):
+    """One row per destination country: the rates used for the 'estimated import duties & VAT' line at checkout.
+    The customer sees it as an estimate only; we never collect it. Edit freely in the admin."""
+    country_code = models.CharField('Country code', max_length=2, unique=True, help_text='Two letters, e.g. US, GB, AE, DE.')
+    duty_percent = models.DecimalField('Customs duty %', max_digits=5, decimal_places=2, default=0)
+    tax_percent = models.DecimalField('VAT / GST %', max_digits=5, decimal_places=2, default=0)
+    flat_per_item_usd = models.DecimalField('Flat duty per item (USD)', max_digits=7, decimal_places=2, default=0,
+                                            help_text='Used instead of the duty % when set (e.g. the EU per-item duty). 0 = not used.')
+    flat_limit_usd = models.DecimalField('Flat duty applies up to order value (USD)', max_digits=9, decimal_places=2, null=True, blank=True,
+                                         help_text='The flat duty applies only up to this order value; above it the duty % is used. Blank = always.')
+    enabled = models.BooleanField('Show an estimate', default=True, help_text='Untick to show no estimate for this country.')
+    note = models.CharField(max_length=200, blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['country_code']
+        verbose_name = 'Import duty & VAT estimate'
+        verbose_name_plural = 'Import duty & VAT estimates'
+
+    def save(self, *args, **kwargs):
+        self.country_code = (self.country_code or '').strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.country_code}: duty {self.duty_percent}% + tax {self.tax_percent}%"

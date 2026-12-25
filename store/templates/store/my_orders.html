@@ -279,6 +279,7 @@
                 <div class="totals">
                     {% if order.discount_amount %}<div class="free">Free gift saving: -₹{{ order.discount_amount }}</div>{% endif %}
                     {% if order.shipping_fee %}<div>International shipping: ₹{{ order.shipping_fee }}</div>{% endif %}
+                    {% if order.est_import_duty %}<div style="color:var(--muted);">Est. import duties &amp; VAT (payable on delivery, not charged by us): ~₹{{ order.est_import_duty }}</div>{% endif %}
                     <div>Total paid</div>
                     <div class="grand">₹{{ order.amount_paid }}</div>
                     {% if not order.is_paid and order.status != 'CANCELLED' %}
