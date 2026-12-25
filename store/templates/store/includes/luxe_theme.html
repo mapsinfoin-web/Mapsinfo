@@ -2,31 +2,31 @@
 <style id="luxe-theme">
 /* ===== MAPSCART "Ultra Luxe" theme: deep jewel tones, antique gold, ivory, 3D buttons and cards. Loaded last on every page. ===== */
 :root {
-    --brand: #D8BE8C; --accent: #D8BE8C; --blue: #B89E68;
-    --ink: #0E1A33; --navy: #0E1A33; --text: #0E1A33; --muted: #4D5568;
-    --bg: #F6F3EC; --soft: #EFEBE2; --secondary: #EFEBE2; --line: #E3DDD0; --red: #6B2140;
-    --gold-hi: #E6D3A6; --gold: #D8BE8C; --gold-lo: #7D6436;
+    --brand: #C8A15A; --accent: #C8A15A; --blue: #A98440;
+    --ink: #0B3C49; --navy: #0B3C49; --text: #0B3C49; --muted: #4A5F66;
+    --bg: #F6F1E7; --soft: #EFE8D6; --secondary: #EFE8D6; --line: #E2D9C2; --red: #8E1B53;
+    --gold-hi: #E8D39A; --gold: #C8A15A; --gold-lo: #87682A;
 }
-body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(216,190,140,.10), rgba(216,190,140,0)); background-repeat: no-repeat; }
+body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(200,161,90,.10), rgba(200,161,90,0)); background-repeat: no-repeat; }
 
 /* Header: ivory with a fine gold edge */
-.header, header.header, header#header { border-bottom: 1px solid #D2BE90 !important; box-shadow: 0 6px 18px -8px rgba(14,26,51,.25) !important; }
+.header, header.header, header#header { border-bottom: 1px solid #D6BF86 !important; box-shadow: 0 6px 18px -8px rgba(11,60,73,.25) !important; }
 
 /* Gold 3D buttons */
 .btn-gold, .btn-dark, .btn-primary, a.btn-gold, button.btn-gold {
-    background: linear-gradient(180deg, #EBDAB2 0%, #D8BE8C 55%, #8C7440 100%) !important;
-    color: #0E1A33 !important; border: 1px solid #7D6436 !important; text-shadow: 0 1px 0 rgba(255,255,255,.35);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 0 #57431F, 0 12px 20px rgba(107,78,20,.35) !important;
+    background: linear-gradient(180deg, #EDD9A4 0%, #C8A15A 55%, #8F6D2A 100%) !important;
+    color: #0B3C49 !important; border: 1px solid #87682A !important; text-shadow: 0 1px 0 rgba(255,255,255,.35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 0 #5A4416, 0 12px 20px rgba(107,78,20,.35) !important;
     transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
 }
 .btn-gold:hover, .btn-dark:hover, .btn-primary:hover { transform: translateY(-2px) !important; filter: brightness(1.06);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 0 #57431F, 0 16px 26px rgba(107,78,20,.4) !important; }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 0 #5A4416, 0 16px 26px rgba(107,78,20,.4) !important; }
 .btn-gold:active, .btn-dark:active, .btn-primary:active { transform: translateY(3px) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 #57431F, 0 4px 8px rgba(107,78,20,.35) !important; }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 #5A4416, 0 4px 8px rgba(107,78,20,.35) !important; }
 
 /* Jewel-tone 3D cards: collections cards, home trust boxes, product-page perks */
 .cat-card-item, .trust-item, .overview-perks-box .perk-item {
-    --a: 14,26,51; --b: 30,54,102; --c: 36,69,127; --edge: 6,12,28;
+    --a: 11,60,73; --b: 15,85,99; --c: 20,112,127; --edge: 4,28,35;
     position: relative; color: #fff !important; border: 1px solid rgba(255,255,255,.16) !important;
     background:
         linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 38%, rgba(0,0,0,0) 52%, rgba(0,0,0,.22) 100%),
@@ -39,9 +39,9 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(216,19
     transition: transform .22s ease, box-shadow .22s ease !important;
     transform: translateY(0);
 }
-.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 70,20,50; --b: 107,33,64; --c: 134,48,82; --edge: 36,8,24; }
-.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 15,60,80; --b: 24,93,120; --c: 36,120,150; --edge: 6,28,40; }
-.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4) { --a: 40,52,80; --b: 62,80,120; --c: 84,104,150; --edge: 18,24,40; }
+.cat-card-item:nth-child(4n+2), .trust-item:nth-child(4n+2), .overview-perks-box .perk-item:nth-child(3n+2) { --a: 94,17,56; --b: 142,27,83; --c: 173,47,104; --edge: 46,6,28; }
+.cat-card-item:nth-child(4n+3), .trust-item:nth-child(4n+3), .overview-perks-box .perk-item:nth-child(3n+3) { --a: 92,74,24; --b: 127,103,32; --c: 162,133,48; --edge: 46,36,10; }
+.cat-card-item:nth-child(4n+4), .trust-item:nth-child(4n+4) { --a: 20,36,86; --b: 31,58,122; --c: 44,82,160; --edge: 8,16,44; }
 .cat-card-item:hover, .trust-item:hover, .overview-perks-box .perk-item:hover {
     transform: translateY(-4px) !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.28), 0 10px 0 rgb(var(--edge)), 0 26px 34px -8px rgba(var(--edge), .65) !important;
@@ -53,33 +53,33 @@ body { background-image: radial-gradient(1200px 500px at 50% -120px, rgba(216,19
 .trust-item span, .perk-text span { color: rgba(255,255,255,.92) !important; }
 
 /* Product cards and budget cards: raised ivory tiles with a gold edge */
-.card, .budget-card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(14,26,51,.28), 0 2px 0 #E3DDD0 !important; }
-.budget-card:hover, .card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(14,26,51,.40), 0 3px 0 #D8BE8C !important; }
+.card, .budget-card { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 18px -8px rgba(11,60,73,.28), 0 2px 0 #E2D9C2 !important; }
+.budget-card:hover, .card:hover { box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 34px -12px rgba(11,60,73,.40), 0 3px 0 #C8A15A !important; }
 
 /* Section heading accents and links */
-.eyebrow { color: #7D6436 !important; }
-a.view-all { border-color: #D8BE8C !important; }
-a.view-all:hover { background: #0E1A33 !important; color: #EFE0BD !important; border-color: #0E1A33 !important; }
+.eyebrow { color: #87682A !important; }
+a.view-all { border-color: #C8A15A !important; }
+a.view-all:hover { background: #0B3C49 !important; color: #F0DDA6 !important; border-color: #0B3C49 !important; }
 
 /* Footer: richer champagne with a bold gold top edge */
-#footer.footer, footer.footer, .footer { background: linear-gradient(180deg, #EFEBE2 0%, #E4DED0 100%) !important; border-top: 3px solid #D8BE8C !important; }
+#footer.footer, footer.footer, .footer { background: linear-gradient(180deg, #EFE8D6 0%, #E6DCC4 100%) !important; border-top: 3px solid #C8A15A !important; }
 
 /* ===== Header like the admin bar: dark bar, logo on a cream badge, cream menu text, gold accents ===== */
 html body .header, html body header.header, html body header#header.header, html body .header.scrolled, html body header#header.header.scrolled, html body.home-warm-theme header#header.header, html body.home-warm-theme header#header.header.scrolled {
-    background: #0E1A33 !important; border-top: 1px solid #D8BE8C !important; border-bottom: 2px solid #D8BE8C !important;
+    background: #0B3C49 !important; border-top: 1px solid #C8A15A !important; border-bottom: 2px solid #C8A15A !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 8px 22px -10px rgba(0,0,0,.55) !important;
 }
 html body .header .logo img.logo-text, .header .logo-text {
     background: #FDFAF4; padding: 4px 12px; box-sizing: content-box; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.35);
 }
-html body .header .actions .icon-btn, .header .icon-btn, .header .nav-toggle, .header .nav-toggle i { color: #EFEBE2 !important; }
-html body .header .icon-btn:hover { background: rgba(255,255,255,.12) !important; color: #E6D3A6 !important; }
+html body .header .actions .icon-btn, .header .icon-btn, .header .nav-toggle, .header .nav-toggle i { color: #EFE8D6 !important; }
+html body .header .icon-btn:hover { background: rgba(255,255,255,.12) !important; color: #E8D39A !important; }
 @media (min-width: 1101px) {
     html body .header .logo img.logo-text, html body .header .logo-text { height: 52px !important; max-width: 200px !important; }
-    html body .header .nav .nav-link { color: #EFEBE2 !important; }
+    html body .header .nav .nav-link { color: #EFE8D6 !important; }
     html body .header .nav .nav-link:hover, html body .header .nav .nav-link.active, html body .header .nav .nav-item:hover > .nav-link, html body .header .nav .has-megamenu:hover > .nav-link, html body .header .nav .has-megamenu.dropdown-open > .nav-link {
-        background: rgba(255,255,255,.12) !important; color: #E6D3A6 !important; }
-    html body .header .nav .nav-link.highlight-nav { background: rgba(216,190,140,.20) !important; border: 1px solid #D8BE8C !important; color: #EFE0BD !important; }
+        background: rgba(255,255,255,.12) !important; color: #E8D39A !important; }
+    html body .header .nav .nav-link.highlight-nav { background: rgba(200,161,90,.20) !important; border: 1px solid #C8A15A !important; color: #F0DDA6 !important; }
     html body .header .nav .nav-link.sale { color: #F4B8C2 !important; }
     .header .nav .nav-arrow, .header .nav .nav-sparkle { color: inherit; }
 }

@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         :root {
-            --navy: #0E1A33; --navy-2: #0A1226; --blue: #B89E68; --brand: #D8BE8C; --accent: #D8BE8C; --ink: #0E1A33; --text: #0E1A33;
-            --muted: #4D5568; --bg: #F6F3EC; --soft: #EFEBE2; --line: #E3DDD0; --red: #6B2140;
-            --green: #1f9d63; --shadow: 0 10px 30px rgba(14,26,51, .08); --container: 1280px;
+            --navy: #0B3C49; --navy-2: #072C36; --blue: #A98440; --brand: #C8A15A; --accent: #C8A15A; --ink: #0B3C49; --text: #0B3C49;
+            --muted: #4A5F66; --bg: #F6F1E7; --soft: #EFE8D6; --line: #E2D9C2; --red: #8E1B53;
+            --green: #1f9d63; --shadow: 0 10px 30px rgba(11,60,73, .08); --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F6F3EC; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F6F1E7; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
         a { color: inherit; text-decoration: none; }
         .container { max-width: var(--container); margin: 0 auto; padding: 0 20px; }
         main .container { max-width: 880px; }
@@ -29,13 +29,13 @@
         .page-head h1 { font-size: 30px; font-weight: 700; color: var(--ink); margin: 0 0 4px; letter-spacing: -.5px; }
         .sub { color: var(--muted); margin: 0; font-size: 14px; }
         .quick-links { display: flex; gap: 10px; flex-wrap: wrap; }
-        .pill-link { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid #E3DDD0; font-size: 13.5px; font-weight: 600; color: #0E1A33; transition: .2s; }
-        .pill-link:hover { border-color: #D8BE8C; background: #EFEBE2; }
+        .pill-link { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid #E2D9C2; font-size: 13.5px; font-weight: 600; color: #0B3C49; transition: .2s; }
+        .pill-link:hover { border-color: #C8A15A; background: #EFE8D6; }
 
-        .card { background: #fff; border: 1px solid #E3DDD0; border-radius: 22px; box-shadow: var(--shadow); padding: 26px 28px; margin-bottom: 22px; }
+        .card { background: #fff; border: 1px solid #E2D9C2; border-radius: 22px; box-shadow: var(--shadow); padding: 26px 28px; margin-bottom: 22px; }
         .profile-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
         .profile-id { display: flex; align-items: center; gap: 14px; }
-        .avatar-circle { width: 54px; height: 54px; border-radius: 50%; background: #D8BE8C; color: #0E1A33; display: grid; place-items: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+        .avatar-circle { width: 54px; height: 54px; border-radius: 50%; background: #C8A15A; color: #0B3C49; display: grid; place-items: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
         .profile-name { font-size: 18px; font-weight: 700; color: var(--ink); margin: 0 0 2px; }
         .profile-meta { font-size: 13.5px; color: var(--muted); }
         .google-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #ecfdf5; color: #065f46; font-size: 12.5px; font-weight: 600; border: 1px solid #a7f3d0; }
@@ -56,8 +56,8 @@
         .field-error { color: var(--red); font-size: 12.5px; }
 
         .form-actions { margin-top: 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .btn-save { padding: 12px 26px; border-radius: 999px; border: none; background: #D8BE8C; color: #0E1A33; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background .2s; }
-        .btn-save:hover { background: #B89E68; }
+        .btn-save { padding: 12px 26px; border-radius: 999px; border: none; background: #C8A15A; color: #0B3C49; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background .2s; }
+        .btn-save:hover { background: #A98440; }
 
         @media (max-width: 640px) {
             .form-grid { grid-template-columns: 1fr; }
