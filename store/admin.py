@@ -526,6 +526,12 @@ class ProductAdminForm(forms.ModelForm):
         cleaned = super().clean()
         self._resolve_pick(cleaned, 'product_type')
         cleaned['brand'] = self.DEFAULT_BRAND
+        cat, subs = cleaned.get('category'), cleaned.get('sub_categories')
+        if cat is not None and subs:
+            root = cat.parent if cat.parent_id else cat
+            wrong = [s.name for s in subs if (s.parent_id or s.pk) != root.pk]
+            if wrong:
+                self.add_error('sub_categories', f"These styles belong to a different main category than '{root.name}': {', '.join(wrong)}. Untick them (a piece can only be in one main category).")
         price, mrp = cleaned.get('price'), cleaned.get('mrp')
         if price is not None and price <= 0:
             self.add_error('price', 'Selling price must be more than 0.')

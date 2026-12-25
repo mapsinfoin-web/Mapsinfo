@@ -35,6 +35,7 @@ from .models import (
     Cart, CartGift, CartItem, Category, ContactInquiry, Coupon, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, RestockAlert, Wishlist
 )
 from .catalog import (
+    featured_mix,
     SORT_LABELS, active_filter_count, apply_filters, attach_review_stats, clean_search_query, client_state,
     color_facets, parse_filter_state, price_facets, product_matches, sort_products, special_facets, state_querystring,
 )
@@ -64,6 +65,40 @@ def all_products(request):
     # Root categories for filter tabs (Earrings, Necklaces, Rings, Bracelets)
     categories = list(Category.objects.filter(parent__isnull=True).exclude(name__icontains='test').exclude(slug__icontains='test').order_by('order', 'id'))
 
+    # Offer badges ("Buy 1 Get 1 Free") for every card on the page
+    offers = live_offers()
+    q_offers = live_quantity_offers()
+    attach_offers(recent_products, offers, q_offers)
+
+    # Only feature products with a main image in homepage showcases/trending sections
+    active_with_img = [p for p in all_active if p.image]
+
+    # Real popularity numbers: units sold (paid, not cancelled) and how many people hearted each piece
+    from django.db.models import Count, Sum
+    from .models import OrderItem
+    sold = dict(
+        OrderItem.objects.filter(order__is_paid=True, is_free_gift=False).exclude(order__status='CANCELLED')
+        .values_list('product_id').annotate(n=Sum('quantity')).values_list('product_id', 'n')
+    )
+    hearted = dict(Wishlist.objects.values_list('product_id').annotate(n=Count('id')).values_list('product_id', 'n'))
+    stocked = [p for p in active_with_img if p.in_stock] or active_with_img
+
+    # 1) Trending Items: admin-ticked pieces first, then the most hearted pieces
+    ticked = [p for p in stocked if getattr(p, 'is_trending', False)]
+    by_hearts = sorted((p for p in stocked if p not in ticked), key=lambda p: (-hearted.get(p.pk, 0), -p.pk))
+    trending_items = (ticked + by_hearts)[:30]
+    top_trending = {p.pk for p in trending_items[:4]}
+
+    # 2) Trending Bestsellers: best-selling pieces (then most hearted, then older classics), never the Trending Items top row
+    ranked = sorted(stocked, key=lambda p: (-sold.get(p.pk, 0), -hearted.get(p.pk, 0), p.pk))
+    trending_products = ([p for p in ranked if p.pk not in top_trending] or ranked)[:8]
+    top_best = {p.pk for p in trending_products}
+
+    # 3) Shop All: Featured order = one piece from each main category per row, avoiding what the sections above show
+    product_list = featured_mix(product_list, avoid=top_trending | top_best)
+    attach_offers(trending_products, offers, q_offers)
+    attach_offers(trending_items, offers, q_offers)
+
     # "Shop All" filters run on the server (before pagination) so every page is filtered
     listing = _build_listing(
         request, product_list, mode='server',
@@ -72,29 +107,7 @@ def all_products(request):
     )
     page_obj = Paginator(listing['filtered'], 20).get_page(request.GET.get('page'))
 
-    # Offer badges ("Buy 1 Get 1 Free") for every card on the page
-    offers = live_offers()
-    q_offers = live_quantity_offers()
     attach_offers(page_obj.object_list, offers, q_offers)
-    attach_offers(recent_products, offers, q_offers)
-
-    # Only feature products with a main image in homepage showcases/trending sections
-    active_with_img = [p for p in all_active if p.image]
-
-    # Trending Bestsellers (top pieces with offers)
-    trending_products = active_with_img[:8]
-    attach_offers(trending_products, offers, q_offers)
-
-    # Admin-curated Trending Items Carousel (shows ticked products first, padded up to 30 products)
-    trending_items = [p for p in active_with_img if getattr(p, 'is_trending', False)]
-    if len(trending_items) < 30:
-        trending_ids = {p.pk for p in trending_items}
-        for p in active_with_img:
-            if p.pk not in trending_ids:
-                trending_items.append(p)
-                if len(trending_items) >= 30:
-                    break
-    attach_offers(trending_items, offers, q_offers)
 
     # Collection Showcases: up to 4 products per root category for homepage variety
     collection_showcases = []
@@ -103,7 +116,6 @@ def all_products(request):
             p for p in active_with_img
             if p.category_id == cat.id
             or (p.category and p.category.parent_id == cat.id)
-            or any(sc.parent_id == cat.id or sc.id == cat.id for sc in p.sub_categories.all())
         ]
         if cat_products:
             featured = cat_products[:4]
@@ -1013,6 +1025,7 @@ def checkout(request):
         'address_cfg_json': json.dumps(address_cfg),
         'phone_cfg_json': json.dumps(phone_cfg),
         'pin_map_json': json.dumps(pin_map),
+        'ship_cfg_json': json.dumps(address_rules.shipping_config()),
     })
 
     if request.method == 'POST':
@@ -1066,6 +1079,8 @@ def checkout(request):
         if addr_error:
             return _err_resp(addr_error)
         mobile_number, state, postal_code = addr['mobile_number'], addr['state'], addr['postal_code']
+        ship_fee = address_rules.shipping_fee(addr['country_code'], final_total)      # 0 for India, or above the free-shipping limit
+        charge_total = final_total + ship_fee
 
         shipping_address = ', '.join(p for p in [flat_no, street_area, landmark] if p)
 
@@ -1093,11 +1108,11 @@ def checkout(request):
             expected_total = Decimal(request.POST.get('expected_total', ''))
         except InvalidOperation:
             expected_total = None
-        if expected_total is not None and expected_total != final_total:
+        if expected_total is not None and expected_total != charge_total:
             msg = ("An offer, coupon, or price changed, so your total was updated. "
                    "Please review it and place the order again.")
             if is_ajax:
-                return _err_resp(msg, extra={'updated_total': f"{final_total:.2f}"})
+                return _err_resp(msg, extra={'updated_total': f"{charge_total:.2f}", 'updated_goods': f"{final_total:.2f}"})
             messages.warning(request, msg)
             return render(request, 'store/checkout.html', context)
 
@@ -1143,7 +1158,8 @@ def checkout(request):
                     country=addr['country'],
                     country_code=addr['country_code'],
                     postal_code=postal_code,
-                    amount_paid=final_total,
+                    amount_paid=charge_total,
+                    shipping_fee=ship_fee,
                     discount_amount=pricing['discount'] + coupon_discount,
                     coupon_code=coupon_obj.code if coupon_obj else '',
                     coupon_discount=coupon_discount,
@@ -2037,7 +2053,7 @@ def collections(request):
     # Base products for category context (all products loaded for instant client-side faceted filtering)
     base_products_qs = Product.objects.filter(is_active=True).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').distinct().order_by('-created')
     if active_main_cat:
-        base_products_qs = base_products_qs.filter(Q(category=active_main_cat) | Q(category__parent=active_main_cat) | Q(sub_categories__parent=active_main_cat))
+        base_products_qs = base_products_qs.filter(Q(category=active_main_cat) | Q(category__parent=active_main_cat))
 
     base_products = list(base_products_qs)
     total_count = len(base_products)
@@ -2094,7 +2110,7 @@ def collection_detail(request, slug):
 
     # Fetch all products under main category
     all_main_products = list(Product.objects.filter(
-        Q(category=main_cat) | Q(category__parent=main_cat) | Q(sub_categories__parent=main_cat),
+        Q(category=main_cat) | Q(category__parent=main_cat),
         is_active=True
     ).select_related('category', 'category__parent').prefetch_related('colors', 'sub_categories__parent', 'category__subcategories', 'category__parent__subcategories', 'gallery_images').distinct().order_by('-created'))
     total_main_count = len(all_main_products)
@@ -2198,6 +2214,14 @@ def faq(request):
 
 def privacy_policy(request):
     return render(request, 'store/privacy.html')
+
+
+def shipping_policy(request):
+    return render(request, 'store/shipping_policy.html')
+
+
+def return_policy(request):
+    return render(request, 'store/return_policy.html')
 
 
 def terms_conditions(request):

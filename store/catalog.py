@@ -265,10 +265,10 @@ def product_matches(p, state, now=None):
         if not p.is_on_sale:
             return False
     elif cat != 'all':
+        # A piece belongs to ONE main category: the one its own category sits in (a stud is never a bracelet).
         own = (p.category.slug.lower() if p.category else '')
         parent = (p.category.parent.slug.lower() if p.category and p.category.parent_id else '')
-        sub_parents = {sc.parent.slug.lower() for sc in p.sub_categories.all() if sc.parent_id}
-        if cat not in {own, parent} | sub_parents:
+        if cat not in {own, parent}:
             return False
     if state.get('sub', 'all') != 'all' and state['sub'] not in p.style_tags:
         return False
@@ -293,6 +293,35 @@ def product_matches(p, state, now=None):
 def apply_filters(products, state):
     now = timezone.now()
     return [p for p in products if product_matches(p, state, now)]
+
+
+def root_slug(p):
+    cat = p.category
+    if cat is None:
+        return ''
+    return (cat.parent.slug if cat.parent_id and cat.parent else cat.slug).lower()
+
+
+def featured_mix(products, avoid=()):
+    """The "Featured" order: take the pieces round-robin across the main categories (earring, necklace, ring, bracelet ...)
+    so the first row shows variety. Pieces in `avoid` (shown at the top of other home sections) go to the back of their category."""
+    avoid = set(avoid)
+    groups, order = {}, []
+    for p in products:
+        g = root_slug(p)
+        if g not in groups:
+            groups[g] = []
+            order.append(g)
+        groups[g].append(p)
+    for g in order:
+        groups[g] = [p for p in groups[g] if p.pk not in avoid] + [p for p in groups[g] if p.pk in avoid]
+    mixed, i = [], 0
+    while len(mixed) < len(products):
+        for g in order:
+            if i < len(groups[g]):
+                mixed.append(groups[g][i])
+        i += 1
+    return mixed
 
 
 def sort_products(products, key):

@@ -1,0 +1,237 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Return & Refund Policy | MAPSCART Handcrafted Jewellery</title>
+    <meta name="description" content="MAPSCART return, cancellation and refund policy: 1-hour cancellation, damaged item help, refund timelines and international orders." />
+    <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+
+    <link rel="icon" type="image/png" href="{% static '1.png' %}" />
+    <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
+    <link rel="apple-touch-icon" href="{% static '1.png' %}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        :root {
+            --navy: #14100B; --navy-2: #0E0B07; --blue: #9A7220; --brand: #BC8F2E; --accent: #BC8F2E; --secondary: #F5ECD5;
+            --ink: #14100B; --text: #14100B; --muted: #5E5442; --bg: #FBF6E9; --soft: #F5ECD5;
+            --line: #E6D6B0; --red: #8C1D3A; --radius: 18px;
+            --shadow: 0 10px 30px rgba(20, 16, 11, .08); --shadow-lg: 0 20px 50px rgba(20, 16, 11, .16);
+            --container: 1280px;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #FBF6E9; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; display: block; }
+        .container { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
+
+        .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
+        .announce-track { display: inline-flex; gap: 48px; padding: 9px 0; animation: marquee 28s linear infinite; }
+        .announce-track span { display: inline-flex; align-items: center; gap: 8px; }
+        .announce-track i { color: var(--accent); }
+        @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        .policy-hero {
+            background: #14100B;
+            color: #FBF6E9;
+            padding: 22px 24px 48px;
+            text-align: center;
+            border-bottom: 2px solid #BC8F2E;
+        }
+        .policy-eyebrow {
+            display: inline-block;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            color: #BC8F2E;
+            background: rgba(188, 143, 46, 0.16);
+            border: 1px solid rgba(188, 143, 46, 0.4);
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+        .policy-hero h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(30px, 4vw, 46px);
+            margin: 0 0 12px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .policy-hero p {
+            color: #E6D6B0;
+            max-width: 620px;
+            margin: 0 auto;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+        .policy-wrap {
+            max-width: 920px;
+            margin: -32px auto 0;
+            padding: 0 20px;
+            position: relative;
+            z-index: 2;
+        }
+        .policy-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            padding: 40px 44px;
+        }
+        .policy-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 20px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid var(--line);
+            font-size: 13.5px;
+            color: var(--muted);
+        }
+        .policy-section { margin-bottom: 28px; }
+        .policy-section:last-child { margin-bottom: 0; }
+        .policy-section h2 {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 0 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .policy-section h2 i { color: var(--blue); font-size: 16px; }
+        .policy-section p, .policy-section li {
+            font-size: 15px;
+            line-height: 1.78;
+            color: var(--text);
+        }
+        .policy-section ul {
+            margin: 8px 0 0;
+            padding-left: 20px;
+        }
+        .policy-section li { margin-bottom: 6px; }
+        .policy-contact-box {
+            background: #F5ECD5;
+            border: 1px solid #E6D6B0;
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-top: 28px;
+        }
+        .policy-contact-box h3 { margin: 0 0 8px; font-size: 16px; color: var(--ink); }
+        .policy-contact-box a { color: #14100B; font-weight: 700; text-decoration: underline; }
+
+        .footer {
+            margin-top: 80px;
+            background: #87ceeb;
+            color: #1a3a5c;
+            border-top: 1px solid rgba(100, 160, 210, 0.30);
+            position: relative;
+        }
+        .footer-top { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 50px; padding: 70px 0 50px; }
+        .footer-brand .brand-logo { display: inline-flex; align-items: flex-start; gap: 8px; margin-bottom: 18px; }
+        .brand-logo img { display: block; height: 58px; width: auto; max-width: 100%; object-fit: contain; }
+        .brand-logo-text { height: 58px !important; }
+        .footer-brand p { font-size: 14.5px; line-height: 1.8; max-width: 300px; font-weight: 300; margin: 0 0 22px; }
+        .socials { display: flex; gap: 10px; }
+        .socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(30, 58, 95, 0.30); display: grid; place-items: center; transition: all .3s; }
+        .socials a:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); transform: translateY(-3px); }
+        .fcol h4 { color: #0f2a4a; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
+        .fcol a { display: block; margin-bottom: 12px; font-size: 14.5px; font-weight: 300; transition: color .2s, padding .2s; }
+        .fcol a:hover { color: var(--accent); padding-left: 5px; }
+        .footer-bottom { border-top: 1px solid rgba(100, 160, 210, 0.25); padding: 26px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+        .legal { display: flex; gap: 22px; }
+        .legal a:hover { color: var(--accent); }
+        @media (max-width: 900px) { .footer-top { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 640px) {
+            .policy-card { padding: 26px 20px; }
+            .footer-top { grid-template-columns: 1fr; gap: 30px; }
+            .footer-bottom { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+    {% include 'store/includes/luxe_theme.html' %}
+</head>
+<body>
+    <div class="announce" aria-label="Offers">
+        <div class="announce-track">
+            {% for notif in store_announcements %}
+            <span>
+                {% if notif.notification_type == 'restock' %}<i class="fas fa-rotate"></i>
+                {% elif notif.notification_type == 'collection' %}<i class="fas fa-gem"></i>
+                {% elif notif.notification_type == 'alert' %}<i class="fas fa-circle-info"></i>
+                {% else %}<i class="fas fa-sparkles"></i>{% endif %}
+                {{ notif.message }}
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% include 'store/includes/header.html' %}
+
+    <section class="policy-hero">
+        <span class="policy-eyebrow">Legal &amp; Trust</span>
+        <h1>Return &amp; Refund Policy</h1>
+        <p>How cancellation, damaged-item help and refunds work at MAPSCART.</p>
+    </section>
+
+    <main class="policy-wrap">
+        <div class="policy-card">
+            <div class="policy-meta">
+                <span><strong>Brand:</strong> MAPSCART (Manish Kumar Ghai, Proprietor · Delhi, India)</span>
+                <span><strong>Last Updated:</strong> December 2026</span>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-clock-rotate-left"></i> 1. Cancelling an order (1-hour window)</h2>
+                <ul>
+                    <li>You can cancel an order yourself within <strong>1 hour</strong> of placing it, from <a href="{% url 'store:my_orders' %}" style="color:var(--blue);text-decoration:underline;">My Orders</a>, as long as it has not been dispatched.</li>
+                    <li>After the 1 hour window, or once an order is accepted for packing or shipped, self-cancellation is no longer available.</li>
+                    <li>A cancelled, paid order is refunded in full to the original payment method (UPI, card or net banking). Refunds are normally credited within <strong>5 to 7 working days</strong>, depending on your bank.</li>
+                </ul>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-ban"></i> 2. Returns</h2>
+                <p>Because jewellery is a personal item, we follow a <strong>no-return policy</strong> for change of mind, size or colour preference. Please check the product photos, size notes and descriptions before ordering.</p>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-box-open"></i> 3. Damaged, defective or wrong item</h2>
+                <p>If your jewellery arrives damaged, defective or is not what you ordered, we will make it right with a replacement or a refund.</p>
+                <ul>
+                    <li>Please contact us as soon as possible, ideally within <strong>48 hours of delivery</strong>.</li>
+                    <li>Send an <strong>unedited unboxing video</strong> (or clear photos of the parcel and the item) together with your order number to <a href="mailto:support@mapscart.com">support@mapscart.com</a> or our WhatsApp concierge.</li>
+                    <li>We review each case within 2 working days and tell you the result by email.</li>
+                    <li>If your parcel is lost in transit, write to us and we will trace it with the courier and then replace or refund it.</li>
+                </ul>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-earth-asia"></i> 4. International orders</h2>
+                <p>The same rules apply worldwide. The international shipping fee is refunded only when we cancel the order, or when the item arrived damaged, defective or wrong. Customs duties or taxes paid to the courier are not collected by MAPSCART and cannot be refunded by us. See the <a href="{% url 'store:shipping_policy' %}" style="color:var(--blue);text-decoration:underline;">Shipping Policy</a>.</p>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-rotate"></i> 5. How refunds are paid</h2>
+                <p>Refunds go back to the original payment method only. We cannot refund to a different account. You will get an email when the refund has been sent.</p>
+            </div>
+
+            <div class="policy-contact-box">
+                <h3>Need help?</h3>
+                <p style="margin:0;">Email <a href="mailto:support@mapscart.com">support@mapscart.com</a>, use our <a href="{% url 'store:contact' %}">Contact Support</a> page, or WhatsApp our concierge at <a href="https://wa.me/919953595557" target="_blank" rel="noopener noreferrer">+91 99535 95557</a>.</p>
+            </div>
+        </div>
+    </main>
+
+    {% include 'store/includes/footer.html' %}
+
+    {% include 'store/includes/floating_whatsapp.html' %}
+</body>
+</html>

@@ -1893,6 +1893,120 @@ class PageTitleOnceTests(TestCase):
             self.assertEqual(page.content.decode().count('<h1'), 1, url + ' shows its title more than once')
 
 
+class ShippingFeeTests(TestCase):
+    """India is free; abroad costs $12 (Gulf / Asia) or $15 (rest of world) unless the goods are above $75."""
+
+    def test_fee_rules(self):
+        from store.address import shipping_fee
+        self.assertEqual(shipping_fee('IN', Decimal('100')), Decimal('0.00'))
+        self.assertEqual(shipping_fee('GB', Decimal('300')), Decimal('1275.00'))       # $15 x 85
+        self.assertEqual(shipping_fee('AE', Decimal('300')), Decimal('1020.00'))       # $12 x 85
+        self.assertEqual(shipping_fee('US', Decimal('6375')), Decimal('0.00'))         # exactly $75 = free
+        self.assertEqual(shipping_fee('US', Decimal('6374')), Decimal('1275.00'))
+
+    @override_settings(USD_TO_INR=90)
+    def test_rate_can_be_changed(self):
+        from store.address import shipping_fee
+        self.assertEqual(shipping_fee('GB', Decimal('300')), Decimal('1350.00'))
+
+    def test_checkout_adds_fee_and_wrong_total_is_refused(self):
+        cat = Category.objects.create(name='Studs', slug='studs-fee')
+        prod = Product.objects.create(category=cat, title='Fee Studs', sku='FS-1', price=Decimal('300.00'), stock=9)
+        user = User.objects.create_user(username='feebuyer', email='fb@example.com', password='BuyerPass!1')
+        c = Client(); c.force_login(user)
+        c.post(reverse('store:add_cart', args=[prod.pk]))
+        data = {'full_name': 'Buyer', 'email': 'fb@example.com', 'mobile_number': '07911123456', 'flat_no': '1',
+                'street_area': 'High St', 'landmark': '', 'city': 'London', 'state': '', 'postal_code': 'SW1A 1AA',
+                'country': 'GB', 'expected_total': '300.00'}
+        bad = c.post(reverse('store:checkout'), data, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(bad.json()['updated_total'], '1575.00')
+        self.assertEqual(Order.objects.count(), 0)
+        data['expected_total'] = '1575.00'
+        self.assertEqual(c.post(reverse('store:checkout'), data).status_code, 302)
+        o = Order.objects.get()
+        self.assertEqual((o.shipping_fee, o.amount_paid), (Decimal('1275.00'), Decimal('1575.00')))
+
+
+class CategoryIsolationTests(TestCase):
+    """A stud must never show up under Bracelets, even if a wrong style was ticked on it."""
+
+    def setUp(self):
+        cache.clear()
+        self.ear = Category.objects.create(name='Earrings', slug='earrings')
+        self.brc = Category.objects.create(name='Bracelets', slug='bracelets')
+        self.studs = Category.objects.create(name='Studs & Solitaires', slug='studs-solitaires', parent=self.ear)
+        self.hath = Category.objects.create(name='Hathphool', slug='hathphool', parent=self.brc)
+        self.stud = Product.objects.create(category=self.studs, title='Royal Trinity Stud', sku='RTS-1', price=Decimal('129'), stock=3)
+        self.stud.sub_categories.add(self.hath)            # the mistake: a bracelet style ticked on a stud
+        self.band = Product.objects.create(category=self.hath, title='Empress Hathphool', sku='EH-1', price=Decimal('2600'), stock=3)
+
+    def test_filter_by_bracelets_excludes_the_stud(self):
+        from store.catalog import product_matches
+        stud = Product.objects.prefetch_related('sub_categories__parent').select_related('category__parent').get(pk=self.stud.pk)
+        band = Product.objects.prefetch_related('sub_categories__parent').select_related('category__parent').get(pk=self.band.pk)
+        self.assertFalse(product_matches(stud, {'cat': 'bracelets'}))
+        self.assertTrue(product_matches(band, {'cat': 'bracelets'}))
+        self.assertTrue(product_matches(stud, {'cat': 'earrings'}))
+
+    def test_wrong_style_is_ignored_in_style_tags(self):
+        self.assertNotIn('hathphool', Product.objects.get(pk=self.stud.pk).style_tags)
+
+    def test_bracelet_collection_page_does_not_list_the_stud(self):
+        page = self.client.get(reverse('store:collection_detail', args=['bracelets']))
+        self.assertContains(page, 'Empress Hathphool')
+        self.assertNotContains(page, 'Royal Trinity Stud')
+
+    def test_server_filter_on_home_shop_all(self):
+        page = self.client.get(reverse('store:all_products') + '?cat=bracelets')
+        self.assertNotContains(page, 'Royal Trinity Stud')
+
+
+class HomeSectionsDifferTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        gif = (b'GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;')
+        self.cats = [Category.objects.create(name=n, slug=n.lower()) for n in ('Earrings', 'Necklaces', 'Rings', 'Bracelets')]
+        self.products = []
+        for i in range(24):
+            p = Product.objects.create(category=self.cats[i % 4], title=f'Piece {i}', sku=f'HS-{i}', price=Decimal('500'), stock=5,
+                                       image=SimpleUploadedFile(f'p{i}.gif', gif, content_type='image/gif'))
+            self.products.append(p)
+
+    def test_featured_mix_gives_one_of_each_category_in_the_first_row(self):
+        from store.catalog import featured_mix
+        mixed = featured_mix(self.products)
+        self.assertEqual(len({p.category_id for p in mixed[:4]}), 4)
+        self.assertEqual(len(mixed), len(self.products))
+
+    def test_home_sections_have_different_top_rows(self):
+        resp = self.client.get(reverse('store:all_products'))
+        self.assertEqual(resp.status_code, 200)
+        ctx = resp.context
+        best = [p.pk for p in ctx['trending_products'][:4]]
+        trend = [p.pk for p in ctx['trending_items'][:4]]
+        shop = [p.pk for p in ctx['page_obj'].object_list[:4]]
+        self.assertFalse(set(best) & set(trend))
+        self.assertFalse(set(shop) & set(trend))
+        self.assertFalse(set(shop) & set(best))
+
+
+class PolicyPagesTests(TestCase):
+    def test_shipping_and_return_policy_pages_and_footer_links(self):
+        for name, text in (('shipping_policy', 'DDU'), ('return_policy', 'no-return')):
+            r = self.client.get(reverse('store:' + name))
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, text)
+            self.assertContains(r, 'support@mapscart.com')
+        home = self.client.get(reverse('store:faq'))
+        self.assertContains(home, reverse('store:shipping_policy'))
+        self.assertContains(home, reverse('store:return_policy'))
+        self.assertContains(home, 'support@mapscart.com')
+        self.assertContains(home, 'Above $75')
+        self.assertNotContains(home, 'Free delivery on all products')
+
+
 class AddressRulesTests(TestCase):
     """Country-aware delivery address checks."""
 
@@ -1989,7 +2103,7 @@ class CheckoutAddressTests(TestCase):
         self.assertEqual(Order.objects.get().country_code, 'IN')
 
     def test_country_that_is_not_enabled_creates_no_order(self):
-        resp = self.c.post(reverse('store:checkout'), self._data(country='GB', postal_code='SW1A 1AA'),
+        resp = self.c.post(reverse('store:checkout'), self._data(country='PK', state='', postal_code='54000', mobile_number='3001234567'),
                            HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(Order.objects.count(), 0)
@@ -1997,7 +2111,7 @@ class CheckoutAddressTests(TestCase):
     @override_settings(SHIP_TO_COUNTRIES=['IN', 'GB'])
     def test_enabled_foreign_country_is_saved_with_its_own_format(self):
         resp = self.c.post(reverse('store:checkout'), self._data(country='GB', city='London', state='', postal_code='sw1a1aa',
-                                                                 mobile_number='07911123456'))
+                                                                 mobile_number='07911123456', expected_total='1575.00'))
         self.assertEqual(resp.status_code, 302)
         o = Order.objects.get()
         self.assertEqual((o.country_code, o.postal_code, o.mobile_number), ('GB', 'SW1A 1AA', '+447911123456'))

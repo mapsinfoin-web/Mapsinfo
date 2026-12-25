@@ -258,6 +258,9 @@ LOGOUT_REDIRECT_URL = '/'
 # Google Login & Allauth Configuration
 if IS_VERCEL:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    # Any plain http:// visit is sent to https:// (so logos, pictures and scripts never load insecurely). The payment webhook is exempt.
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r'^api/razorpay-webhook/?$']
     ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'https'
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

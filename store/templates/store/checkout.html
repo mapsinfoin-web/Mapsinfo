@@ -174,10 +174,10 @@
                 {% if notif.get_target_url %}<a href="{{ notif.get_target_url }}" style="color:var(--accent); text-decoration:underline; margin-left:6px;">{{ notif.link_text|default:"Explore" }}</a>{% endif %}
             </span>
             {% endfor %}
-            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free delivery on all products</span>
+            <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
             <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Skin safe</span>
-            <span><i class="fas fa-truck-fast"></i>Express Delivery across Delhi NCR · Free delivery on all products</span>
+            <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
         </div>
     </div>
@@ -368,8 +368,9 @@
                         </div>
                         <div class="summary-line">
                             <span>Shipping</span>
-                            <span>Free</span>
+                            <span id="shippingFeeValue">Free</span>
                         </div>
+                        <p id="shippingNote" style="display:none;margin:-4px 0 10px;font-size:12px;color:var(--muted);"></p>
                         <div class="summary-total">
                             <span>Amount to Pay</span>
                             <span id="checkoutPayableTotal">₹{{ total }}</span>
@@ -463,6 +464,30 @@ if (h) {
 
             var createdOrder = null;
 
+            // International shipping: free in India; abroad a fee unless the goods total is above the free limit
+            var SHIP = {{ ship_cfg_json|safe }};
+            var goods = parseFloat((document.querySelector('input[name="expected_total"]') || {}).value) || 0;
+            function inr(n) { return '₹' + n.toFixed(2); }
+            function mcRefresh() {
+                var code = (document.getElementById('country') || {}).value || 'IN';
+                var fee = 0, note = '';
+                if (code !== 'IN') {
+                    if (goods >= SHIP.freeAbove) { note = 'Free international shipping applied.'; }
+                    else {
+                        fee = SHIP.near.indexOf(code) >= 0 ? SHIP.feeNear : SHIP.feeFar;
+                        note = 'Free shipping on international orders above ₹' + Math.round(SHIP.freeAbove).toLocaleString('en-IN') + ' (about $75). Customs duties / VAT, if any, are paid by the recipient.';
+                    }
+                }
+                var feeEl = document.getElementById('shippingFeeValue'), noteEl = document.getElementById('shippingNote');
+                if (feeEl) feeEl.textContent = fee > 0 ? inr(fee) : 'Free';
+                if (noteEl) { noteEl.textContent = note; noteEl.style.display = note ? 'block' : 'none'; }
+                var total = goods + fee;
+                var totalEl = document.getElementById('checkoutPayableTotal'), expectedEl = document.querySelector('input[name="expected_total"]');
+                if (totalEl) totalEl.textContent = inr(total);
+                if (expectedEl) expectedEl.value = total.toFixed(2);
+            }
+            window.mcSetGoods = function (v) { goods = parseFloat(v) || 0; mcRefresh(); };
+
             // Country rules (state box, postal code, phone) sent by the server
             var ADDRESS_CFG = {{ address_cfg_json|safe }};
             var countrySel = document.getElementById('country');
@@ -491,6 +516,7 @@ if (h) {
                 if (pinInput) { pinInput.placeholder = rule.postalHint || ''; pinInput.maxLength = rule.postalMax || 10; pinInput.required = !!rule.postalRe; pinInput.inputMode = rule.postalNumeric ? 'numeric' : 'text'; }
                 if (phoneCountrySel && !phoneTouched && PHONE_CFG[countrySel.value]) phoneCountrySel.value = countrySel.value;   // phone code follows the delivery country until the customer picks another
                 applyPhone();
+                mcRefresh();
             }
             function applyPhone() {
                 var pr = phoneRule();
@@ -717,8 +743,11 @@ if (h) {
                             if (res.data && res.data.updated_total) {
                                 var totalEl = document.getElementById('checkoutPayableTotal');
                                 var expectedEl = document.querySelector('input[name="expected_total"]');
-                                if (totalEl) totalEl.textContent = '₹' + res.data.updated_total;
-                                if (expectedEl) expectedEl.value = res.data.updated_total;
+                                if (window.mcSetGoods && res.data.updated_goods) { window.mcSetGoods(res.data.updated_goods); }
+                                else {
+                                    if (totalEl) totalEl.textContent = '₹' + res.data.updated_total;
+                                    if (expectedEl) expectedEl.value = res.data.updated_total;
+                                }
                             }
                             if (res.data && res.data.redirect_url) {
                                 window.location.href = res.data.redirect_url;
@@ -784,8 +813,11 @@ if (h) {
                         if (codeLabel) codeLabel.textContent = res.data.coupon_code;
                         if (discAmount) discAmount.textContent = '-₹' + res.data.coupon_discount;
                     }
-                    if (totalEl) totalEl.textContent = '₹' + res.data.total;
-                    if (expectedEl) expectedEl.value = res.data.total;
+                    if (window.mcSetGoods) { window.mcSetGoods(res.data.total); }
+                    else {
+                        if (totalEl) totalEl.textContent = '₹' + res.data.total;
+                        if (expectedEl) expectedEl.value = res.data.total;
+                    }
                 }
             })
             .catch(function () {

@@ -555,19 +555,21 @@ class Product(models.Model):
             if self.category.parent_id is not None:
                 explicit_sub_tags.add(cat_slug)
         # 1. Explicit M2M subcategories
-        if hasattr(self, '_prefetched_objects_cache') and 'sub_categories' in self._prefetched_objects_cache:
+        # Only styles that belong to THIS product's main category count (a stud ticked with a bracelet style is ignored).
+        root_slug = ''
+        if self.category:
+            root = self.category.parent if self.category.parent_id else self.category
+            root_slug = (root.slug or '').lower()
+        try:
             for sc in self.sub_categories.all():
                 sc_slug = sc.slug.lower()
+                sc_root = (sc.parent.slug.lower() if sc.parent_id else sc_slug)
+                if root_slug and sc_root != root_slug:
+                    continue
                 tags.add(sc_slug)
                 explicit_sub_tags.add(sc_slug)
-        else:
-            try:
-                for sc in self.sub_categories.all():
-                    sc_slug = sc.slug.lower()
-                    tags.add(sc_slug)
-                    explicit_sub_tags.add(sc_slug)
-            except Exception:
-                pass
+        except Exception:
+            pass
         # 2. Keyword fallback ONLY when the product has no explicit subcategory assigned,
         # ignoring generic parent/occasion words that would misclassify sibling styles.
         if not explicit_sub_tags and self.category:
@@ -1596,6 +1598,7 @@ class Order(models.Model):
     amount_paid = models.DecimalField(max_digits=10, decimal_places=2)
     # Offer details saved at purchase time, so history stays correct even if the offer changes later
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    shipping_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)       # international shipping charged (already inside amount_paid)
     coupon_code = models.CharField(max_length=40, blank=True, default='')
     coupon_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     offers_applied = models.JSONField(default=list, blank=True,

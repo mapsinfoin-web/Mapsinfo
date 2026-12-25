@@ -301,3 +301,46 @@ def clean_address(country, state, postal, phone, phone_country=None):
     if err:
         return None, err
     return {'country_code': code, 'country': r['name'], 'state': state, 'postal_code': postal, 'mobile_number': mobile}, None
+
+
+# ---------------------------------------------------------------------------
+# International shipping fee (India is always free)
+# ---------------------------------------------------------------------------
+INTL_FREE_ABOVE_USD = 75          # goods total (after discounts) at or above this ships free
+INTL_FEE_NEAR_USD = 12            # Gulf, Asia-Pacific and Israel
+INTL_FEE_FAR_USD = 15             # USA, Canada, Europe, UK, Australia, New Zealand ...
+INTL_NEAR = ['AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'SG', 'HK', 'MO', 'JP', 'KR', 'TW', 'BN', 'IL']
+
+
+def usd_to_inr():
+    """Rupees per US dollar used for the free-shipping limit and the fee (Vercel variable USD_TO_INR, default 85)."""
+    import os
+    from decimal import Decimal
+    try:
+        v = Decimal(str(os.environ.get('USD_TO_INR') or getattr(settings, 'USD_TO_INR', 85)))
+        return v if v > 0 else Decimal(85)
+    except Exception:
+        return Decimal(85)
+
+
+def shipping_fee(country_code, goods_total):
+    """Shipping fee in rupees for an order whose goods total (after discounts, before shipping) is goods_total."""
+    from decimal import Decimal
+    code = (country_code or DEFAULT_COUNTRY).upper()
+    if code == DEFAULT_COUNTRY:
+        return Decimal('0.00')
+    rate = usd_to_inr()
+    if Decimal(goods_total) >= INTL_FREE_ABOVE_USD * rate:
+        return Decimal('0.00')
+    usd = INTL_FEE_NEAR_USD if code in INTL_NEAR else INTL_FEE_FAR_USD
+    return (usd * rate).quantize(Decimal('1')).quantize(Decimal('0.01'))
+
+
+def shipping_config():
+    """Numbers the checkout page's JavaScript needs to show the fee while the customer picks a country."""
+    rate = usd_to_inr()
+    return {
+        'freeAbove': float(INTL_FREE_ABOVE_USD * rate), 'near': INTL_NEAR,
+        'feeNear': float((INTL_FEE_NEAR_USD * rate).quantize(__import__('decimal').Decimal('1'))),
+        'feeFar': float((INTL_FEE_FAR_USD * rate).quantize(__import__('decimal').Decimal('1'))),
+    }

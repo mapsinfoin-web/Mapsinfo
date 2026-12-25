@@ -44,6 +44,8 @@ def sitemap_xml(request):
             f"<url><loc>{base_url}/collections/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>",
             f"<url><loc>{base_url}/about/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>",
             f"<url><loc>{base_url}/contact/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>",
+            f"<url><loc>{base_url}/shipping-policy/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>",
+            f"<url><loc>{base_url}/return-policy/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>",
         ]
         for c in Category.objects.all():
             urls.append(f"<url><loc>{base_url}/collections/{c.slug}/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>")

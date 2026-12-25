@@ -1,0 +1,242 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shipping Policy | MAPSCART Handcrafted Jewellery</title>
+    <meta name="description" content="MAPSCART shipping policy: free delivery across India, worldwide express shipping, international fees, free shipping above $75, delivery times and customs (DDU)." />
+    <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+
+    <link rel="icon" type="image/png" href="{% static '1.png' %}" />
+    <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
+    <link rel="apple-touch-icon" href="{% static '1.png' %}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        :root {
+            --navy: #14100B; --navy-2: #0E0B07; --blue: #9A7220; --brand: #BC8F2E; --accent: #BC8F2E; --secondary: #F5ECD5;
+            --ink: #14100B; --text: #14100B; --muted: #5E5442; --bg: #FBF6E9; --soft: #F5ECD5;
+            --line: #E6D6B0; --red: #8C1D3A; --radius: 18px;
+            --shadow: 0 10px 30px rgba(20, 16, 11, .08); --shadow-lg: 0 20px 50px rgba(20, 16, 11, .16);
+            --container: 1280px;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #FBF6E9; background-color: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; display: block; }
+        .container { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
+
+        .announce { background: var(--navy); color: #fff; font-size: 12.5px; letter-spacing: .4px; overflow: hidden; white-space: nowrap; }
+        .announce-track { display: inline-flex; gap: 48px; padding: 9px 0; animation: marquee 28s linear infinite; }
+        .announce-track span { display: inline-flex; align-items: center; gap: 8px; }
+        .announce-track i { color: var(--accent); }
+        @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        .policy-hero {
+            background: #14100B;
+            color: #FBF6E9;
+            padding: 22px 24px 48px;
+            text-align: center;
+            border-bottom: 2px solid #BC8F2E;
+        }
+        .policy-eyebrow {
+            display: inline-block;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            color: #BC8F2E;
+            background: rgba(188, 143, 46, 0.16);
+            border: 1px solid rgba(188, 143, 46, 0.4);
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+        .policy-hero h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(30px, 4vw, 46px);
+            margin: 0 0 12px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .policy-hero p {
+            color: #E6D6B0;
+            max-width: 620px;
+            margin: 0 auto;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+        .policy-wrap {
+            max-width: 920px;
+            margin: -32px auto 0;
+            padding: 0 20px;
+            position: relative;
+            z-index: 2;
+        }
+        .policy-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            padding: 40px 44px;
+        }
+        .policy-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 20px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid var(--line);
+            font-size: 13.5px;
+            color: var(--muted);
+        }
+        .policy-section { margin-bottom: 28px; }
+        .policy-section:last-child { margin-bottom: 0; }
+        .policy-section h2 {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 0 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .policy-section h2 i { color: var(--blue); font-size: 16px; }
+        .policy-section p, .policy-section li {
+            font-size: 15px;
+            line-height: 1.78;
+            color: var(--text);
+        }
+        .policy-section ul {
+            margin: 8px 0 0;
+            padding-left: 20px;
+        }
+        .policy-section li { margin-bottom: 6px; }
+        .policy-contact-box {
+            background: #F5ECD5;
+            border: 1px solid #E6D6B0;
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-top: 28px;
+        }
+        .policy-contact-box h3 { margin: 0 0 8px; font-size: 16px; color: var(--ink); }
+        .policy-contact-box a { color: #14100B; font-weight: 700; text-decoration: underline; }
+
+        .footer {
+            margin-top: 80px;
+            background: #87ceeb;
+            color: #1a3a5c;
+            border-top: 1px solid rgba(100, 160, 210, 0.30);
+            position: relative;
+        }
+        .footer-top { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 50px; padding: 70px 0 50px; }
+        .footer-brand .brand-logo { display: inline-flex; align-items: flex-start; gap: 8px; margin-bottom: 18px; }
+        .brand-logo img { display: block; height: 58px; width: auto; max-width: 100%; object-fit: contain; }
+        .brand-logo-text { height: 58px !important; }
+        .footer-brand p { font-size: 14.5px; line-height: 1.8; max-width: 300px; font-weight: 300; margin: 0 0 22px; }
+        .socials { display: flex; gap: 10px; }
+        .socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(30, 58, 95, 0.30); display: grid; place-items: center; transition: all .3s; }
+        .socials a:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); transform: translateY(-3px); }
+        .fcol h4 { color: #0f2a4a; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
+        .fcol a { display: block; margin-bottom: 12px; font-size: 14.5px; font-weight: 300; transition: color .2s, padding .2s; }
+        .fcol a:hover { color: var(--accent); padding-left: 5px; }
+        .footer-bottom { border-top: 1px solid rgba(100, 160, 210, 0.25); padding: 26px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+        .legal { display: flex; gap: 22px; }
+        .legal a:hover { color: var(--accent); }
+        @media (max-width: 900px) { .footer-top { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 640px) {
+            .policy-card { padding: 26px 20px; }
+            .footer-top { grid-template-columns: 1fr; gap: 30px; }
+            .footer-bottom { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+    {% include 'store/includes/luxe_theme.html' %}
+</head>
+<body>
+    <div class="announce" aria-label="Offers">
+        <div class="announce-track">
+            {% for notif in store_announcements %}
+            <span>
+                {% if notif.notification_type == 'restock' %}<i class="fas fa-rotate"></i>
+                {% elif notif.notification_type == 'collection' %}<i class="fas fa-gem"></i>
+                {% elif notif.notification_type == 'alert' %}<i class="fas fa-circle-info"></i>
+                {% else %}<i class="fas fa-sparkles"></i>{% endif %}
+                {{ notif.message }}
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% include 'store/includes/header.html' %}
+
+    <section class="policy-hero">
+        <span class="policy-eyebrow">Legal &amp; Trust</span>
+        <h1>Shipping Policy</h1>
+        <p>Free delivery across India, worldwide express shipping, delivery times, fees and customs: everything about how your MAPSCART order reaches you.</p>
+    </section>
+
+    <main class="policy-wrap">
+        <div class="policy-card">
+            <div class="policy-meta">
+                <span><strong>Brand:</strong> MAPSCART (Manish Kumar Ghai, Proprietor · Delhi, India)</span>
+                <span><strong>Last Updated:</strong> December 2026</span>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-truck-fast"></i> 1. Delivery within India</h2>
+                <ul>
+                    <li><strong>Shipping cost:</strong> FREE and insured on every order, with no minimum order value.</li>
+                    <li><strong>Delhi NCR (Delhi, Noida, Gurgaon, Ghaziabad, Faridabad):</strong> dispatched within 24 hours, delivered in 1 to 2 business days.</li>
+                    <li><strong>Metro cities:</strong> 2 to 4 business days. <strong>Rest of India:</strong> 3 to 5 business days by insured air shipping.</li>
+                </ul>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-earth-asia"></i> 2. International delivery</h2>
+                <p>We ship worldwide by tracked air courier to the countries listed at checkout (including the USA, UK, UAE, Canada and Europe).</p>
+                <ul>
+                    <li><strong>Dispatch:</strong> within 24 to 48 hours of your order being accepted.</li>
+                    <li><strong>Delivery time:</strong> standard delivery takes 7 to 12 business days after dispatch.</li>
+                    <li><strong>Shipping fee:</strong> about $12 to $15 per order (shown in rupees at checkout before you pay: $12 for the Gulf and Asia-Pacific, $15 for other countries).</li>
+                    <li><strong>Free international shipping:</strong> on orders above $75 (after discounts). The free-shipping limit and the fee are converted to rupees at the rate shown at checkout.</li>
+                    <li><strong>Currency:</strong> all payments are processed in Indian rupees (INR) through Razorpay. Your card issuer may add its own foreign-exchange charges.</li>
+                </ul>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-landmark"></i> 3. Customs, duties and taxes (DDU)</h2>
+                <p>International orders are shipped <strong>DDU (Delivered Duty Unpaid)</strong>. Import duty, VAT, GST or customs handling fees charged by the destination country are not included in our prices or shipping fee and are payable by the recipient to the courier or customs authority. Please check your local rules before ordering. If a parcel is refused or left uncollected because duties were not paid, it may be returned to us and the shipping cost is not refunded.</p>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-location-dot"></i> 4. Tracking and delivery address</h2>
+                <ul>
+                    <li>When your order ships you receive the courier name and tracking number by email, and you can see them in <a href="{% url 'store:my_orders' %}" style="color:var(--blue);text-decoration:underline;">My Orders</a>.</li>
+                    <li>Please give a complete address and a working phone number: couriers call before delivery. We cannot change the address once an order is dispatched.</li>
+                    <li>Delivery times are estimates. Customs checks, public holidays and weather can cause delays outside our control.</li>
+                </ul>
+            </div>
+
+            <div class="policy-section">
+                <h2><i class="fas fa-box-open"></i> 5. Damaged or lost parcels</h2>
+                <p>Every parcel is insured. If your order arrives damaged, or does not arrive, see our <a href="{% url 'store:return_policy' %}" style="color:var(--blue);text-decoration:underline;">Return &amp; Refund Policy</a> or write to us at once.</p>
+            </div>
+
+            <div class="policy-contact-box">
+                <h3>Need help?</h3>
+                <p style="margin:0;">Email <a href="mailto:support@mapscart.com">support@mapscart.com</a>, use our <a href="{% url 'store:contact' %}">Contact Support</a> page, or WhatsApp our concierge at <a href="https://wa.me/919953595557" target="_blank" rel="noopener noreferrer">+91 99535 95557</a>.</p>
+            </div>
+        </div>
+    </main>
+
+    {% include 'store/includes/footer.html' %}
+
+    {% include 'store/includes/floating_whatsapp.html' %}
+</body>
+</html>

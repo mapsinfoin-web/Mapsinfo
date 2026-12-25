@@ -224,8 +224,11 @@
                 <a href="{% url 'store:faq' %}">FAQs</a>
                 <a href="{% url 'store:contact' %}">Contact Support</a>
                 <a href="https://wa.me/919953595557" target="_blank" rel="noopener noreferrer">WhatsApp Concierge</a>
+                <a href="{% url 'store:shipping_policy' %}">Shipping Policy</a>
+                <a href="{% url 'store:return_policy' %}">Return &amp; Refund Policy</a>
                 <a href="{% url 'store:privacy' %}">Privacy Policy</a>
                 <a href="{% url 'store:terms' %}">Terms &amp; Conditions</a>
+                <a href="mailto:support@mapscart.com">support@mapscart.com</a>
             </div>
             <div class="fcol">
                 <h4><i class="fas fa-building" aria-hidden="true"></i> Company</h4>
@@ -240,7 +243,7 @@
         <div class="footer-bottom">
             <p style="margin:0">&copy; 2026 MAPSCART. All rights reserved.</p>
             {% include 'store/includes/footer_payment_strip.html' %}
-            <div class="legal"><a href="{% url 'store:privacy' %}">Privacy</a><a href="{% url 'store:terms' %}">Terms</a><a href="{% url 'store:faq' %}">FAQs</a></div>
+            <div class="legal"><a href="{% url 'store:shipping_policy' %}">Shipping</a><a href="{% url 'store:return_policy' %}">Returns</a><a href="{% url 'store:privacy' %}">Privacy</a><a href="{% url 'store:terms' %}">Terms</a><a href="{% url 'store:faq' %}">FAQs</a></div>
         </div>
     </div>
 </footer>
