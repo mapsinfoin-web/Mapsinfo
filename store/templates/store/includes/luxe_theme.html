@@ -65,22 +65,22 @@ a.view-all:hover { background: #0E3B31 !important; color: #F0DC9C !important; bo
 #footer.footer, footer.footer, .footer { background: linear-gradient(180deg, #F0EAD3 0%, #E6DEC0 100%) !important; border-top: 3px solid #C9A24B !important; }
 
 /* ===== Header like the admin bar: dark bar, logo on a cream badge, cream menu text, gold accents ===== */
-.header, header.header, header#header, .header.scrolled, header.header.scrolled, header#header.scrolled {
+html body .header, html body header.header, html body header#header.header, html body .header.scrolled, html body header#header.header.scrolled, html body.home-warm-theme header#header.header, html body.home-warm-theme header#header.header.scrolled {
     background: #0E3B31 !important; border-top: 1px solid #C9A24B !important; border-bottom: 2px solid #C9A24B !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 8px 22px -10px rgba(0,0,0,.55) !important;
 }
-.header .logo img.logo-text, .header .logo-text {
+html body .header .logo img.logo-text, .header .logo-text {
     background: #FDFAF4; padding: 4px 12px; box-sizing: content-box; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.35);
 }
-.header .actions .icon-btn, .header .icon-btn, .header .nav-toggle, .header .nav-toggle i { color: #F0EAD3 !important; }
-.header .icon-btn:hover { background: rgba(255,255,255,.12) !important; color: #EAD28A !important; }
+html body .header .actions .icon-btn, .header .icon-btn, .header .nav-toggle, .header .nav-toggle i { color: #F0EAD3 !important; }
+html body .header .icon-btn:hover { background: rgba(255,255,255,.12) !important; color: #EAD28A !important; }
 @media (min-width: 1101px) {
-    .header .logo img.logo-text, .header .logo-text { height: 52px !important; max-width: 200px !important; }
-    .header .nav > .nav-item > .nav-link { color: #F0EAD3 !important; }
-    .header .nav > .nav-item > .nav-link:hover, .header .nav > .nav-item > .nav-link.active, .header .nav > .nav-item:hover > .nav-link {
+    html body .header .logo img.logo-text, html body .header .logo-text { height: 52px !important; max-width: 200px !important; }
+    html body .header .nav .nav-link { color: #F0EAD3 !important; }
+    html body .header .nav .nav-link:hover, html body .header .nav .nav-link.active, html body .header .nav .nav-item:hover > .nav-link, html body .header .nav .has-megamenu:hover > .nav-link, html body .header .nav .has-megamenu.dropdown-open > .nav-link {
         background: rgba(255,255,255,.12) !important; color: #EAD28A !important; }
-    .header .nav > .nav-item > .nav-link.highlight-nav { background: rgba(201,162,75,.20) !important; border: 1px solid #C9A24B !important; color: #F0DC9C !important; }
-    .header .nav > .nav-item > .nav-link.sale { color: #F4B8C2 !important; }
+    html body .header .nav .nav-link.highlight-nav { background: rgba(201,162,75,.20) !important; border: 1px solid #C9A24B !important; color: #F0DC9C !important; }
+    html body .header .nav .nav-link.sale { color: #F4B8C2 !important; }
     .header .nav .nav-arrow, .header .nav .nav-sparkle { color: inherit; }
 }
 </style>
