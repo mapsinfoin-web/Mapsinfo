@@ -35,14 +35,14 @@
 
     <style>
         :root {
-            --navy: #1A1A1F; --navy-2: #101014; --blue: #A2A5AF; --brand: #C4C7CF; --accent: #C4C7CF; --secondary: #EEEEEC;
-            --ink: #1A1A1F; --text: #1A1A1F; --muted: #55565F; --bg: #F8F8F6; --soft: #EEEEEC;
-            --line: #DEDFE2; --red: #9B1B30; --green: #1f9d63; --radius: 18px;
-            --shadow: 0 10px 30px rgba(26,26,31, .08); --shadow-lg: 0 20px 50px rgba(26,26,31, .16);
+            --navy: #0A3D3C; --navy-2: #072D2C; --blue: #A68038; --brand: #C9A257; --accent: #C9A257; --secondary: #EFE9D4;
+            --ink: #0A3D3C; --text: #0A3D3C; --muted: #4A5C58; --bg: #F7F2E6; --soft: #EFE9D4;
+            --line: #E3DABF; --red: #861A48; --green: #1f9d63; --radius: 18px;
+            --shadow: 0 10px 30px rgba(10,61,60, .08); --shadow-lg: 0 20px 50px rgba(10,61,60, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F8F6; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; color: var(--text); background: #F7F2E6; background-color: var(--bg); -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
@@ -115,25 +115,25 @@
             cursor: pointer;
         }
         .main-cat-tab:hover {
-            border-color: #C4C7CF;
-            color: #1A1A1F;
-            background: #EEEEEC;
+            border-color: #C9A257;
+            color: #0A3D3C;
+            background: #EFE9D4;
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(196,199,207, .18);
+            box-shadow: 0 6px 16px rgba(201,162,87, .18);
         }
         .main-cat-tab.active {
-            background: #C4C7CF;
-            color: #1A1A1F;
-            border-color: #C4C7CF;
-            box-shadow: 0 6px 18px rgba(196,199,207, .28);
+            background: #C9A257;
+            color: #0A3D3C;
+            border-color: #C9A257;
+            box-shadow: 0 6px 18px rgba(201,162,87, .28);
         }
         .main-cat-tab i {
             font-size: 14px;
-            color: #C4C7CF;
+            color: #C9A257;
             transition: color .2s;
         }
         .main-cat-tab.active i {
-            color: #1A1A1F;
+            color: #0A3D3C;
         }
 
         /* ===== Main Category Cards (Spotlight Banner) ===== */
@@ -147,7 +147,7 @@
         }
         .cat-card-item {
             position: relative;
-            background: linear-gradient(135deg, #1A1A1F 0%, #2C2D35 55%, #3A3B44 100%);
+            background: linear-gradient(135deg, #0C3E32 0%, #145C49 55%, #1F735C 100%);
             border: 1px solid rgba(255, 255, 255, .22);
             border-radius: 20px;
             padding: 22px 24px;
@@ -174,23 +174,23 @@
         }
         .cat-card-item.cat-earrings,
         .cat-card-item:nth-child(4n+1) {
-            background: linear-gradient(135deg, #1A1A1F 0%, #2C2D35 55%, #3A3B44 100%);
-            box-shadow: 0 12px 26px rgba(26,26,31, .22);
+            background: linear-gradient(135deg, #0C3E32 0%, #145C49 55%, #1F735C 100%);
+            box-shadow: 0 12px 26px rgba(12,62,50, .22);
         }
         .cat-card-item.cat-necklaces,
         .cat-card-item:nth-child(4n+2) {
-            background: linear-gradient(135deg, #5E0F1C 0%, #7C1527 55%, #9B1B30 100%);
-            box-shadow: 0 12px 26px rgba(94,15,28, .22);
+            background: linear-gradient(135deg, #0B4250 0%, #106070 55%, #167A8C 100%);
+            box-shadow: 0 12px 26px rgba(11,66,80, .22);
         }
         .cat-card-item.cat-rings,
         .cat-card-item:nth-child(4n+3) {
-            background: linear-gradient(135deg, #2F3A45 0%, #3E4C5E 55%, #5C6F86 100%);
-            box-shadow: 0 12px 26px rgba(47,58,69, .22);
+            background: linear-gradient(135deg, #5E1138 0%, #861A48 55%, #A52A60 100%);
+            box-shadow: 0 12px 26px rgba(94,17,56, .22);
         }
         .cat-card-item.cat-bracelets,
         .cat-card-item:nth-child(4n+4) {
-            background: linear-gradient(135deg, #2B2B30 0%, #40414A 55%, #585A66 100%);
-            box-shadow: 0 12px 26px rgba(43,43,48, .22);
+            background: linear-gradient(135deg, #604A16 0%, #84681F 55%, #A68636 100%);
+            box-shadow: 0 12px 26px rgba(96,74,22, .22);
         }
         .cat-card-item::before {
             content: '';
@@ -540,8 +540,8 @@
             margin-top: 14px;
             padding: 8px 18px;
             border-radius: 999px;
-            background: #C4C7CF;
-            color: #1A1A1F;
+            background: #C9A257;
+            color: #0A3D3C;
             border: none;
             font-family: inherit;
             font-size: 13px;
@@ -552,8 +552,8 @@
         /* ===== Footer ===== */
         .footer {
             margin-top: 80px;
-            background: #C4C7CF;
-            color: #1A1A1F;
+            background: #C9A257;
+            color: #0A3D3C;
             border-top: 1px solid rgba(100, 160, 210, 0.30);
             position: relative;
         }
@@ -563,7 +563,7 @@
         .socials { display: flex; gap: 10px; }
         .socials a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(30, 58, 95, 0.30); display: grid; place-items: center; transition: all .3s; }
         .socials a:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); transform: translateY(-3px); }
-        .fcol h4 { color: #1A1A1F; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
+        .fcol h4 { color: #0A3D3C; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 20px; font-weight: 600; }
         .fcol a { display: block; margin-bottom: 12px; font-size: 14.5px; font-weight: 300; transition: color .2s, padding .2s; }
         .fcol a:hover { color: var(--accent); padding-left: 5px; }
         .footer-bottom { border-top: 1px solid rgba(100, 160, 210, 0.25); padding: 26px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }

@@ -42,29 +42,29 @@
 
     <style>
         :root {
-            --navy: #1A1A1F;
-            --navy-2: #101014;
-            --blue: #A2A5AF;
-            --brand: #C4C7CF;
-            --accent: #C4C7CF;
-            --secondary: #EEEEEC;
-            --ink: #1A1A1F;
-            --text: #1A1A1F;
-            --muted: #55565F;
-            --bg: #F8F8F6;
-            --soft: #EEEEEC;
-            --soft-2: #DEDFE2;
-            --line: #DEDFE2;
-            --red: #9B1B30;
+            --navy: #0A3D3C;
+            --navy-2: #072D2C;
+            --blue: #A68038;
+            --brand: #C9A257;
+            --accent: #C9A257;
+            --secondary: #EFE9D4;
+            --ink: #0A3D3C;
+            --text: #0A3D3C;
+            --muted: #4A5C58;
+            --bg: #F7F2E6;
+            --soft: #EFE9D4;
+            --soft-2: #E3DABF;
+            --line: #E3DABF;
+            --red: #861A48;
             --green: #1f9d63;
             --radius: 18px;
-            --shadow: 0 10px 30px rgba(26,26,31, .08);
-            --shadow-lg: 0 20px 50px rgba(26,26,31, .16);
+            --shadow: 0 10px 30px rgba(10,61,60, .08);
+            --shadow-lg: 0 20px 50px rgba(10,61,60, .16);
             --container: 1280px;
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; scroll-padding-top: 100px; overflow-x: clip; }
-        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F8F8F6; background-color: var(--bg); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; font-family: 'Inter', sans-serif; color: var(--text); background: #F7F2E6; background-color: var(--bg); overflow-x: clip; -webkit-font-smoothing: antialiased; }
         h1, h2, h3, h4, h5, h6 { text-transform: capitalize; }
         a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
         img { max-width: 100%; display: block; }
@@ -107,20 +107,20 @@
 
         /* ===== BUTTONS ===== */
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 26px; border-radius: 999px; font-size: 14px; font-weight: 600; border: 1.5px solid transparent; cursor: pointer; transition: all .25s ease; }
-        .btn-gold { background: #C4C7CF; color: #1A1A1F; }
-        .btn-gold:hover { background: #A2A5AF; transform: translateY(-2px); box-shadow: 0 12px 28px rgba(196,199,207,.35); }
+        .btn-gold { background: #C9A257; color: #0A3D3C; }
+        .btn-gold:hover { background: #A68038; transform: translateY(-2px); box-shadow: 0 12px 28px rgba(201,162,87,.35); }
         .btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
         .btn-ghost:hover { background: var(--soft); }
-        .btn-dark { background: #C4C7CF; color: #1A1A1F; }
-        .btn-dark:hover { background: #A2A5AF; transform: translateY(-2px); }
+        .btn-dark { background: #C9A257; color: #0A3D3C; }
+        .btn-dark:hover { background: #A68038; transform: translateY(-2px); }
 
         /* ===== SALE HERO BANNER ===== */
         .sale-hero { padding: 14px 0 18px; }
-        .sale-banner { background: linear-gradient(135deg, #1A1A1F 0%, #3A332B 60%, #483F34 100%); border-radius: 24px; padding: 28px 40px; color: #F8F8F6; position: relative; overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid #C4C7CF; }
-        .sale-banner::after { content: ''; position: absolute; right: -80px; top: -80px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(196,199,207,.24) 0%, transparent 70%); pointer-events: none; }
-        .sale-tag-top { display: inline-flex; align-items: center; gap: 8px; background: #9B1B30; border: 1px solid rgba(255,255,255,.25); color: #FFFFFF; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; }
+        .sale-banner { background: linear-gradient(135deg, #0A3D3C 0%, #3A332B 60%, #483F34 100%); border-radius: 24px; padding: 28px 40px; color: #F7F2E6; position: relative; overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid #C9A257; }
+        .sale-banner::after { content: ''; position: absolute; right: -80px; top: -80px; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(201,162,87,.24) 0%, transparent 70%); pointer-events: none; }
+        .sale-tag-top { display: inline-flex; align-items: center; gap: 8px; background: #861A48; border: 1px solid rgba(255,255,255,.25); color: #FFFFFF; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; }
         .sale-banner h1 { font-family: 'Inter', sans-serif; font-size: clamp(32px, 4.5vw, 46px); margin: 0 0 12px; font-weight: 800; line-height: 1.15; letter-spacing: -1px; color: #FFFFFF; }
-        .sale-banner h1 em { font-style: normal; color: #C4C7CF; }
+        .sale-banner h1 em { font-style: normal; color: #C9A257; }
         .sale-banner p { font-size: 15.5px; color: rgba(255,255,255,.85); max-width: 620px; line-height: 1.6; margin: 0 0 24px; }
         
         .sale-promo-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
@@ -143,7 +143,7 @@
         .filter-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
         .tab-btn { padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; transition: all .2s; text-decoration: none; display: inline-block; }
         .tab-btn:hover { border-color: var(--brand); color: var(--brand); }
-        .tab-btn.active { background: #C4C7CF; border-color: #C4C7CF; color: #1A1A1F; }
+        .tab-btn.active { background: #C9A257; border-color: #C9A257; color: #0A3D3C; }
 
         /* ===== PRODUCT GRID ===== */
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
@@ -240,8 +240,8 @@
                 font-size: 11.5px;
                 font-weight: 700;
                 border-radius: 8px;
-                background: #C4C7CF;
-                color: #1A1A1F;
+                background: #C9A257;
+                color: #0A3D3C;
                 backdrop-filter: blur(4px);
                 -webkit-backdrop-filter: blur(4px);
                 box-shadow: 0 4px 10px rgba(0,0,0,.2);
