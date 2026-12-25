@@ -249,7 +249,7 @@
                             </div>
                             <div class="form-group" id="stateGroup">
                                 <label for="state" id="stateLabel">State <span style="color:var(--red)">*</span></label>
-                                <select id="state" name="state" required autocomplete="address-level1">
+                                <select id="state" name="state" required autocomplete="address-level1" data-saved="{{ form_data.state }}">
                                     <option value="">— Select State —</option>
                                     {% for st in indian_states %}<option value="{{ st }}" {% if form_data.state == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
                                 </select>
@@ -522,9 +522,21 @@ if (h) {
             function phoneRule() { return PHONE_CFG[(phoneCountrySel && phoneCountrySel.value) || 'IN'] || PHONE_CFG['IN']; }
 
             function star() { return ' <span style="color:var(--red)">*</span>'; }
+            var statesFor = null;                                   // which country the State drop-down currently lists
+            function fillStates(code, list) {                       // rebuild the State drop-down from the chosen country's own list
+                if (!stateSel || statesFor === code) return;
+                var keep = statesFor === null ? (stateSel.getAttribute('data-saved') || stateSel.value) : '';        // on first load keep the saved choice; after a country change start empty
+                stateSel.innerHTML = '';
+                var first = document.createElement('option'); first.value = ''; first.textContent = '— Select ' + (rule.stateLabel || 'State') + ' —';
+                stateSel.appendChild(first);
+                (list || []).forEach(function (s) { var o = document.createElement('option'); o.value = s; o.textContent = s; stateSel.appendChild(o); });
+                stateSel.value = (list || []).indexOf(keep) >= 0 ? keep : '';
+                statesFor = code;
+            }
             function applyCountry() {
                 rule = ADDRESS_CFG[(countrySel && countrySel.value) || 'IN'] || rule;
                 var useList = !!rule.states;
+                if (useList) fillStates((countrySel && countrySel.value) || 'IN', rule.states);
                 var hasState = !!rule.stateLabel;
                 if (stateGroup) stateGroup.style.display = hasState ? '' : 'none';
                 if (stateSel) { stateSel.style.display = useList ? '' : 'none'; stateSel.disabled = !(hasState && useList); stateSel.required = hasState && useList && rule.stateRequired; }
