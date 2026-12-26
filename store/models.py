@@ -106,7 +106,7 @@ class Product(models.Model):
     dimensions_hint = models.CharField(
         max_length=120, blank=True, default='',
         verbose_name='Dimensions Subtitle',
-        help_text="Optional custom subtitle under Dimensions (default: 'Precision artisan crafted')."
+        help_text="Optional custom subtitle under Dimensions (default: 'Approximate, may vary slightly' when a size is entered, otherwise 'Message us on WhatsApp for exact size')."
     )
     closure_type = models.CharField(
         max_length=100, blank=True, default='',
@@ -409,22 +409,13 @@ class Product(models.Model):
 
     @property
     def display_dimensions(self):
-        """Returns dimensions string, or standard dimension if not yet explicitly set."""
+        """The size typed into the Dimensions box in admin, or a plain note when none was entered.
+
+        We never guess a size: a made-up number could mislead a buyer.
+        """
         if self.dimensions:
             return self.dimensions
-        cat_slug = (self.category.slug.lower() if self.category and self.category.slug else '')
-        title_lower = (self.title.lower() if self.title else '')
-        if 'earring' in cat_slug or 'earring' in title_lower:
-            if 'stud' in cat_slug or 'stud' in title_lower:
-                return "Diameter: 1.2 cm"
-            return "Length: 4.8 cm | Width: 2.2 cm"
-        if 'necklace' in cat_slug or 'set' in title_lower or 'choker' in title_lower:
-            return "Choker Drop: 20 cm + 15 cm Adjustable Cord"
-        if 'ring' in cat_slug:
-            return "Standard Size (Adjustable Band)"
-        if 'bracelet' in cat_slug:
-            return "Diameter: 6.0 cm (Fits all wrists)"
-        return "Standard Artisan Dimensions"
+        return "Size on request"
 
     @property
     def display_closure(self):
@@ -1594,6 +1585,7 @@ class Order(models.Model):
     postal_code = models.CharField(max_length=20)
     state = models.CharField(max_length=60, blank=True, default='')
     country = models.CharField(max_length=60, blank=True, default='India')
+    gift_message = models.CharField(max_length=200, blank=True, default='', help_text="Optional gift note typed by the customer at checkout. Print or write it on a card in the parcel.")
     country_code = models.CharField(max_length=2, blank=True, default='IN')
     amount_paid = models.DecimalField(max_digits=10, decimal_places=2)
     # Offer details saved at purchase time, so history stays correct even if the offer changes later

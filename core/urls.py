@@ -7,6 +7,7 @@ from django.templatetags.static import static as static_url
 from django.http import HttpResponse
 from allauth.socialaccount.providers.google.views import oauth2_callback as google_oauth2_callback
 from store.admin_security import rate_limited_admin_login
+from store.views import site_health_check
 
 
 def _site_base():
@@ -68,6 +69,10 @@ def sitemap_xml(request):
                            ('/shipping-policy/', '0.4'), ('/return-policy/', '0.4'),
                            ('/privacy-policy/', '0.3'), ('/terms-and-conditions/', '0.3')):
             urls.append(entry(path, 'monthly', prio))
+        from store.guides import GUIDES
+        urls.append(entry('/guides/', 'weekly', '0.7'))
+        for g in GUIDES:
+            urls.append(entry(f"/guides/{g['slug']}/", 'monthly', '0.7'))
         for c in Category.objects.all():
             urls.append(entry(f"/collections/{c.slug}/", 'weekly', '0.8'))
         for p in Product.objects.filter(is_active=True).only('pk', 'updated'):
@@ -92,6 +97,7 @@ def bing_site_auth(request):
 
 urlpatterns = [
     path('admin/login/', rate_limited_admin_login, name='admin_login'),
+    path('admin/site-check/', site_health_check, name='site_health_check'),
     path('admin/', admin.site.urls),
     path('', include('store.urls')),
     # The shop has its own login / sign-up pages (with sign-in throttling). Send the duplicate allauth forms there.

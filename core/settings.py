@@ -311,3 +311,15 @@ RAZORPAY_WEBHOOK_SECRET = os.environ.get('RAZORPAY_WEBHOOK_SECRET', '').strip()
 
 # Allow Razorpay 3DS / bank / UPI popups to communicate back via window.opener
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+
+
+# Print every server error (with its full traceback) to the Vercel logs so a crash can be diagnosed.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {
+        'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+        'store': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+    },
+}

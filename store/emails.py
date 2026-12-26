@@ -227,12 +227,30 @@ def send_order_status_email(order):
             f"<div style='background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px;color:#1E3A8A;'>"
             f"<strong>{escape(order.courier + ' ') if order.courier else ''}Tracking Number:</strong> {escape(order.tracking_number)}</div>"
         )
+    review_html = ""
+    if order.status == 'DELIVERED':
+        seen, links = set(), []
+        for it in order.items.select_related('product').all():
+            if it.is_free_gift or not it.product_id or it.product_id in seen:
+                continue
+            seen.add(it.product_id)
+            links.append(
+                f"<li style='margin:6px 0;'><a href='{site_url}/item/{it.product_id}/#customer-reviews' "
+                f"style='color:#1F3A66;font-weight:700;'>Review {escape(it.product.title)}</a></li>"
+            )
+        if links:
+            review_html = (
+                "<div style='background:#F8FAFC;border:1px solid #E1E9F0;border-radius:12px;padding:14px 16px;margin:14px 0;font-size:14px;color:#2B3F57;'>"
+                "<strong>Loved it? Tell others.</strong> A short review with a photo helps other shoppers a lot."
+                f"<ul style='margin:8px 0 0;padding-left:18px;'>{''.join(links)}</ul></div>"
+            )
     body = f"""
         <p style="font-size:15px;line-height:1.65;margin:0 0 12px;">
             Hi <strong>{escape(order.full_name)}</strong>, here is an update on your Order ID <strong>{escape(code)}</strong>:
         </p>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 14px;color:#2B3F57;">{escape(desc)}</p>
         {tracking_html}
+        {review_html}
         <div style="text-align:center;margin-top:20px;">
             <a href="{site_url}/my-orders/" style="display:inline-block;background:#1F3A66;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 26px;border-radius:999px;">
                 View Order Details

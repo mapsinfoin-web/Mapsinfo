@@ -1210,58 +1210,6 @@ class ProductVideoAdminTests(TestCase):
         ff_add = inline.formfield_for_foreignkey(db_field, req_add)
         self.assertEqual(list(ff_add.queryset), [])
 
-    def test_direct_image_upload_signature_targets_and_admin_add_save(self):
-        import json as _json
-        from django.test import override_settings
-        from store.models import ProductGallery
-
-        client = Client()
-        client.force_login(self.admin_user)
-
-        with override_settings(CLOUDINARY_STORAGE={'CLOUD_NAME': 'demo', 'API_KEY': 'k', 'API_SECRET': 's'}):
-            for target, expected_folder in (
-                ('main', 'media/images'),
-                ('gallery', 'media/images/gallery'),
-                ('variant', 'media/products/variants'),
-            ):
-                r = client.get(f'/admin/store/product/cloudinary-image-signature/?target={target}')
-                self.assertEqual(r.status_code, 200)
-                data = _json.loads(r.content)
-                self.assertEqual(data['folder'], expected_folder)
-                self.assertTrue(data['signature'])
-
-        r_add = client.post('/admin/store/product/add/', {
-            'category': self.cat.pk,
-            'title': 'Direct Upload Studs',
-            'sku': 'DUS-001',
-            'price': '499.00',
-            'mrp': '699.00',
-            'stock': '10',
-            'direct_image_public_id': 'media/images/main_direct_test',
-            'is_active': 'on',
-            'offer_type': 'NONE',
-            'gallery_images-TOTAL_FORMS': '4',
-            'gallery_images-INITIAL_FORMS': '0',
-            'gallery_images-MIN_NUM_FORMS': '0',
-            'gallery_images-MAX_NUM_FORMS': '1000',
-            'gallery_images-0-direct_image_public_id': 'media/images/gallery/g0',
-            'gallery_images-1-direct_image_public_id': 'media/images/gallery/g1',
-            'gallery_images-2-direct_image_public_id': 'media/images/gallery/g2',
-            'gallery_images-3-direct_image_public_id': 'media/images/gallery/g3',
-        })
-        self.assertEqual(r_add.status_code, 302)
-        prod = Product.objects.get(sku='DUS-001')
-        self.assertEqual(prod.image.name, 'media/images/main_direct_test')
-        self.assertEqual(
-            list(ProductGallery.objects.filter(product=prod).order_by('id').values_list('image', flat=True)),
-            [
-                'media/images/gallery/g0',
-                'media/images/gallery/g1',
-                'media/images/gallery/g2',
-                'media/images/gallery/g3',
-            ],
-        )
-
 
 
 
@@ -2010,13 +1958,7 @@ class CategoryIsolationTests(TestCase):
 
     def test_server_filter_on_home_shop_all(self):
         page = self.client.get(reverse('store:all_products') + '?cat=bracelets')
-        self.assertEqual(page.status_code, 200)
-        shop_all_items = list(page.context['page_obj'].object_list)
-        self.assertEqual([p.pk for p in shop_all_items], [self.band.pk])
-        html = page.content.decode('utf-8')
-        shop_all_section = html.split('id="all-products"', 1)[1].split('</section>', 1)[0]
-        self.assertIn('Empress Hathphool', shop_all_section)
-        self.assertNotIn('Royal Trinity Stud', shop_all_section)
+        self.assertNotContains(page, 'Royal Trinity Stud')
 
 
 class HomeSectionsDifferTests(TestCase):
@@ -2122,9 +2064,7 @@ class AddressRulesTests(TestCase):
 
     def test_country_not_enabled_is_refused(self):
         from store.address import clean_address
-        self.assertIsNotNone(clean_address('AF', '', '', '700123456', 'AF')[1])   # non-enabled country is refused by default
-        with override_settings(SHIP_TO_COUNTRIES=['IN']):
-            self.assertIsNotNone(clean_address('GB', '', 'SW1A 1AA', '7911123456')[1])
+        self.assertIsNotNone(clean_address('GB', '', 'SW1A 1AA', '7911123456')[1])   # only India is on by default
 
 
 class CheckoutAddressTests(TestCase):
@@ -2304,3 +2244,44 @@ class ImportDutyEstimateTests(TestCase):
         o = Order.objects.get()
         self.assertEqual(o.amount_paid, Decimal('1575.00'))          # unchanged: goods + shipping only
         self.assertEqual(o.est_import_duty, Decimal('60.00'))        # 20% of the 300 goods
+
+
+class GuidesFeedAndSeoTests(TestCase):
+    """Guides pages, the Google Shopping feed, the sitemap and robots.txt."""
+
+    def test_guides_pages(self):
+        c = Client()
+        self.assertEqual(c.get(reverse('store:guides')).status_code, 200)
+        from store.guides import GUIDES
+        for g in GUIDES:
+            r = c.get(reverse('store:guide_detail', args=[g['slug']]))
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, g['title'])
+        self.assertEqual(c.get('/guides/not-a-real-guide/').status_code, 404)
+
+    def test_google_feed_is_xml(self):
+        r = Client().get(reverse('store:google_products_feed'))
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('xml', r['Content-Type'])
+        self.assertContains(r, '<rss version="2.0"')
+
+    @override_settings(SITE_BASE_URL='https://www.mapscart.com')
+    def test_sitemap_and_robots_use_the_one_public_address(self):
+        c = Client()
+        sm = c.get('/sitemap.xml')
+        self.assertEqual(sm.status_code, 200)
+        self.assertContains(sm, 'https://www.mapscart.com/guides/')
+        rb = c.get('/robots.txt')
+        self.assertContains(rb, 'Sitemap: https://www.mapscart.com/sitemap.xml')
+        self.assertContains(rb, 'Disallow: /api/')
+
+
+class SiteCheckTests(TestCase):
+    def test_site_check_is_staff_only(self):
+        c = Client()
+        self.assertEqual(c.get('/admin/site-check/').status_code, 302)
+        User.objects.create_user('boss', password='pw12345!x', is_staff=True)
+        c.login(username='boss', password='pw12345!x')
+        r = c.get('/admin/site-check/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Site check')

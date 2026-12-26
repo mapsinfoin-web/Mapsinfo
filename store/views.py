@@ -27,7 +27,7 @@ from django.db.models import Q
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from urllib.parse import urlencode
 
 from .forms import AccountProfileForm, CustomRegistrationForm
@@ -1186,6 +1186,7 @@ def checkout(request):
                     amount_paid=charge_total,
                     shipping_fee=ship_fee,
                     est_import_duty=est_duty,
+                    gift_message=strip_tags(request.POST.get('gift_message') or '').strip()[:200],
                     discount_amount=pricing['discount'] + coupon_discount,
                     coupon_code=coupon_obj.code if coupon_obj else '',
                     coupon_discount=coupon_discount,
@@ -2622,3 +2623,146 @@ def save_cart_contact(request):
         cart.save(update_fields=['customer_name', 'customer_email', 'customer_phone', 'user', 'updated_at'])
 
     return JsonResponse({'status': 'saved'})
+
+
+def google_products_feed(request):
+    """Product list for Google Merchant Center (free Google Shopping listings).
+    Add this address in Merchant Center > Products > Feeds: https://www.mapscart.com/feeds/google-products.xml
+    Shipping and tax are set inside Merchant Center, not here."""
+    from xml.sax.saxutils import escape as xml_escape
+    base = getattr(settings, 'SITE_BASE_URL', 'https://www.mapscart.com').rstrip('/')
+    items = []
+    qs = Product.objects.filter(is_active=True).select_related('category')
+    for p in qs:
+        if not p.image:
+            continue          # Google rejects products without a picture
+        desc = strip_tags(p.description or '').strip() or p.title
+        desc = ' '.join(desc.split())[:4900]
+        price = Decimal(str(p.price))
+        mrp = Decimal(str(p.mrp)) if getattr(p, 'mrp', None) else None
+        price_xml = f"<g:price>{(mrp if mrp and mrp > price else price):.2f} INR</g:price>"
+        if mrp and mrp > price:
+            price_xml += f"<g:sale_price>{price:.2f} INR</g:sale_price>"
+        items.append(
+            "<item>"
+            f"<g:id>{xml_escape(str(p.sku or p.pk))}</g:id>"
+            f"<title>{xml_escape(p.title[:150])}</title>"
+            f"<description>{xml_escape(desc)}</description>"
+            f"<link>{base}{reverse('store:product_detail', args=[p.pk])}</link>"
+            f"<g:image_link>{xml_escape(p.image.url)}</g:image_link>"
+            f"<g:availability>{'in_stock' if p.in_stock else 'out_of_stock'}</g:availability>"
+            f"{price_xml}"
+            "<g:condition>new</g:condition>"
+            "<g:brand>MAPScart</g:brand>"
+            "<g:identifier_exists>no</g:identifier_exists>"
+            "<g:google_product_category>188</g:google_product_category>"
+            f"<g:product_type>{xml_escape(p.category.name if p.category else 'Jewellery')}</g:product_type>"
+            "<g:gender>female</g:gender><g:age_group>adult</g:age_group>"
+            "</item>"
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>'
+        f"<title>MAPScart</title><link>{base}/</link><description>MAPScart demi-fine and anti-tarnish jewellery</description>"
+        + ''.join(items) + '</channel></rss>'
+    )
+    return HttpResponse(xml, content_type='application/xml; charset=utf-8')
+
+
+# ---------------------------------------------------------------------------
+# GUIDES (buying and care articles, see store/guides.py)
+# ---------------------------------------------------------------------------
+
+def _guide_links(guide):
+    out = []
+    for label, name, arg in guide.get('links', []):
+        if name == 'store:collections_occasion':
+            url = f"{reverse('store:collections')}?occasion={arg}"
+        elif arg:
+            url = reverse(name, args=[arg])
+        else:
+            url = reverse(name)
+        out.append({'label': label, 'url': url})
+    return out
+
+
+def guides_index(request):
+    from .guides import GUIDES
+    return render(request, 'store/guides.html', {'guides': GUIDES})
+
+
+def guide_detail(request, slug):
+    from .guides import GUIDES, GUIDES_BY_SLUG
+    guide = GUIDES_BY_SLUG.get(slug)
+    if guide is None:
+        raise Http404("Guide not found")
+    return render(request, 'store/guide_detail.html', {
+        'guide': guide,
+        'shop_links': _guide_links(guide),
+        'other_guides': [g for g in GUIDES if g['slug'] != slug][:3],
+    })
+
+
+# ---------------------------------------------------------------------------
+# SITE CHECK (staff only): opens every public page the way a visitor would and lists any that crash
+# ---------------------------------------------------------------------------
+
+def site_health_check(request):
+    import traceback
+    from html import escape
+    from django.shortcuts import redirect
+    from django.test import Client
+
+    if not (request.user.is_authenticated and request.user.is_active and request.user.is_staff):
+        return redirect('/admin/login/?next=/admin/site-check/')
+
+    try:
+        start = max(0, int(request.GET.get('start', 0)))
+    except ValueError:
+        start = 0
+    size = 25
+
+    urls = []
+    if start == 0:
+        from .guides import GUIDES
+        urls += ['/', reverse('store:collections'), '/sale/', reverse('store:faq'), reverse('store:shipping_policy'),
+                 reverse('store:return_policy'), reverse('store:privacy'), reverse('store:terms'), reverse('store:guides'),
+                 reverse('store:google_products_feed'), '/sitemap.xml', '/robots.txt', '/llms.txt']
+        urls += [f"/guides/{g['slug']}/" for g in GUIDES]
+        urls += [f"{reverse('store:collections')}?occasion={k}" for k in ('haldi', 'mehendi', 'sangeet', 'bridal', 'reception')]
+        for c in Category.objects.all():
+            urls.append(reverse('store:collection_detail', args=[c.slug]) if c.slug else f'/collections/(blank slug for category id {c.pk})/')
+    ids = list(Product.objects.filter(is_active=True).order_by('pk').values_list('pk', flat=True))
+    batch = ids[start:start + size]
+    urls += [f'/item/{pk}/' for pk in batch]
+
+    client = Client(raise_request_exception=True)
+    host = request.get_host()
+    bad, ok = [], 0
+    for url in urls:
+        try:
+            r = client.get(url, HTTP_HOST=host, secure=True)
+            if r.status_code >= 400:
+                bad.append((url, f'HTTP {r.status_code}'))
+            else:
+                ok += 1
+        except Exception:
+            bad.append((url, traceback.format_exc().strip().splitlines()[-1]))
+
+    rows = ''.join(
+        f'<tr><td><a href="{escape(u)}" target="_blank">{escape(u)}</a></td><td style="color:#b00020">{escape(m)}</td></tr>'
+        for u, m in bad
+    ) or '<tr><td colspan="2" style="color:#0a7a3d">No problems found in this batch.</td></tr>'
+    nxt = start + size
+    nav = (f'<a href="?start={nxt}">Check the next {size} products &rarr;</a>' if nxt < len(ids)
+           else '<b>All products checked.</b>')
+    html = (
+        '<!doctype html><meta charset="utf-8"><title>Site check</title>'
+        '<body style="font-family:system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 16px">'
+        '<h2>Site check</h2>'
+        f'<p>Pages opened this round: {len(urls)} &middot; fine: {ok} &middot; <b>problems: {len(bad)}</b>. '
+        f'Products {start + 1} to {min(nxt, len(ids))} of {len(ids)}.</p>'
+        f'<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">{rows}</table>'
+        f'<p style="margin-top:20px">{nav}</p></body>'
+    )
+    return HttpResponse(html)

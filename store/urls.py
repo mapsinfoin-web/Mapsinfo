@@ -40,6 +40,9 @@ urlpatterns = [
     path('buy/<int:pk>/', views.buy_now, name='buy_now'),
     path('search/', views.search_products, name='search'),
     path('sale/', views.sale_products, name='sale'),
+    path('guides/', views.guides_index, name='guides'),
+    path('guides/<slug:slug>/', views.guide_detail, name='guide_detail'),
+    path('feeds/google-products.xml', views.google_products_feed, name='google_products_feed'),
     # Wishlist
     path('wishlist/', views.wishlist, name='wishlist'),
     path('wishlist/toggle/<int:product_id>/', views.toggle_wishlist, name='toggle_wishlist'),

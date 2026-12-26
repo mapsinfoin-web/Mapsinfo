@@ -2891,7 +2891,7 @@
       "@type": "BreadcrumbList",
       "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ SITE_URL }}/"},
-        {% if product.category %}{"@type": "ListItem", "position": 2, "name": "{{ product.category.name|escapejs }}", "item": "{{ SITE_URL }}{% url 'store:collection_detail' product.category.slug %}"},
+        {% if product.category and product.category.slug %}{"@type": "ListItem", "position": 2, "name": "{{ product.category.name|escapejs }}", "item": "{{ SITE_URL }}{% url 'store:collection_detail' product.category.slug %}"},
         {"@type": "ListItem", "position": 3, "name": "{{ product.title|escapejs }}"}{% else %}{"@type": "ListItem", "position": 2, "name": "{{ product.title|escapejs }}"}{% endif %}
       ]
     }
@@ -2967,14 +2967,14 @@
                     <img src="{{ product.image.url }}" class="thumb active" onclick="swapImage(this)" alt="Main view" loading="lazy" />
                     {% endif %}
                     {% for gallery_img in product.gallery_images.all %}
-                    {% if not gallery_img.color %}
+                    {% if not gallery_img.color and gallery_img.image %}
                     <img src="{{ gallery_img.image.url }}" class="thumb" onclick="swapImage(this)" alt="Gallery view {{ forloop.counter }}" loading="lazy" />
                     {% endif %}
                     {% endfor %}
                 {% endif %}
                 {% if selected_color_obj.video_url or product.video_url %}
                 <button type="button" class="video-thumb-btn" id="videoThumbBtn" onclick="toggleProductVideo(true)" title="Watch Video Clip" aria-label="Watch Video Clip">
-                    <img id="videoThumbImg" src="{% if selected_color_obj.video_url %}{{ selected_color_obj.video_thumbnail_url|default:selected_color_obj.image.url }}{% else %}{{ product.video_thumbnail_url|default:product.image.url }}{% endif %}" alt="Video Preview" class="video-thumb-img" loading="lazy" />
+                    <img id="videoThumbImg" src="{% if selected_color_obj.video_url %}{% if selected_color_obj.video_thumbnail_url %}{{ selected_color_obj.video_thumbnail_url }}{% elif selected_color_obj.image %}{{ selected_color_obj.image.url }}{% elif product.image %}{{ product.image.url }}{% endif %}{% else %}{% if product.video_thumbnail_url %}{{ product.video_thumbnail_url }}{% elif product.image %}{{ product.image.url }}{% endif %}{% endif %}" alt="Video Preview" class="video-thumb-img" loading="lazy" />
                     <span class="video-thumb-overlay"></span>
                     <span class="video-thumb-play"><i class="fas fa-play"></i></span>
                     <span class="video-thumb-tag"><i class="fas fa-play"></i> Video</span>
@@ -2986,13 +2986,13 @@
                 <img src="{{ product.image.url }}" class="thumb active" onclick="swapImage(this)" alt="Main view" loading="lazy" />
                 {% endif %}
                 {% for gallery_img in product.gallery_images.all %}
-                {% if not gallery_img.color %}
+                {% if not gallery_img.color and gallery_img.image %}
                 <img src="{{ gallery_img.image.url }}" class="thumb" onclick="swapImage(this)" alt="Gallery view {{ forloop.counter }}" loading="lazy" />
                 {% endif %}
                 {% endfor %}
                 {% if product.video_url %}
                 <button type="button" class="video-thumb-btn" id="videoThumbBtn" onclick="toggleProductVideo(true)" title="Watch Video Clip" aria-label="Watch Video Clip">
-                    <img id="videoThumbImg" src="{{ product.video_thumbnail_url|default:product.image.url }}" alt="Video Preview" class="video-thumb-img" loading="lazy" />
+                    <img id="videoThumbImg" src="{% if product.video_thumbnail_url %}{{ product.video_thumbnail_url }}{% elif product.image %}{{ product.image.url }}{% endif %}" alt="Video Preview" class="video-thumb-img" loading="lazy" />
                     <span class="video-thumb-overlay"></span>
                     <span class="video-thumb-play"><i class="fas fa-play"></i></span>
                     <span class="video-thumb-tag"><i class="fas fa-play"></i> Video</span>
@@ -3399,7 +3399,7 @@
                         <div class="spec-content">
                             <span class="spec-label">Dimensions</span>
                             <strong class="spec-value">{{ product.display_dimensions }}</strong>
-                            <small class="spec-hint">{{ product.dimensions_hint|default:"Precision artisan crafted" }}</small>
+                            <small class="spec-hint">{% if product.dimensions_hint %}{{ product.dimensions_hint }}{% elif product.dimensions %}Approximate, may vary slightly{% else %}Message us on WhatsApp for exact size{% endif %}</small>
                         </div>
                     </div>
                     <div class="spec-item">
@@ -4162,7 +4162,7 @@
             galleryImages: [
                 {% if product.image %}'{{ product.image.url }}',{% endif %}
                 {% for gallery_img in product.gallery_images.all %}
-                {% if not gallery_img.color %}
+                {% if not gallery_img.color and gallery_img.image %}
                 '{{ gallery_img.image.url }}'{% if not forloop.last %},{% endif %}
                 {% endif %}
                 {% endfor %}

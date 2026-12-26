@@ -38,6 +38,7 @@
   <div class="box"><h4>Ship to</h4>
     <div class="ship"><b>{{ o.full_name }}</b><br>{{ o.shipping_address }}<br>{{ o.city_line }}<br>Phone: <b>{{ o.mobile_number }}</b></div>
   </div>
+  {% if o.gift_message %}<div class="box"><h4>Gift note (write or print on a card)</h4><div class="ship"><b>{{ o.gift_message }}</b></div></div>{% endif %}
   <table>
     <tr><th class="q">Qty</th><th>Item</th><th>Colour</th><th>SKU</th></tr>
     {% for it in o.items.all %}
