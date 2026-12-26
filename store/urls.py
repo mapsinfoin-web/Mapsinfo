@@ -39,7 +39,6 @@ urlpatterns = [
     path('return-policy/', views.return_policy, name='return_policy'),
     path('buy/<int:pk>/', views.buy_now, name='buy_now'),
     path('search/', views.search_products, name='search'),
-    path('newsletter/', views.newsletter_subscribe, name='newsletter_subscribe'),
     path('sale/', views.sale_products, name='sale'),
     # Wishlist
     path('wishlist/', views.wishlist, name='wishlist'),

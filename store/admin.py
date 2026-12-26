@@ -1985,9 +1985,10 @@ class CartAdmin(admin.ModelAdmin):
         name = obj.customer_name
         if obj.user:
             user_url = reverse('admin:auth_user_change', args=[obj.user_id])
-            username_part = mark_safe(f'<a href="{user_url}"><b>{obj.user.username}</b></a>')
+            # format_html escapes the customer's own text, so a name like <script> can never run in the admin
+            username_part = format_html('<a href="{}"><b>{}</b></a>', user_url, obj.user.username)
             if name and name.lower() != obj.user.username.lower():
-                return mark_safe(f'{username_part} <span style="color:#5f6368;">({name})</span>')
+                return format_html('{} <span style="color:#5f6368;">({})</span>', username_part, name)
             return username_part
         if name:
             return format_html('<b>{}</b> <span style="font-size:11px;color:#888;">(Guest)</span>', name)

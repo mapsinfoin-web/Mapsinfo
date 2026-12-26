@@ -321,6 +321,16 @@ class Module6And7CheckoutPaymentSecurityTests(TestCase):
         }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(r1.status_code, 200)
         self.assertFalse(ProductReview.objects.get().is_verified)
+        self.assertFalse(ProductReview.objects.get().is_approved)   # unverified reviews wait for approval
+
+        # A second review within 30 seconds is slowed down
+        r_fast = c.post(reverse('store:add_product_review', args=[self.prod.pk]), {
+            'name': 'Anon', 'rating': '5', 'review_text': 'Again!',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(r_fast.status_code, 429)
+        sess = c.session
+        sess['last_review_ts'] = 0
+        sess.save()
 
         # Malicious non-image file rejected
         bad_file = SimpleUploadedFile('evil.exe', b'not-an-image', content_type='application/octet-stream')
@@ -900,17 +910,6 @@ class RazorpayCheckoutIntegrationTests(TestCase):
             self.assertTrue(ok, f"{name}: {err}")
         ok, _, _ = _validate_contact_inquiry('Jo3 ##', 'person@gmail.com', '9876501234', 'Hello there', 'A message long enough to pass.')
         self.assertFalse(ok)
-
-    def test_newsletter_signup_is_saved(self):
-        from store.models import ContactInquiry
-        c = Client()
-        r = c.post(reverse('store:newsletter_subscribe'), {'email': 'Fan@Example.com'})
-        self.assertEqual(r.status_code, 302)
-        self.assertEqual(ContactInquiry.objects.filter(email='fan@example.com', subject='Newsletter signup').count(), 1)
-        c.post(reverse('store:newsletter_subscribe'), {'email': 'fan@example.com'})   # twice -> still one row
-        self.assertEqual(ContactInquiry.objects.filter(subject='Newsletter signup').count(), 1)
-        c.post(reverse('store:newsletter_subscribe'), {'email': 'not-an-email'})
-        self.assertEqual(ContactInquiry.objects.filter(subject='Newsletter signup').count(), 1)
 
     @override_settings(RAZORPAY_KEY_ID='rzp_test_key', RAZORPAY_KEY_SECRET='rzp_test_secret')
     def test_full_checkout_create_order_and_verify_signature_flow(self):

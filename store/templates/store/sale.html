@@ -6,16 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Festive Jewellery Sale | Up to 50% OFF | MAPScart Delhi NCR</title>
     <meta name="description" content="Shop MAPScart demi-fine jewellery sale in Delhi NCR. Up to 50% off earrings, necklaces, rings and bracelets." />
-    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
+    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPScart" />
     <meta property="og:title" content="Festive Jewellery Sale | Up to 50% OFF | MAPScart" />
     <meta property="og:description" content="Shop MAPScart jewellery sale: up to 50% off + Buy 1 Get 1 Free gifts. Handcrafted, anti-tarnish finish." />
-    <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
-    <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}" />
+    <meta property="og:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
+    <meta property="og:image:secure_url" content="{{ SITE_URL }}{% static 'hero.png' %}" />
     <meta property="og:image:alt" content="MAPScart Festive Jewellery Sale" />
     <meta property="og:locale" content="en_IN" />
 
@@ -23,7 +23,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Festive Jewellery Sale | Up to 50% OFF | MAPScart" />
     <meta name="twitter:description" content="Shop MAPScart jewellery sale: up to 50% off + Buy 1 Get 1 Free gifts." />
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta name="twitter:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />

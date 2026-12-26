@@ -6,16 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Our Story | MAPScart Demi-Fine Jewellery</title>
     <meta name="description" content="Thoughtfully curated anti-tarnish plated and demi-fine jewellery in Delhi, India." />
-    <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPScart" />
     <meta property="og:title" content="Our Story | MAPScart Handcrafted Jewellery" />
     <meta property="og:description" content="Considered jewellery for people who choose once and wear often. Handled by small ateliers, curated in Delhi, India." />
-    <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
-    <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}" />
+    <meta property="og:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
+    <meta property="og:image:secure_url" content="{{ SITE_URL }}{% static 'hero.png' %}" />
     <meta property="og:image:alt" content="About MAPScart Handcrafted Jewellery" />
     <meta property="og:locale" content="en_IN" />
 
@@ -23,7 +23,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Our Story | MAPScart Handcrafted Jewellery" />
     <meta name="twitter:description" content="Considered jewellery for people who choose once and wear often. Handled by small ateliers, curated in Delhi." />
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta name="twitter:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />

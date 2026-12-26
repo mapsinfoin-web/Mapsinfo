@@ -6,15 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Frequently Asked Questions (FAQ) | MAPScart Anti-Tarnish Jewellery</title>
     <meta name="description" content="Find answers to all your questions about MAPScart Anti-Tarnish Jewellery, gold plating, Delhi NCR express dispatch, signature velvet box packaging, care, and 1-hour order cancellation." />
-    <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPScart" />
     <meta property="og:title" content="Frequently Asked Questions (FAQ) | MAPScart Handcrafted Jewellery" />
     <meta property="og:description" content="Answers regarding our anti-tarnish finish, Delhi NCR dispatch, velvet box packaging, care, and easy 1-hour order cancellation." />
-    <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}" />
+    <meta property="og:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
     <meta property="og:locale" content="en_IN" />
 
     <!-- Twitter Card -->

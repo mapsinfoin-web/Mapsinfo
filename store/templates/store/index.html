@@ -7,7 +7,7 @@
     <title>MAPScart | Demi-Fine &amp; Anti-Tarnish Jewellery in Delhi NCR</title>
     <meta name="description" content="Shop handcrafted anti-tarnish plated jewellery, everyday earrings, bridal sets &amp; layered necklaces in Delhi NCR from MAPScart. Fast delivery across Delhi, Noida, Gurgaon, Ghaziabad &amp; Faridabad. Free shipping across India, worldwide express shipping available." />
     <meta name="keywords" content="jewellery Delhi NCR, artificial jewellery online Delhi, fashion jewellery Noida, designer jewellery Gurgaon, bridal jewellery sets Delhi, earrings, necklaces, MAPScart" />
-    <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}" />
 
     <!-- Geo Tags for Delhi NCR Local SEO -->
     <meta name="geo.region" content="IN-DL" />
@@ -20,17 +20,17 @@
     <meta property="og:site_name" content="MAPScart" />
     <meta property="og:title" content="MAPScart | Demi-Fine &amp; Anti-Tarnish Jewellery in Delhi NCR" />
     <meta property="og:description" content="Exquisite handcrafted jewellery in Delhi NCR. Free shipping across India, worldwide express shipping available across Delhi, Gurgaon, Noida, Ghaziabad &amp; Faridabad." />
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
-    <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta property="og:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
+    <meta property="og:image:secure_url" content="{{ SITE_URL }}{% static 'hero.png' %}" />
     <meta property="og:image:alt" content="MAPScart Handcrafted Luxury Jewellery" />
-    <meta property="og:url" content="{{ request.build_absolute_uri }}" />
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}" />
     <meta property="og:locale" content="en_IN" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MAPScart | Handcrafted Jewellery in Delhi NCR" />
     <meta name="twitter:description" content="Demi-fine anti-tarnish jewellery, everyday earrings, and layered necklaces in Delhi NCR. Free shipping across India, worldwide express shipping available." />
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta name="twitter:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
@@ -43,8 +43,11 @@
       "@context": "https://schema.org",
       "@type": "JewelryStore",
       "name": "MAPScart",
-      "image": "{{ request.scheme }}://{{ request.get_host }}{% static '1.png' %}",
-      "url": "{{ request.scheme }}://{{ request.get_host }}/",
+      "image": "{{ SITE_URL }}{% static '1.png' %}",
+      "url": "{{ SITE_URL }}/",
+      "logo": "{{ SITE_URL }}{% static '1.png' %}",
+      "telephone": "+91-99532-35557",
+      "email": "support@mapscart.com",
       "priceRange": "₹₹",
       "address": {
         "@type": "PostalAddress",
@@ -61,6 +64,20 @@
         "Delhi", "New Delhi", "Noida", "Greater Noida", "Gurgaon", "Gurugram", "Ghaziabad", "Faridabad", "Delhi NCR", "India"
       ],
       "description": "MAPScart is an online jewellery boutique offering handcrafted pieces, earrings, necklaces, and bridal sets across Delhi NCR and India."
+    }
+    </script>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "MAPScart",
+      "url": "{{ SITE_URL }}/",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "{{ SITE_URL }}/search/?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
     }
     </script>
 

@@ -193,3 +193,9 @@ def cart_item_count(request):
         'usd_per_inr': currency_rates.get('USD', 1.0 / 85.0),
         'currency_rates': currency_rates,
     }
+
+
+def site_url(request):
+    """Gives every template {{ SITE_URL }}: the shop's one public address (used in canonical and sharing tags)."""
+    from django.conf import settings
+    return {'SITE_URL': getattr(settings, 'SITE_BASE_URL', 'https://www.mapscart.com').rstrip('/')}

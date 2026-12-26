@@ -86,3 +86,38 @@ def rate_limited_admin_login(request, *args, **kwargs):
                 return _lockout_response(attempt.locked_until)
 
     return response
+
+
+def _is_staff_username(username):
+    """True when the typed name or email belongs to a staff/admin account (never reveals this to the visitor)."""
+    from django.contrib.auth import get_user_model
+    from django.db.models import Q
+    username = (username or '').strip()[:150]
+    if not username:
+        return False
+    return get_user_model().objects.filter(
+        Q(username__iexact=username) | Q(email__iexact=username), is_staff=True
+    ).exists()
+
+
+def staff_login_locked(request, username):
+    """Used by the shop's normal /login/ page: is this IP locked out of staff logins?"""
+    if not _is_staff_username(username):
+        return False
+    attempt = AdminLoginAttempt.objects.filter(ip_address=get_client_ip(request)).first()
+    return bool(attempt and attempt.locked_until and attempt.locked_until > timezone.now())
+
+
+def record_staff_login_failure(request, username):
+    """A wrong password for a staff account on /login/ counts towards the same 5-try admin lockout."""
+    if not _is_staff_username(username):
+        return
+    attempt, _ = AdminLoginAttempt.objects.get_or_create(ip_address=get_client_ip(request))
+    if attempt.locked_until and attempt.locked_until <= timezone.now():
+        attempt.failed_attempts = 0          # the old lockout ended: start counting again
+        attempt.locked_until = None
+    attempt.username = (username or '')[:150]
+    attempt.failed_attempts += 1
+    if attempt.failed_attempts >= MAX_ADMIN_LOGIN_ATTEMPTS:
+        attempt.locked_until = timezone.now() + timedelta(minutes=ADMIN_LOCKOUT_MINUTES)
+    attempt.save(update_fields=['username', 'failed_attempts', 'locked_until', 'last_attempt'])

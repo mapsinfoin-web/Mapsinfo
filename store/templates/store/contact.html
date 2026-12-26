@@ -6,16 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Contact Us | MAPScart Customer Concierge</title>
     <meta name="description" content="Get in touch with MAPScart customer concierge. Order inquiries, jewellery care advice, and custom styling." />
-    <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPScart" />
     <meta property="og:title" content="Contact Us | MAPScart Customer Concierge" />
     <meta property="og:description" content="Get in touch with MAPScart customer concierge for orders, tracking, and styling assistance." />
-    <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}" />
-    <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}" />
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}" />
+    <meta property="og:image" content="{{ SITE_URL }}{% static 'new-logo.png' %}" />
+    <meta property="og:image:secure_url" content="{{ SITE_URL }}{% static 'new-logo.png' %}" />
     <meta property="og:image:alt" content="Contact MAPScart" />
     <meta property="og:locale" content="en_IN" />
 
@@ -23,7 +23,7 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Contact Us | MAPScart Customer Concierge" />
     <meta name="twitter:description" content="Get in touch with MAPScart customer concierge for orders, tracking, and styling assistance." />
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}" />
+    <meta name="twitter:image" content="{{ SITE_URL }}{% static 'new-logo.png' %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />

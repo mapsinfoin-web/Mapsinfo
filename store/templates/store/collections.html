@@ -6,16 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% if active_main_cat %}{{ active_main_cat.name }} Collection{% elif active_sub_slug %}Jewellery Collection{% else %}All Jewellery Collections{% endif %} | MAPScart</title>
     <meta name="description" content="Discover curated handcrafted jewellery collections at MAPScart: Earrings, Necklaces, Rings, and Bracelets. Anti-tarnish finish." />
-    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{% if active_main_cat %}{% url 'store:collection_detail' active_main_cat.slug %}{% else %}{% url 'store:collections' %}{% endif %}" />
+    <link rel="canonical" href="{{ SITE_URL }}{% if active_main_cat %}{% url 'store:collection_detail' active_main_cat.slug %}{% else %}{% url 'store:collections' %}{% if active_occasion %}?occasion={{ active_occasion }}{% endif %}{% endif %}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MAPScart" />
     <meta property="og:title" content="All Jewellery Collections | MAPScart" />
     <meta property="og:description" content="Discover curated handcrafted jewellery collections at MAPScart. Free shipping across India, worldwide express shipping available." />
-    <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
-    <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta property="og:url" content="{{ SITE_URL }}{% if active_main_cat %}{% url 'store:collection_detail' active_main_cat.slug %}{% else %}{% url 'store:collections' %}{% if active_occasion %}?occasion={{ active_occasion }}{% endif %}{% endif %}" />
+    <meta property="og:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
+    <meta property="og:image:secure_url" content="{{ SITE_URL }}{% static 'hero.png' %}" />
     <meta property="og:image:alt" content="MAPScart Jewellery Collections" />
     <meta property="og:locale" content="en_IN" />
 
@@ -23,7 +23,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="All Jewellery Collections | MAPScart" />
     <meta name="twitter:description" content="Discover curated handcrafted jewellery collections at MAPScart. Free shipping across India, worldwide express shipping available." />
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
+    <meta name="twitter:image" content="{{ SITE_URL }}{% static 'hero.png' %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />

@@ -9,6 +9,10 @@ from allauth.socialaccount.providers.google.views import oauth2_callback as goog
 from store.admin_security import rate_limited_admin_login
 
 
+def _site_base():
+    return getattr(settings, 'SITE_BASE_URL', 'https://www.mapscart.com').rstrip('/')
+
+
 def robots_txt(request):
     lines = [
         "User-agent: *",
@@ -19,7 +23,15 @@ def robots_txt(request):
         "Disallow: /checkout/",
         "Disallow: /order/",
         "Disallow: /accounts/",
-        "Sitemap: " + request.build_absolute_uri('/sitemap.xml'),
+        "Disallow: /api/",
+        "Disallow: /login/",
+        "Disallow: /register/",
+        "Disallow: /account/",
+        "Disallow: /my-orders/",
+        "Disallow: /wishlist/",
+        "Disallow: /search/",
+        "Disallow: /buy/",
+        "Sitemap: " + _site_base() + "/sitemap.xml",
     ]
     return HttpResponse("\n".join(lines), content_type="text/plain")
 
@@ -35,30 +47,36 @@ def llms_txt(request):
 
 
 def sitemap_xml(request):
-    base_url = request.build_absolute_uri('/').rstrip('/')
+    """List of pages for Google. Uses the shop's one public address, never the address the visitor typed."""
+    base_url = _site_base()
+
+    def entry(path, freq, prio, lastmod=None):
+        lm = f"<lastmod>{lastmod:%Y-%m-%d}</lastmod>" if lastmod else ""
+        return f"<url><loc>{base_url}{path}</loc>{lm}<changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+
     try:
         from store.models import Product, Category
         urls = [
-            f"<url><loc>{base_url}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>",
-            f"<url><loc>{base_url}/sale/</loc><changefreq>daily</changefreq><priority>0.9</priority></url>",
-            f"<url><loc>{base_url}/collections/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>",
-            f"<url><loc>{base_url}/about/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>",
-            f"<url><loc>{base_url}/contact/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>",
-            f"<url><loc>{base_url}/shipping-policy/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>",
-            f"<url><loc>{base_url}/return-policy/</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>",
+            entry('/', 'daily', '1.0'),
+            entry('/sale/', 'daily', '0.9'),
+            entry('/collections/', 'weekly', '0.8'),
         ]
+        # Occasion landing pages (these are real, separate pages with their own heading and text)
+        for slug in ('wedding-bridal', 'daily-office', 'cocktail-party', 'haldi-mehendi'):
+            urls.append(entry(f'/collections/?occasion={slug}', 'weekly', '0.8'))
+        for path, prio in (('/about/', '0.5'), ('/faq/', '0.6'), ('/contact/', '0.5'),
+                           ('/shipping-policy/', '0.4'), ('/return-policy/', '0.4'),
+                           ('/privacy-policy/', '0.3'), ('/terms-and-conditions/', '0.3')):
+            urls.append(entry(path, 'monthly', prio))
         for c in Category.objects.all():
-            urls.append(f"<url><loc>{base_url}/collections/{c.slug}/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>")
-        for p in Product.objects.filter(is_active=True):
-            urls.append(f"<url><loc>{base_url}/item/{p.pk}/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>")
+            urls.append(entry(f"/collections/{c.slug}/", 'weekly', '0.8'))
+        for p in Product.objects.filter(is_active=True).only('pk', 'updated'):
+            urls.append(entry(f"/item/{p.pk}/", 'weekly', '0.9', p.updated))
         xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(urls) + '\n</urlset>'
     except Exception:
-        # Fallback to static sitemap file
-        sitemap_path = settings.BASE_DIR / 'sitemap.xml'
-        if sitemap_path.exists():
-            xml = sitemap_path.read_text(encoding='utf-8').replace('https://mapscart.info.in', base_url)
-        else:
-            xml = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>{base_url}/</loc></url>\n</urlset>'
+        # Database not reachable: serve only the always-valid pages instead of an old list
+        xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               + entry('/', 'daily', '1.0') + '\n' + entry('/collections/', 'weekly', '0.8') + '\n</urlset>')
     return HttpResponse(xml, content_type="application/xml")
 
 
@@ -76,6 +94,9 @@ urlpatterns = [
     path('admin/login/', rate_limited_admin_login, name='admin_login'),
     path('admin/', admin.site.urls),
     path('', include('store.urls')),
+    # The shop has its own login / sign-up pages (with sign-in throttling). Send the duplicate allauth forms there.
+    path('accounts/login/', RedirectView.as_view(pattern_name='store:login_user', query_string=True)),
+    path('accounts/signup/', RedirectView.as_view(pattern_name='store:register_user', query_string=True)),
     path('accounts/', include('allauth.urls')),
     path('auth/google/callback', google_oauth2_callback, name='google_callback'),
     path('favicon.ico', RedirectView.as_view(url=static_url('1.png'), permanent=True)),

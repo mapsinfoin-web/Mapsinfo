@@ -176,38 +176,6 @@ def send_order_placed_email(order):
         )
 
 
-def send_payment_submitted_email(order):
-    """Notify customer (and optional admin) when a payment screenshot is uploaded."""
-    site_url = getattr(settings, 'SITE_BASE_URL', 'https://mapscart.com').rstrip('/')
-    code = order.order_code
-    body = f"""
-        <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-            Hi <strong>{escape(order.full_name)}</strong>, we received your payment screenshot for Order ID <strong>{escape(code)}</strong> (<strong>&#8377;{order.amount_paid}</strong>).
-        </p>
-        <p style="font-size:14.5px;line-height:1.65;margin:0 0 20px;color:#2B3F57;">
-            Our team is verifying your payment now. You will receive an order confirmation email as soon as it is verified.
-        </p>
-        <div style="text-align:center;">
-            <a href="{site_url}/my-orders/" style="display:inline-block;background:#1F3A66;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 26px;border-radius:999px;">
-                Track Order Status
-            </a>
-        </div>
-    """
-    html = _wrap_html(
-        f"Payment Screenshot Received — Order {code}",
-        f"We received your payment screenshot for Order {code}.",
-        body,
-    )
-    send_resend_email(order.email, f"Payment Screenshot Received — MAPScart Order {code}", html)
-
-    admin_email = getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '').strip()
-    if admin_email:
-        send_resend_email(
-            admin_email,
-            f"[MAPScart Admin] Payment Screenshot Uploaded — Order {code}",
-            html,
-        )
-
 
 def send_order_confirmed_email(order):
     """Notify customer when admin marks payment verified (`is_paid=True`)."""

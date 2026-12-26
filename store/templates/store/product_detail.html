@@ -6,16 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{ product.title }} | MAPScart</title>
     <meta name="description" content="{{ product.description|striptags|truncatewords:25|default:'Shop handcrafted luxury jewellery from MAPScart.' }}" />
-    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
+    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook, iMessage) -->
     <meta property="og:type" content="product" />
     <meta property="og:site_name" content="MAPScart" />
     <meta property="og:title" content="{{ product.title }} | MAPScart" />
     <meta property="og:description" content="{{ product.description|striptags|truncatewords:25|default:'Exquisite handcrafted jewellery with signature velvet packaging.' }}" />
-    <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-    <meta property="og:image" content="{% if product.image %}{{ product.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}{% endif %}" />
-    <meta property="og:image:secure_url" content="{% if product.image %}{{ product.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}{% endif %}" />
+    <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}" />
+    <meta property="og:image" content="{% if product.image %}{{ product.image.url }}{% else %}{{ SITE_URL }}{% static 'new-logo.png' %}{% endif %}" />
+    <meta property="og:image:secure_url" content="{% if product.image %}{{ product.image.url }}{% else %}{{ SITE_URL }}{% static 'new-logo.png' %}{% endif %}" />
     <meta property="og:image:alt" content="{{ product.title }}" />
     <meta property="og:locale" content="en_IN" />
     <meta property="product:price:amount" content="{{ product.price }}" />
@@ -27,7 +27,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{{ product.title }} | MAPScart" />
     <meta name="twitter:description" content="{{ product.description|striptags|truncatewords:25|default:'Exquisite handcrafted jewellery from MAPScart.' }}" />
-    <meta name="twitter:image" content="{% if product.image %}{{ product.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}{% endif %}" />
+    <meta name="twitter:image" content="{% if product.image %}{{ product.image.url }}{% else %}{{ SITE_URL }}{% static 'new-logo.png' %}{% endif %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
@@ -2863,6 +2863,39 @@
         }
     </style>
     {% include 'store/includes/luxe_theme.html' %}
+    <!-- Structured data for Google (price, stock, rating) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "{{ product.title|escapejs }}",
+      "image": ["{% if product.image %}{{ product.image.url }}{% else %}{{ SITE_URL }}{% static 'new-logo.png' %}{% endif %}"],
+      "description": "{{ product.description|striptags|truncatewords:40|default:product.title|escapejs }}",
+      "sku": "{{ product.sku|default:product.pk|escapejs }}",
+      "brand": {"@type": "Brand", "name": "MAPScart"},
+      {% if rating_stats.total %}"aggregateRating": {"@type": "AggregateRating", "ratingValue": "{{ rating_stats.average }}", "reviewCount": "{{ rating_stats.total }}"},{% endif %}
+      "offers": {
+        "@type": "Offer",
+        "url": "{{ SITE_URL }}{{ request.path }}",
+        "priceCurrency": "INR",
+        "price": "{{ product.price|stringformat:'s' }}",
+        "availability": "{% if product.in_stock %}https://schema.org/InStock{% else %}https://schema.org/OutOfStock{% endif %}",
+        "itemCondition": "https://schema.org/NewCondition",
+        "seller": {"@type": "Organization", "name": "MAPScart"}
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ SITE_URL }}/"},
+        {% if product.category %}{"@type": "ListItem", "position": 2, "name": "{{ product.category.name|escapejs }}", "item": "{{ SITE_URL }}{% url 'store:collection_detail' product.category.slug %}"},
+        {"@type": "ListItem", "position": 3, "name": "{{ product.title|escapejs }}"}{% else %}{"@type": "ListItem", "position": 2, "name": "{{ product.title|escapejs }}"}{% endif %}
+      ]
+    }
+    </script>
 </head>
 <body>
     <!-- ===== ANNOUNCEMENT BAR ===== -->
@@ -3478,9 +3511,9 @@
                     <i class="fas fa-star"></i>
                 </div>
                 <div class="overview-count">Based on {{ rating_stats.total }} customer review{{ rating_stats.total|pluralize }}</div>
-                <div class="overview-badge">
+                {% if rating_stats.total %}<div class="overview-badge">
                     <i class="fas fa-thumbs-up"></i> {{ rating_stats.recommended_pct }}% would recommend
-                </div>
+                </div>{% endif %}
             </div>
 
             <!-- Rating Breakdown Progress Bars -->

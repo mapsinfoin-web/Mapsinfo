@@ -17,7 +17,6 @@ import sys
 import tempfile
 import cloudinary
 import cloudinary.uploader
-from cloudinary.utils import cloudinary_url
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -61,15 +60,22 @@ ALLOWED_HOSTS = [
     'localhost',
 ]
 
+# Only this shop's own addresses may submit forms. (The old wildcard 'https://*.vercel.app' also trusted
+# every stranger's Vercel site, so it was removed. This deployment's own Vercel addresses are added below.)
 CSRF_TRUSTED_ORIGINS = [
     'https://mapscart.com',
     'https://www.mapscart.com',
-    'https://*.vercel.app',
     'https://mapscart.info.in',
     'https://www.mapscart.info.in',
     'http://127.0.0.1:8000',
     'http://localhost:8000',
 ]
+for _vercel_host in (os.environ.get('VERCEL_URL'), os.environ.get('VERCEL_BRANCH_URL'),
+                     os.environ.get('VERCEL_PROJECT_PRODUCTION_URL')):
+    if _vercel_host and ('https://' + _vercel_host.strip()) not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append('https://' + _vercel_host.strip())
+# Optional extra trusted addresses, comma separated, e.g. https://maps-info1.vercel.app
+CSRF_TRUSTED_ORIGINS += [o.strip() for o in os.environ.get('CSRF_EXTRA_ORIGINS', '').split(',') if o.strip()]
 
 
 # Application definition
@@ -121,6 +127,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'store.context_processors.cart_item_count',
+                'store.context_processors.site_url',
             ],
         },
     },
@@ -267,6 +274,7 @@ if IS_VERCEL:
     # Tell browsers to always use https for this site (1 year)
     SECURE_HSTS_SECONDS = 31536000
 # The Google buttons are POST forms, so a plain link must not start a login (blocks cross-site login tricks)
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 SOCIALACCOUNT_LOGIN_ON_GET = False
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_AUTO_SIGNUP = True
@@ -292,7 +300,8 @@ SOCIALACCOUNT_PROVIDERS = {
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
 RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'MAPScart <support@mapscart.com>').strip()
 ADMIN_NOTIFICATION_EMAIL = os.environ.get('ADMIN_NOTIFICATION_EMAIL', 'support@mapscart.com').strip()
-SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://mapscart.com').strip()
+# The ONE public address of the shop. Google is told this address in canonical links, og:url and the sitemap.
+SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://www.mapscart.com').strip().rstrip('/')
 
 # Razorpay Standard Checkout
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '').strip()

@@ -32,7 +32,7 @@ from urllib.parse import urlencode
 
 from .forms import AccountProfileForm, CustomRegistrationForm
 from .models import (
-    Cart, CartGift, CartItem, Category, ContactInquiry, Coupon, FilterOption, Order, OrderItem, PaymentSettings, Product, ProductColor, ProductVariant, ProductReview, Profile, RestockAlert, Wishlist
+    Cart, CartGift, CartItem, Category, ContactInquiry, Coupon, FilterOption, Order, OrderItem, Product, ProductColor, ProductReview, Profile, RestockAlert, Wishlist
 )
 from .catalog import (
     featured_mix,
@@ -41,7 +41,7 @@ from .catalog import (
 )
 from .offers import (
     add_gift, attach_offers, auto_fill_single_gift, calculate as calculate_offers, eligible_gifts,
-    get_quantity_offer_for_product, gift_slots_left, live_offers, live_quantity_offers, offer_by_main, sync_gifts,
+    gift_slots_left, live_offers, live_quantity_offers, offer_by_main, sync_gifts,
 )
 
 logger = logging.getLogger(__name__)
@@ -323,7 +323,7 @@ def product_detail(request, pk):
         'pct_2': pct_2,
         'pct_1': pct_1,
         'photo_count': len(photo_reviews),
-        'recommended_pct': 98 if total_reviews == 0 else min(100, round(((stars_5 + stars_4) / max(total_reviews, 1)) * 100)),
+        'recommended_pct': 0 if total_reviews == 0 else min(100, round(((stars_5 + stars_4) / max(total_reviews, 1)) * 100)),
     }
 
     quantity_offer = getattr(product, 'quantity_offer', None)
@@ -365,6 +365,15 @@ def add_product_review(request, pk):
         except ValidationError:
             email = ''   # the email is optional and private: drop an invalid one instead of failing
     uploaded_image = request.FILES.get('image')
+
+    # Simple spam brake: one review per 30 seconds from the same browser session
+    _now_ts = time.time()
+    if _now_ts - request.session.get('last_review_ts', 0) < 30:
+        _msg = 'Please wait a moment before submitting another review.'
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+            return JsonResponse({'status': 'error', 'message': _msg}, status=429)
+        messages.error(request, _msg)
+        return redirect('store:product_detail', pk=product.pk)
 
     is_ajax = (
         request.headers.get('x-requested-with') == 'XMLHttpRequest' or
@@ -417,20 +426,24 @@ def add_product_review(request, pk):
         review_text=review_text,
         outfit_tag=outfit_tag,
         is_verified=is_verified,
-        is_approved=True,
+        # Verified buyers are published at once; everyone else waits for approval in Admin > Reviews
+        is_approved=is_verified,
     )
     if uploaded_image:
         review.image = uploaded_image
     review.save()
+    request.session['last_review_ts'] = _now_ts
 
+    thanks = ('Thank you! Your review has been published.' if is_verified
+              else 'Thank you! Your review will appear on the page once our team approves it.')
     if is_ajax:
         return JsonResponse({
             'status': 'success',
-            'message': 'Thank you! Your review and outfit styling photo have been shared.',
+            'message': thanks,
             'review_id': review.pk,
         })
 
-    messages.success(request, 'Thank you! Your review and outfit styling photo have been shared.')
+    messages.success(request, thanks)
     return redirect(f"{reverse('store:product_detail', args=[product.pk])}#customer-reviews")
 
 
@@ -908,6 +921,13 @@ def login_user(request):
             messages.error(request, "Too many failed login attempts. Please try again in 15 minutes.")
             return render(request, 'store/login.html', {'form': form, 'next': next_url}, status=429)
 
+        # Staff accounts share the database-backed admin lockout, so /login/ cannot be used to guess admin passwords
+        from .admin_security import staff_login_locked, record_staff_login_failure
+        if staff_login_locked(request, request.POST.get('username')):
+            form = AuthenticationForm(request)
+            messages.error(request, "Too many failed login attempts. Please try again in 15 minutes.")
+            return render(request, 'store/login.html', {'form': form, 'next': next_url}, status=429)
+
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
             cache.delete(cache_key)
@@ -921,6 +941,7 @@ def login_user(request):
                 return redirect(next_url)
             return redirect('store:all_products')
         else:
+            record_staff_login_failure(request, request.POST.get('username'))
             attempts += 1
             cache.set(cache_key, attempts, timeout=lockout_seconds)
             if attempts >= max_attempts:
@@ -1317,8 +1338,16 @@ def apply_coupon(request):
     if not code:
         return JsonResponse({'ok': False, 'error': 'Please enter a coupon code.'}, status=400)
 
+    # Anti-guessing brake: after 10 wrong codes in 15 minutes, wait before trying again
+    _now_ts = time.time()
+    _misses = [t for t in request.session.get('coupon_miss_ts', []) if _now_ts - t < 900]
+    if len(_misses) >= 10:
+        return JsonResponse({'ok': False, 'error': 'Too many wrong codes. Please try again in a few minutes.'}, status=429)
+
     coupon = Coupon.objects.filter(code__iexact=code).first()
     if not coupon:
+        _misses.append(_now_ts)
+        request.session['coupon_miss_ts'] = _misses
         return JsonResponse({'ok': False, 'error': 'Invalid coupon code.'}, status=400)
 
     discount, err = coupon.calculate_discount(base_total, user=request.user)
@@ -1769,6 +1798,12 @@ def subscribe_restock_alert(request, pk):
     email = ''
     variant_id = None
 
+    # Spam brake: at most 5 restock sign-ups per browser session per hour
+    _now_ts = time.time()
+    _recent = [t for t in request.session.get('restock_ts', []) if _now_ts - t < 3600]
+    if len(_recent) >= 5:
+        return JsonResponse({'ok': False, 'error': 'Too many requests. Please try again later.'}, status=429)
+
     if request.content_type and 'application/json' in request.content_type:
         try:
             payload = json.loads(request.body.decode('utf-8') or '{}')
@@ -1806,6 +1841,8 @@ def subscribe_restock_alert(request, pk):
             email=email,
         )
 
+    _recent.append(_now_ts)
+    request.session['restock_ts'] = _recent
     variant_text = f" ({color.name})" if color else ""
     return JsonResponse({
         'ok': True,
@@ -1816,11 +1853,6 @@ def subscribe_restock_alert(request, pk):
 # ---------------------------------------------------------------------------
 # COLOR FILTER UTILITIES
 # ---------------------------------------------------------------------------
-
-def _get_collection_color_filters(products):
-    """Distinct colour slugs present in the given products with count and swatch."""
-    return color_facets(products)
-
 
 def _get_collection_style_filters(category, products):
     """Computes active subcategories/styles under the given category with product counts."""
@@ -2409,25 +2441,6 @@ def contact(request):
         return redirect('store:contact')
 
     return render(request, 'store/contact.html', {'form_data': form_data})
-
-@require_POST
-def newsletter_subscribe(request):
-    """Newsletter signup (the Home-page box has been removed; kept for later). The address is saved as an inquiry, so the shop owner can see it in the admin."""
-    email = (request.POST.get('email') or '').strip().lower()[:254]
-    back = request.META.get('HTTP_REFERER', '')
-    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        back = reverse('store:all_products')
-    try:
-        validate_email(email)
-    except ValidationError:
-        messages.error(request, "Please enter a valid email address.")
-        return redirect(back.split('#')[0] + '#newsletter')
-    if not ContactInquiry.objects.filter(email__iexact=email, subject='Newsletter signup').exists():
-        ContactInquiry.objects.create(
-            name='Newsletter subscriber', email=email, subject='Newsletter signup',
-            message='Asked to join the list (home page "10% off your first order" box).')
-    messages.success(request, "Thank you! You are on our list. We will email you about new drops and private sales.")
-    return redirect(back.split('#')[0] + '#newsletter')
 
 
 def search_products(request):
