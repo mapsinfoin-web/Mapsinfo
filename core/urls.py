@@ -30,7 +30,7 @@ def llms_txt(request):
     if llms_path.exists():
         content = llms_path.read_text(encoding='utf-8')
     else:
-        content = "# MAPSCART\n\n> Luxury Handcrafted Fashion Jewellery\n"
+        content = "# MAPScart\n\n> Luxury Handcrafted Fashion Jewellery\n"
     return HttpResponse(content, content_type="text/markdown; charset=utf-8")
 
 

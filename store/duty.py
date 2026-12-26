@@ -2,7 +2,7 @@
 
 IMPORTANT: this is an ESTIMATE shown to the customer. It is NOT charged by us (Razorpay only collects
 items + shipping). The customer pays any real duty/VAT to customs on delivery, so if customs charges
-more than the estimate, MAPSCART loses nothing.
+more than the estimate, MAPScart loses nothing.
 
 Rates come from the "Import duty & VAT estimates" table in the admin (one row per country). Where a country
 has no row, the built-in starting values below are used, and for any other country the general fallback.

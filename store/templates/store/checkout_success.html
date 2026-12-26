@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Order Confirmed | MAPSCART</title>
+    <title>Order Confirmed | MAPScart</title>
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="apple-touch-icon" href="{% static '1.png' %}" />
@@ -127,7 +127,7 @@
             {% endfor %}
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
-            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Skin safe</span>
+            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Velvet box</span>
             <span><i class="fas fa-ban"></i>1-hour order cancellation • No returns</span>
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
@@ -137,8 +137,8 @@
     <!-- ===== HEADER ===== -->
     <header class="header" id="header">
         <div class="container header-main">
-            <a href="{% url 'store:all_products' %}" class="logo" aria-label="MAPSCART home">
-            <img src="{% static 'new-logo.png' %}" alt="MAPSCART" class="logo-text" />
+            <a href="{% url 'store:all_products' %}" class="logo" aria-label="MAPScart home">
+            <img src="{% static 'new-logo.png' %}" alt="MAPScart" class="logo-text" />
         </a>
 
             <nav class="nav" id="nav">
@@ -184,7 +184,7 @@
             <h1>Thank You!</h1>
             <p>
                 {% if order %}Your payment for <strong>Order {{ order.order_code }}</strong> (₹{{ order.amount_paid }}) has been verified and your order is confirmed.{% else %}Your order has been placed and paid successfully.{% endif %}
-                We are preparing your considered jewellery for shipment and will send you an email confirmation shortly.
+                We are preparing your jewellery for shipment and will send you an email confirmation shortly.
             </p>
             <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
                 <a href="{% url 'store:my_orders' %}" class="btn-dark">View My Orders</a>

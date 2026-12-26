@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Packing slip{% if orders|length == 1 %} {{ orders.0.order_code }}{% endif %} - MAPSCART</title>
+<title>Packing slip{% if orders|length == 1 %} {{ orders.0.order_code }}{% endif %} - MAPScart</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; background: #f3f4f6; }
@@ -32,7 +32,7 @@
 {% for o in orders %}
 <div class="slip">
   <div class="head">
-    <div><div class="brand">MAPSCART</div><div class="meta" style="text-align:left">Anti-Tarnish Jewellery</div></div>
+    <div><div class="brand">MAPScart</div><div class="meta" style="text-align:left">Anti-Tarnish Jewellery</div></div>
     <div><div class="code">{{ o.order_code }}</div><div class="meta">Ordered {{ o.date_ordered|date:"d M Y" }}</div></div>
   </div>
   <div class="box"><h4>Ship to</h4>
@@ -46,7 +46,7 @@
   </table>
   <div class="tot">Amount paid: &#8377;{{ o.amount_paid }}{% if o.is_paid %} (Paid){% endif %}</div>
   {% if o.tracking_number %}<div class="tot" style="font-weight:600">Tracking: {{ o.tracking_number }}</div>{% endif %}
-  <div class="foot">Thank you for shopping with MAPSCART. Questions? WhatsApp +91 99535 95557. If a piece arrives damaged, send us an unboxing photo or video right away.</div>
+  <div class="foot">Thank you for shopping with MAPScart. Questions? WhatsApp +91-99532-35557. If a piece arrives damaged, send us an unboxing photo or video right away.</div>
 </div>
 {% empty %}
 <div class="slip"><p>No orders selected.</p></div>

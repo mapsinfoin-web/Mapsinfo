@@ -436,7 +436,7 @@ class Product(models.Model):
         if 'earring' in cat_slug or 'earring' in title_lower:
             if 'stud' in title_lower:
                 return "Comfort Push-Back Post"
-            return "Hypoallergenic Push-Back Clasp"
+            return "Secure Push-Back Clasp"
         if 'necklace' in cat_slug or 'set' in title_lower or 'choker' in title_lower:
             return "Adjustable Silk Thread Dori & Clasp"
         if 'ring' in cat_slug:
@@ -1836,7 +1836,7 @@ class Wishlist(models.Model):
         return f"{self.user.username} liked {self.product.title}"
 
 # Orders are sent to this WhatsApp number unless a different one is saved in Admin > Payment settings
-DEFAULT_VENDOR_WHATSAPP = '919953595557'
+DEFAULT_VENDOR_WHATSAPP = '919953235557'
 DEFAULT_UPI_ID = 'maps536969@sbi'
 
 

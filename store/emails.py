@@ -25,7 +25,7 @@ def send_resend_email(to_email, subject, html_body, text_body=None, reply_to=Non
         return True
 
     api_key = getattr(settings, 'RESEND_API_KEY', '').strip()
-    from_email = getattr(settings, 'RESEND_FROM_EMAIL', 'MAPSCART <support@mapscart.com>').strip()
+    from_email = getattr(settings, 'RESEND_FROM_EMAIL', 'MAPScart <support@mapscart.com>').strip()
 
     if not api_key:
         logger.warning("RESEND_API_KEY not configured; skipping email '%s' to %s", subject, to_email)
@@ -80,7 +80,7 @@ def _wrap_html(title, preheader, body_html):
       <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#FFFFFF;border:1px solid #D1DEE8;border-radius:18px;overflow:hidden;">
         <tr>
           <td style="background:#1F3A66;padding:24px 28px;text-align:center;">
-            <div style="font-size:22px;font-weight:800;letter-spacing:1.5px;color:#FFFFFF;">MAPSCART</div>
+            <div style="font-size:22px;font-weight:800;letter-spacing:1.5px;color:#FFFFFF;">MAPScart</div>
             <div style="font-size:12px;color:#B3E0FF;margin-top:4px;">Handcrafted Anti-Tarnish Jewellery &bull; Curated in Delhi</div>
           </td>
         </tr>
@@ -92,7 +92,7 @@ def _wrap_html(title, preheader, body_html):
         </tr>
         <tr>
           <td style="background:#F8FAFC;border-top:1px solid #E1E9F0;padding:18px 28px;text-align:center;font-size:12px;color:#52637A;">
-            Need help? Reply to this email or visit <a href="{site_url}/contact/" style="color:#1F3A66;font-weight:600;">MAPSCART Support</a> &bull;
+            Need help? Reply to this email or visit <a href="{site_url}/contact/" style="color:#1F3A66;font-weight:600;">MAPScart Support</a> &bull;
             <a href="{site_url}/my-orders/" style="color:#1F3A66;font-weight:600;">My Orders</a>
           </td>
         </tr>
@@ -142,7 +142,7 @@ def send_order_placed_email(order):
             &#10004; You have successfully placed an order!
         </div>
         <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-            Hi <strong>{escape(order.full_name)}</strong>, thank you for placing Order ID <strong>{escape(code)}</strong> with MAPSCART.
+            Hi <strong>{escape(order.full_name)}</strong>, thank you for placing Order ID <strong>{escape(code)}</strong> with MAPScart.
         </p>
         <p style="font-size:14.5px;line-height:1.65;margin:0 0 14px;color:#2B3F57;">
             Amount due: <strong>&#8377;{order.amount_paid}</strong>. Complete your online payment via Razorpay if you haven't already.
@@ -161,17 +161,17 @@ def send_order_placed_email(order):
         </div>
     """
     html = _wrap_html(
-        f"Order {code} Placed — MAPSCART",
+        f"Order {code} Placed — MAPScart",
         f"You have successfully placed an order (Order {code}, Rs.{order.amount_paid}).",
         body,
     )
-    send_resend_email(order.email, f"MAPSCART Order {code} Placed (₹{order.amount_paid})", html)
+    send_resend_email(order.email, f"MAPScart Order {code} Placed (₹{order.amount_paid})", html)
 
     admin_email = getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '').strip()
     if admin_email:
         send_resend_email(
             admin_email,
-            f"[MAPSCART Admin] New Order {code} — ₹{order.amount_paid} ({order.full_name})",
+            f"[MAPScart Admin] New Order {code} — ₹{order.amount_paid} ({order.full_name})",
             html,
         )
 
@@ -198,13 +198,13 @@ def send_payment_submitted_email(order):
         f"We received your payment screenshot for Order {code}.",
         body,
     )
-    send_resend_email(order.email, f"Payment Screenshot Received — MAPSCART Order {code}", html)
+    send_resend_email(order.email, f"Payment Screenshot Received — MAPScart Order {code}", html)
 
     admin_email = getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '').strip()
     if admin_email:
         send_resend_email(
             admin_email,
-            f"[MAPSCART Admin] Payment Screenshot Uploaded — Order {code}",
+            f"[MAPScart Admin] Payment Screenshot Uploaded — Order {code}",
             html,
         )
 
@@ -232,10 +232,10 @@ def send_order_confirmed_email(order):
     """
     html = _wrap_html(
         f"Order Confirmed! — Order {code}",
-        f"Your MAPSCART Order {code} is confirmed!",
+        f"Your MAPScart Order {code} is confirmed!",
         body,
     )
-    send_resend_email(order.email, f"Order Confirmed! MAPSCART Order {code}", html)
+    send_resend_email(order.email, f"Order Confirmed! MAPScart Order {code}", html)
 
 
 def send_order_status_email(order):
@@ -245,8 +245,8 @@ def send_order_status_email(order):
     status_copy = {
         'PROCESSING': ("Your Order is Being Prepared", "Our atelier team is inspecting and gift-packing your jewellery."),
         'ACCEPTED': ("Your Order is Accepted", "Great news - we have accepted your order and our team is now packing it. We will e-mail you again with the tracking details as soon as it ships."),
-        'SHIPPED': ("Your Order Has Shipped!", "Your MAPSCART parcel is on its way to you."),
-        'DELIVERED': ("Your Order Has Been Delivered", "Your MAPSCART order has been delivered. We hope you love wearing it!"),
+        'SHIPPED': ("Your Order Has Shipped!", "Your MAPScart parcel is on its way to you."),
+        'DELIVERED': ("Your Order Has Been Delivered", "Your MAPScart order has been delivered. We hope you love wearing it!"),
         'CANCELLED': ("Order Cancelled", "Your order has been cancelled. If you have any questions, please reach out to us."),
     }
     headline, desc = status_copy.get(
@@ -272,7 +272,7 @@ def send_order_status_email(order):
         </div>
     """
     html = _wrap_html(f"{headline} — Order {code}", headline, body)
-    send_resend_email(order.email, f"{headline} (MAPSCART Order {code})", html)
+    send_resend_email(order.email, f"{headline} (MAPScart Order {code})", html)
 
 
 def send_contact_inquiry_email(inquiry):
@@ -280,7 +280,7 @@ def send_contact_inquiry_email(inquiry):
     if inquiry.email:
         body = f"""
             <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-                Hi <strong>{escape(inquiry.name)}</strong>, thank you for contacting MAPSCART!
+                Hi <strong>{escape(inquiry.name)}</strong>, thank you for contacting MAPScart!
             </p>
             <p style="font-size:14.5px;line-height:1.65;margin:0 0 14px;color:#2B3F57;">
                 We have received your message regarding <strong>{escape(inquiry.subject)}</strong> and our team will reply shortly.
@@ -289,8 +289,8 @@ def send_contact_inquiry_email(inquiry):
                 <strong>Your Message:</strong><br>{escape(inquiry.message)}
             </div>
         """
-        html = _wrap_html("We Received Your Message", "Thank you for contacting MAPSCART.", body)
-        send_resend_email(inquiry.email, f"We received your message — MAPSCART ({inquiry.subject})", html)
+        html = _wrap_html("We Received Your Message", "Thank you for contacting MAPScart.", body)
+        send_resend_email(inquiry.email, f"We received your message — MAPScart ({inquiry.subject})", html)
 
     admin_email = getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '').strip()
     if admin_email:
@@ -306,7 +306,7 @@ def send_contact_inquiry_email(inquiry):
         admin_html = _wrap_html("New Contact Inquiry", f"Inquiry from {inquiry.name}", admin_body)
         send_resend_email(
             admin_email,
-            f"[MAPSCART Inquiry] {inquiry.subject} — {inquiry.name}",
+            f"[MAPScart Inquiry] {inquiry.subject} — {inquiry.name}",
             admin_html,
             reply_to=inquiry.email or None,
         )
@@ -324,7 +324,7 @@ def send_restock_alert_email(alert):
 
     body = f"""
         <p style="font-size:15px;line-height:1.65;margin:0 0 14px;">
-            Good news! <strong>{escape(product.title)}{escape(variant_label)}</strong> is back in stock at MAPSCART.
+            Good news! <strong>{escape(product.title)}{escape(variant_label)}</strong> is back in stock at MAPScart.
         </p>
         <div style="background:#F8FAFC;border:1px solid #E1E9F0;border-radius:12px;padding:14px 16px;margin:0 0 18px;font-size:14px;color:#2B3F57;">
             <strong>{escape(product.title)}{escape(variant_label)}</strong><br>
@@ -339,6 +339,6 @@ def send_restock_alert_email(alert):
     html = _wrap_html("Back in Stock!", f"{product.title}{variant_label} is available again.", body)
     return send_resend_email(
         alert.email,
-        f"Back in Stock: {product.title}{variant_label} — MAPSCART",
+        f"Back in Stock: {product.title}{variant_label} — MAPScart",
         html,
     )

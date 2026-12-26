@@ -2043,7 +2043,7 @@ def collections(request):
     FINISH_MAP = {
         'anti-tarnish-gold': {
             'title': 'Anti-Tarnish Gold Jewellery',
-            'desc': 'Water-resistant, skin-safe anti-tarnish gold-plated pieces engineered for lasting radiance.',
+            'desc': 'Anti-tarnish gold-plated pieces made for lasting shine and comfortable everyday wear.',
         },
         'crystal-zircon': {
             'title': 'Sparkling Crystal & Zircon Jewellery',
@@ -2139,55 +2139,54 @@ def collection_detail(request, slug):
     listing = _build_listing(request, products, mode='client', style_category=category)
 
     CATEGORY_TAGLINES = {
-        'earrings': 'Skin-safe, anti-tarnish plated earrings — delivered in a signature velvet jewellery box',
+        'earrings': 'Anti-tarnish plated earrings — delivered in a signature velvet jewellery box',
         'necklaces': 'Anti-tarnish necklaces, chokers & bridal sets — delivered in a velvet jewellery pouch',
-        'bracelets': 'Skin-safe cuffs, bracelets & hathphool accents for everyday and festive wear',
-        'rings': 'Skin-safe, anti-tarnish adjustable and solitaire rings',
+        'bracelets': 'Cuffs, bracelets & hathphool accents for everyday and festive wear',
+        'rings': 'Anti-tarnish adjustable and solitaire rings',
     }
     CATEGORY_INTROS = {
         'earrings': (
-            'Discover MAPSCART’s curated earring collection featuring anti-tarnish gold-plated daily studs, '
+            'Discover MAPScart’s curated earring collection featuring anti-tarnish gold-plated daily studs, '
             'pearl and crystal drops, festive jhumkas, chandbalis, and statement chandelier earrings. '
-            'Each pair is crafted from skin-safe, lead-free and nickel-free alloys engineered for comfortable '
-            'all-day wear across office routines, weddings, and evening celebrations. Designed to last 6–12 months '
-            'with proper care, every pair of earrings arrives gift-ready inside our signature velvet jewellery box '
+            'Each pair is designed for comfortable '
+            'all-day wear across office routines, weddings, and evening celebrations. '
+            'Every pair of earrings arrives gift-ready inside our signature velvet jewellery box '
             'with a microfiber polishing cloth and fast insured dispatch across Delhi NCR and India.'
         ),
         'necklaces': (
-            'Explore MAPSCART’s necklace and bridal set collection — spanning minimal anti-tarnish daily chains, '
+            'Explore MAPScart’s necklace and bridal set collection — spanning minimal anti-tarnish daily chains, '
             'delicate solitaires, luminous pearl chokers, and heirloom-inspired wedding necklace sets paired with '
             'matching earrings and maang tikka. Each piece is selected in Delhi for balanced weight, secure clasp '
-            'finishing, and hypoallergenic comfort without irritating sensitive skin. Packed inside our plush velvet '
+            'finishing, and comfortable wear. Packed inside our plush velvet '
             'jewellery pouch with complimentary care tips and free delivery across India, our demi-fine necklaces '
             'are made to transition effortlessly from everyday styling to Haldi, Sangeet, and reception celebrations.'
         ),
         'bracelets': (
-            'Shop MAPSCART bracelets, cuffs, and handcrafted hathphool accents designed for effortless wrist stacking '
-            'and festive elegance. Made with skin-safe, nickel-free alloys and protective anti-tarnish plating that '
-            'resists everyday sweat and humidity for 6–12 months with proper care, each piece delivers refined shine '
-            'without heavy weight. Whether you are dressing for daily office wear or pairing a bridal ensemble, '
+            'Shop MAPScart bracelets, cuffs, and handcrafted hathphool accents designed for effortless wrist stacking '
+            'and festive elegance. Finished with a protective anti-tarnish coating, '
+            'each piece delivers refined shine without heavy weight. Whether you are dressing for daily office wear or pairing a bridal ensemble, '
             'every bracelet arrives in velvet keepsake packaging with free insured delivery across Delhi NCR and India.'
         ),
         'rings': (
-            'Explore adjustable rings, solitaire silhouettes, and everyday statement bands crafted with hypoallergenic, '
-            'nickel-free alloys and anti-tarnish plating for comfortable wear across daily and festive occasions.'
+            'Explore adjustable rings, solitaire silhouettes, and everyday statement bands finished with '
+            'anti-tarnish plating for comfortable wear across daily and festive occasions.'
         ),
     }
     lookup_slug = category.slug.lower()
     category_tagline = CATEGORY_TAGLINES.get(lookup_slug) or (
-        f"Curated {category.name.lower()} from our {main_cat.name.lower()} edit — anti-tarnish & skin-safe"
+        f"Curated {category.name.lower()} from our {main_cat.name.lower()} edit — anti-tarnish finish"
         if is_subcollection else
         "Anti-tarnish plated & demi-fine jewellery crafted for comfortable everyday and festive wear"
     )
     category_intro = (getattr(category, 'description', '') or '').strip()
     if not category_intro:
         category_intro = CATEGORY_INTROS.get(lookup_slug) or (
-            f"Browse MAPSCART’s curated {category.name.lower()} edit from our {main_cat.name.lower()} collection. "
-            f"Each demi-fine piece is finished with water-resistant anti-tarnish plating and hypoallergenic, lead-free and nickel-free alloys "
-            f"built to stay radiant for 6–12 months with proper care. Lightweight for extended festive and everyday wear, your order is hand-inspected "
+            f"Browse MAPScart’s curated {category.name.lower()} edit from our {main_cat.name.lower()} collection. "
+            f"Each demi-fine piece is finished with anti-tarnish plating. "
+            f"Lightweight for extended festive and everyday wear, your order is hand-inspected "
             f"in Delhi and packed gift-ready in our signature velvet box or pouch with free insured delivery across India."
             if is_subcollection else
-            f"Explore MAPSCART’s {category.name.lower()} collection — curated in Delhi with anti-tarnish plating, skin-safe nickel-free alloys, "
+            f"Explore MAPScart’s {category.name.lower()} collection — curated in Delhi with anti-tarnish plating, "
             f"signature velvet keepsake packaging, and free delivery across Delhi NCR and India."
         )
 
@@ -2413,7 +2412,7 @@ def contact(request):
 
 @require_POST
 def newsletter_subscribe(request):
-    """Home-page "Get 10% off" box. The address is saved as an inquiry, so the shop owner can see it in the admin."""
+    """Newsletter signup (the Home-page box has been removed; kept for later). The address is saved as an inquiry, so the shop owner can see it in the admin."""
     email = (request.POST.get('email') or '').strip().lower()[:254]
     back = request.META.get('HTTP_REFERER', '')
     if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):

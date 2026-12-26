@@ -4,25 +4,25 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ category.name }} Collection | MAPSCART</title>
-    <meta name="description" content="Explore our handcrafted anti-tarnish {{ category.name|lower }} collection at MAPSCART. Curated in Delhi, skin-safe with luxury velvet packaging." />
+    <title>{{ category.name }} Collection | MAPScart</title>
+    <meta name="description" content="Explore our handcrafted anti-tarnish {{ category.name|lower }} collection at MAPScart. Curated in Delhi, with luxury velvet packaging." />
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="MAPSCART" />
-    <meta property="og:title" content="{{ category.name }} Collection | MAPSCART" />
-    <meta property="og:description" content="Explore our handcrafted anti-tarnish {{ category.name|lower }} collection at MAPSCART. Free shipping across India, worldwide express shipping available." />
+    <meta property="og:site_name" content="MAPScart" />
+    <meta property="og:title" content="{{ category.name }} Collection | MAPScart" />
+    <meta property="og:description" content="Explore our handcrafted anti-tarnish {{ category.name|lower }} collection at MAPScart. Free shipping across India, worldwide express shipping available." />
     <meta property="og:url" content="{{ request.build_absolute_uri }}" />
     <meta property="og:image" content="{% if products.0.image %}{{ products.0.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}{% endif %}" />
     <meta property="og:image:secure_url" content="{% if products.0.image %}{{ products.0.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}{% endif %}" />
-    <meta property="og:image:alt" content="MAPSCART {{ category.name }} Collection" />
+    <meta property="og:image:alt" content="MAPScart {{ category.name }} Collection" />
     <meta property="og:locale" content="en_IN" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="{{ category.name }} Collection | MAPSCART" />
-    <meta name="twitter:description" content="Explore our handcrafted anti-tarnish {{ category.name|lower }} collection at MAPSCART. Free shipping across India, worldwide express shipping available." />
+    <meta name="twitter:title" content="{{ category.name }} Collection | MAPScart" />
+    <meta name="twitter:description" content="Explore our handcrafted anti-tarnish {{ category.name|lower }} collection at MAPScart. Free shipping across India, worldwide express shipping available." />
     <meta name="twitter:image" content="{% if products.0.image %}{{ products.0.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}{% endif %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
@@ -590,7 +590,7 @@
             {% endfor %}
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
-            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Skin safe</span>
+            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Velvet box</span>
             <span><i class="fas fa-ban"></i>1-hour order cancellation • No returns</span>
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
@@ -661,7 +661,7 @@
     {% if category_intro %}
     <section style="max-width: 1152px; margin: 0 auto 24px; padding: 0 24px; width: 100%; box-sizing: border-box;">
         <div style="background: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; color: var(--muted); font-size: 14px; line-height: 1.7;">
-            <strong style="display: block; color: var(--ink); font-size: 15px; margin-bottom: 6px;">About {{ category.name }} at MAPSCART</strong>
+            <strong style="display: block; color: var(--ink); font-size: 15px; margin-bottom: 6px;">About {{ category.name }} at MAPScart</strong>
             <p style="margin: 0;">{{ category_intro }}</p>
         </div>
     </section>

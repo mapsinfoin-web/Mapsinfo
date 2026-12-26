@@ -1687,15 +1687,15 @@ class OrderAdmin(admin.ModelAdmin):
             if obj.tracking_number:
                 msg = (
                     f"Hi {obj.full_name}, great news! ✨\n"
-                    f"Your MAPSCART order {obj.order_code} has been shipped! 🚀\n\n"
+                    f"Your MAPScart order {obj.order_code} has been shipped! 🚀\n\n"
                     f"📦 Tracking Details: {obj.tracking_number}\n\n"
-                    f"Your jewellery is on its way. Thank you for shopping with MAPSCART! 💎"
+                    f"Your jewellery is on its way. Thank you for shopping with MAPScart! 💎"
                 )
                 btn_text = "📦 Send Tracking"
                 bg = "#059669"
             else:
                 msg = (
-                    f"Hi {obj.full_name}, your MAPSCART order {obj.order_code} has been dispatched! 🚀\n"
+                    f"Hi {obj.full_name}, your MAPScart order {obj.order_code} has been dispatched! 🚀\n"
                     f"We will share the tracking number shortly."
                 )
                 btn_text = "🚚 Send Shipped"
@@ -1703,14 +1703,14 @@ class OrderAdmin(admin.ModelAdmin):
         elif obj.is_paid:
             msg = (
                 f"Hi {obj.full_name}, thank you! 🎉\n"
-                f"Your payment of Rs.{obj.amount_paid} for MAPSCART order {obj.order_code} has been verified.\n\n"
+                f"Your payment of Rs.{obj.amount_paid} for MAPScart order {obj.order_code} has been verified.\n\n"
                 f"We are packing your jewellery with care. We will update you as soon as it ships! ✨"
             )
             btn_text = "✅ Send Paid Confirm"
             bg = "#16a34a"
         else:
             msg = (
-                f"Hi {obj.full_name}, this is MAPSCART regarding your order {obj.order_code} (Total: Rs.{obj.amount_paid}).\n"
+                f"Hi {obj.full_name}, this is MAPScart regarding your order {obj.order_code} (Total: Rs.{obj.amount_paid}).\n"
                 f"Please let us know if you need any assistance completing your Razorpay payment."
             )
             btn_text = "💬 WhatsApp"
@@ -2048,7 +2048,7 @@ class CartAdmin(admin.ModelAdmin):
                 clean_phone = '91' + clean_phone
             
             msg = (
-                f"Hi {name}, we noticed you were looking at {summary} on MAPSCART! "
+                f"Hi {name}, we noticed you were looking at {summary} on MAPScart! "
                 f"We wanted to check if you had any questions about the product, quality, or delivery? "
                 f"We would be delighted to assist you!"
             )
@@ -2067,11 +2067,11 @@ class CartAdmin(admin.ModelAdmin):
         if email:
             email_body = (
                 f"Hi {name},\n\n"
-                f"We noticed you added {summary} to your shopping cart at MAPSCART.\n\n"
+                f"We noticed you added {summary} to your shopping cart at MAPScart.\n\n"
                 f"Please let us know if you need help completing your order or have questions about our products.\n\n"
-                f"Best regards,\nMAPSCART Team"
+                f"Best regards,\nMAPScart Team"
             )
-            mail_url = f"mailto:{email}?subject={quote('Your MAPSCART Shopping Bag')}&body={quote(email_body)}"
+            mail_url = f"mailto:{email}?subject={quote('Your MAPScart Shopping Bag')}&body={quote(email_body)}"
             buttons.append(
                 format_html(
                     '<a href="{}" style="background:#1a73e8;color:#ffffff;padding:5px 10px;'
@@ -2099,7 +2099,7 @@ class CartAdmin(admin.ModelAdmin):
             clean_phone = '91' + clean_phone
 
         msg = (
-            f"Hi {name}, we noticed you were looking at {summary} on MAPSCART! "
+            f"Hi {name}, we noticed you were looking at {summary} on MAPScart! "
             f"We wanted to check if you had any questions about the product, quality, or delivery? "
             f"We would be delighted to assist you!"
         )

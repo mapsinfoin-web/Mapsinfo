@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pay for Order {{ order.order_code }} | MAPSCART</title>
+    <title>Pay for Order {{ order.order_code }} | MAPScart</title>
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="apple-touch-icon" href="{% static '1.png' %}" />
@@ -85,8 +85,8 @@
 <body>
     <header class="header">
         <div class="container header-main">
-            <a href="{% url 'store:all_products' %}" class="logo" aria-label="MAPSCART home">
-                <img src="{% static 'new-logo.png' %}" alt="MAPSCART" class="logo-text" />
+            <a href="{% url 'store:all_products' %}" class="logo" aria-label="MAPScart home">
+                <img src="{% static 'new-logo.png' %}" alt="MAPScart" class="logo-text" />
             </a>
             <div class="nav-right">
                 <a href="{% url 'store:my_orders' %}" class="nav-btn">My Orders</a>
@@ -159,7 +159,7 @@
                 </div>
 
                 <div class="amount">₹{{ order.amount_paid }}</div>
-                <div style="font-size: 13.5px; color: var(--muted);">Order {{ order.order_code }} &middot; MAPSCART</div>
+                <div style="font-size: 13.5px; color: var(--muted);">Order {{ order.order_code }} &middot; MAPScart</div>
 
                 <div class="method-strip">
                     <span class="method-chip"><i class="fas fa-mobile-screen" style="color:#C9A257;"></i> UPI</span>
@@ -250,7 +250,7 @@
                             key: res.data.key_id || "{{ razorpay_key_id|escapejs }}",
                             amount: res.data.amount,
                             currency: res.data.currency || "INR",
-                            name: "MAPSCART",
+                            name: "MAPScart",
                             description: "Order {{ order.order_code|escapejs }}",
                             order_id: res.data.order_id,
                             prefill: {

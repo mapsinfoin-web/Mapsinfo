@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Secure Checkout | MAPSCART</title>
+    <title>Secure Checkout | MAPScart</title>
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="apple-touch-icon" href="{% static '1.png' %}" />
@@ -176,7 +176,7 @@
             {% endfor %}
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
-            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Skin safe</span>
+            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Velvet box</span>
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
         </div>
@@ -655,7 +655,7 @@ if (h) {
                         key: res.data.key_id || "{{ razorpay_key_id|escapejs }}",
                         amount: res.data.amount,
                         currency: res.data.currency || 'INR',
-                        name: 'MAPSCART',
+                        name: 'MAPScart',
                         description: 'Order ' + (orderData.order_code || ('#' + orderData.order_id)),
                         order_id: res.data.order_id,
                         prefill: orderData.customer || {},

@@ -613,7 +613,7 @@ def label_view(request):
     size = request.GET.get('size') if request.GET.get('size') in ('3x5', '4x6') else '3x5'
     return render(request, 'admin/store/label.html', {
         'orders': orders, 'size': size, 'ids': ','.join(str(o.pk) for o in orders),
-        'from_name': getattr(settings, 'SHOP_NAME', 'MAPSCART'),
+        'from_name': getattr(settings, 'SHOP_NAME', 'MAPScart'),
         'from_address': getattr(settings, 'SHOP_RETURN_ADDRESS', ''),
         'from_phone': getattr(settings, 'SHOP_PHONE', ''),
     })
@@ -745,7 +745,7 @@ def install(site):
 
     site.index = index
     site.get_urls = get_urls
-    site.site_header = 'MAPSCART Admin'
-    site.site_title = 'MAPSCART Admin'
+    site.site_header = 'MAPScart Admin'
+    site.site_title = 'MAPScart Admin'
     site.index_title = 'Shop overview'
     site.enable_nav_sidebar = False      # the top menu bar replaces the long left-hand list

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Account | MAPSCART</title>
+    <title>My Account | MAPScart</title>
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="shortcut icon" type="image/png" href="{% static '1.png' %}" />
     <link rel="apple-touch-icon" href="{% static '1.png' %}" />
@@ -146,7 +146,7 @@
                             {% if form.city.errors %}<span class="field-error">{{ form.city.errors.0 }}</span>{% endif %}
                         </div>
                         <div class="form-group">
-                            <label for="{{ form.pincode.id_for_label }}">Pincode</label>
+                            <label for="{{ form.pincode.id_for_label }}">PIN / ZIP code</label>
                             {{ form.pincode }}
                             {% if form.pincode.errors %}<span class="field-error">{{ form.pincode.errors.0 }}</span>{% endif %}
                         </div>

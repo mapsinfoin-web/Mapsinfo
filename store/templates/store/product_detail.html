@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ product.title }} | MAPSCART</title>
-    <meta name="description" content="{{ product.description|striptags|truncatewords:25|default:'Shop handcrafted luxury jewellery from MAPSCART.' }}" />
+    <title>{{ product.title }} | MAPScart</title>
+    <meta name="description" content="{{ product.description|striptags|truncatewords:25|default:'Shop handcrafted luxury jewellery from MAPScart.' }}" />
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook, iMessage) -->
     <meta property="og:type" content="product" />
-    <meta property="og:site_name" content="MAPSCART" />
-    <meta property="og:title" content="{{ product.title }} | MAPSCART" />
+    <meta property="og:site_name" content="MAPScart" />
+    <meta property="og:title" content="{{ product.title }} | MAPScart" />
     <meta property="og:description" content="{{ product.description|striptags|truncatewords:25|default:'Exquisite handcrafted jewellery with signature velvet packaging.' }}" />
     <meta property="og:url" content="{{ request.build_absolute_uri }}" />
     <meta property="og:image" content="{% if product.image %}{{ product.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}{% endif %}" />
@@ -25,8 +25,8 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="{{ product.title }} | MAPSCART" />
-    <meta name="twitter:description" content="{{ product.description|striptags|truncatewords:25|default:'Exquisite handcrafted jewellery from MAPSCART.' }}" />
+    <meta name="twitter:title" content="{{ product.title }} | MAPScart" />
+    <meta name="twitter:description" content="{{ product.description|striptags|truncatewords:25|default:'Exquisite handcrafted jewellery from MAPScart.' }}" />
     <meta name="twitter:image" content="{% if product.image %}{{ product.image.url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'new-logo.png' %}{% endif %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
@@ -2879,7 +2879,7 @@
             </span>
             {% endfor %}
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
-            <span><i class="fas fa-certificate"></i>100% Anti-Tarnish &amp; Skin Safe · Signature Velvet Packaging</span>
+            <span><i class="fas fa-certificate"></i>Anti-Tarnish Finish · Signature Velvet Packaging</span>
             <span><i class="fas fa-bolt"></i>Delhi NCR Atelier · Orders Before 1 PM Dispatched Same Day</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
         </div>
@@ -3312,15 +3312,15 @@
                 <div class="g-badge">
                     <div class="g-badge-icon"><i class="fas fa-droplet"></i></div>
                     <div>
-                        <h4>Water-Resistant</h4>
-                        <p>Safe for daily wear & splashes</p>
+                        <h4>Easy Care</h4>
+                        <p>Wipe dry after every wear</p>
                     </div>
                 </div>
                 <div class="g-badge">
                     <div class="g-badge-icon"><i class="fas fa-feather"></i></div>
                     <div>
-                        <h4>Hypoallergenic</h4>
-                        <p>100% skin safe & nickel-free</p>
+                        <h4>Comfort Fit</h4>
+                        <p>Lightweight for everyday wear</p>
                     </div>
                 </div>
                 <div class="g-badge">
@@ -3332,69 +3332,17 @@
                 </div>
             </div>
 
-            <!-- Branded Digital Certificate Seal: MAPSCART Anti-Tarnish Purity & Skin-Safe Guarantee -->
-            <div class="certificate-seal-card" aria-label="MAPSCART Anti-Tarnish Purity and Skin-Safe Guarantee Certificate">
-                <div class="cert-top">
-                    <div class="cert-medallion" aria-hidden="true">
-                        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <defs>
-                                <linearGradient id="mkGoldRing" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#FDE68A"/>
-                                    <stop offset="50%" stop-color="#D97706"/>
-                                    <stop offset="100%" stop-color="#92400E"/>
-                                </linearGradient>
-                                <linearGradient id="mkNavyCore" x1="16" y1="16" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#0A3D3C"/>
-                                    <stop offset="100%" stop-color="#072D2C"/>
-                                </linearGradient>
-                            </defs>
-                            <!-- Rosette / Seal Outer Ring -->
-                            <circle cx="40" cy="40" r="37" fill="url(#mkGoldRing)" stroke="#92400E" stroke-width="1.5"/>
-                            <circle cx="40" cy="40" r="32" fill="none" stroke="#FFFBEB" stroke-width="1.2" stroke-dasharray="3 2"/>
-                            <!-- Inner Navy Shield Medallion -->
-                            <circle cx="40" cy="40" r="27" fill="url(#mkNavyCore)" stroke="#FDE68A" stroke-width="1.5"/>
-                            <!-- Shield & Checkmark Emblem -->
-                            <path d="M40 21L52 26V38C52 46.2 46.8 53.3 40 56C33.2 53.3 28 46.2 28 38V26L40 21Z" fill="rgba(253,230,138,0.14)" stroke="#FDE68A" stroke-width="1.8" stroke-linejoin="round"/>
-                            <path d="M34.5 38.5L38.3 42.3L46 34.2" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            <!-- Top Star Accent -->
-                            <circle cx="40" cy="10.5" r="2" fill="#FFFBEB"/>
-                        </svg>
-                    </div>
-                    <div class="cert-heading-wrap">
-                        <span class="cert-eyebrow">
-                            <i class="fas fa-award"></i> Official Digital Certificate &middot; MK-{{ product.sku|default:product.pk }}
-                        </span>
-                        <h3 class="cert-title">MAPSCART Anti-Tarnish Purity &amp; Skin-Safe Guarantee</h3>
-                        <p class="cert-subtitle">Atelier-verified finish crafted for lasting brilliance, daily comfort, and zero skin irritation.</p>
-                    </div>
-                </div>
-
-                <div class="cert-pillars">
-                    <div class="cert-pillar-item">
-                        <i class="fas fa-certificate"></i>
-                        <span><strong>Anti-Tarnish Purity Coat:</strong> Multi-layer water-resistant micro-plating protects against sweat, humidity, and dullness.</span>
-                    </div>
-                    <div class="cert-pillar-item">
-                        <i class="fas fa-shield-heart"></i>
-                        <span><strong>100% Skin-Safe Certified:</strong> Strictly nickel-free &amp; lead-free hypoallergenic alloy tested for sensitive skin.</span>
-                    </div>
-                </div>
-
-                <div class="cert-velvet-highlight">
-                    <div class="cert-velvet-icon"><i class="fas fa-box-open"></i></div>
-                    <div class="cert-velvet-text">
-                        <strong>Signature Velvet Packaging Included</strong>
-                        {% if product.packaging_text %}{{ product.packaging_text }}{% elif product.category and 'earring' in product.category.slug|lower or 'earring' in product.title|lower %}Every pair of earrings is hand-inspected and sealed inside our Signature MAPSCART Velvet Jewellery Box — gift-ready and ideal for dust-free care.{% else %}Every necklace &amp; set is hand-inspected and sealed inside our Signature MAPSCART Velvet Jewellery Pouch — gift-ready and ideal for dust-free care.{% endif %}
-                    </div>
-                </div>
+            <!-- MAPScart Anti-Tarnish & Skin-Safe quality promise -->
+            <div class="certificate-seal-card" aria-label="Care tips">
+                <h3 class="cert-title" style="margin:0 0 10px;font-size:16px;">Care tips for lasting shine</h3>
 
                 <div class="cert-care-strip">
                     <div class="cert-care-tips">
                         <span><i class="fas fa-droplet-slash"></i> Apply perfume before wearing &amp; avoid pools</span>
                         <span><i class="fas fa-box"></i> {% if product.category and 'earring' in product.category.slug|lower or 'earring' in product.title|lower %}Store in velvet box after wear{% else %}Store in velvet pouch after wear{% endif %}</span>
-                        <span><i class="fas fa-wand-magic-sparkles"></i> Wipe dry · Lasts 6–12 months with care</span>
+                        <span><i class="fas fa-wand-magic-sparkles"></i> Wipe dry after every wear</span>
                     </div>
-                    <span class="cert-stamp"><i class="fas fa-check-circle"></i> Quality Assured</span>
+                    
                 </div>
             </div>
 
@@ -3434,7 +3382,7 @@
                         <div class="spec-content">
                             <span class="spec-label">Finish &amp; Plating</span>
                             <strong class="spec-value">{{ product.finish_plating|default:"Anti-Tarnish Plating" }}</strong>
-                            <small class="spec-hint">{{ product.finish_hint|default:"Lead & nickel-free alloy" }}</small>
+                            <small class="spec-hint">{{ product.finish_hint|default:"Protective anti-tarnish coating" }}</small>
                         </div>
                     </div>
                 </div>
@@ -3460,8 +3408,8 @@
 
             <div class="notes">
                 <div class="note"><i class="fas fa-truck-fast"></i> Delhi NCR Atelier: Fast &amp; Insured Dispatch (Same-day before 1 PM)</div>
-                <div class="note"><i class="fas fa-shield-heart"></i> Damaged in Transit? We Replace It &amp; Stand Behind Our Quality</div>
-                <div class="note"><i class="fas fa-qrcode"></i> Pay securely with Paytm QR / UPI &amp; Cards</div>
+                <div class="note"><i class="fas fa-shield-heart"></i> Damaged in Transit? We Make It Right</div>
+                <div class="note"><i class="fas fa-qrcode"></i> Pay securely with Razorpay: UPI, cards &amp; net banking</div>
             </div>
         </div>
 
@@ -3564,13 +3512,13 @@
                 </div>
             </div>
 
-            <!-- MAPSCART Assurance Perks -->
+            <!-- MAPScart Assurance Perks -->
             <div class="overview-perks-box">
                 <div class="perk-item">
                     <div class="perk-icon"><i class="fas fa-check-circle"></i></div>
                     <div class="perk-text">
                         <strong>Verified Atelier Reviews</strong>
-                        <span>Authentic purchases certified by MAPSCART.</span>
+                        <span>Authentic purchases verified by MAPScart.</span>
                     </div>
                 </div>
                 <div class="perk-item">
@@ -3583,8 +3531,8 @@
                 <div class="perk-item">
                     <div class="perk-icon"><i class="fas fa-gem"></i></div>
                     <div class="perk-text">
-                        <strong>Anti-Tarnish Certified</strong>
-                        <span>Hypoallergenic alloy tested for everyday wear.</span>
+                        <strong>Anti-Tarnish Finish</strong>
+                        <span>Made for comfortable everyday wear.</span>
                     </div>
                 </div>
             </div>
@@ -3697,7 +3645,7 @@
                         <button type="button" class="helpful-vote-btn" onclick="voteHelpful({{ rev.pk }}, this)" title="Vote this review as helpful">
                             <i class="fas fa-thumbs-up"></i> Helpful (<span class="vote-cnt">{{ rev.helpful_count }}</span>)
                         </button>
-                        <span style="font-size:11.5px; color:#64748B;"><i class="fas fa-shield-alt"></i> MAPSCART Quality Verified</span>
+                        <span style="font-size:11.5px; color:#64748B;"><i class="fas fa-shield-alt"></i> MAPScart Quality Verified</span>
                     </div>
                 </div>
                 {% endfor %}
@@ -3720,7 +3668,7 @@
             <div class="pdp-faq-head">
                 <span class="pdp-faq-eyebrow"><i class="fas fa-circle-question"></i> Product Questions &amp; Guarantees</span>
                 <h3>Frequently Asked Questions</h3>
-                <p>Essential answers regarding anti-tarnish durability, skin-safe materials, Delhi NCR dispatch, and signature packaging for {{ product.title }}.</p>
+                <p>Essential answers regarding anti-tarnish care, comfort, Delhi NCR dispatch, and signature packaging for {{ product.title }}.</p>
             </div>
             <div class="pdp-faq-grid">
                 <!-- FAQ 1 -->
@@ -3731,7 +3679,7 @@
                     </button>
                     <div class="pdp-faq-ans">
                         <div class="pdp-faq-ans-inner">
-                            Yes. Handcrafted with our signature anti-tarnish plating and invisible nano-seal barrier, this piece will not turn green, fade, or oxidise under normal humidity and everyday wear.
+                            Yes. Handcrafted with our signature anti-tarnish plating, this piece is made to resist turning green, fading and oxidising under normal humidity and everyday wear.
                         </div>
                     </div>
                 </div>
@@ -3744,7 +3692,7 @@
                     </button>
                     <div class="pdp-faq-ans">
                         <div class="pdp-faq-ans-inner">
-                            Yes, 100% gift-ready! Earrings arrive in our signature deep-blue luxury velvet jewellery box, and necklaces &amp; sets arrive in our luxury velvet jewellery pouch, accompanied by our branded Anti-Tarnish Guarantee certificate seal.
+                            Every order is gift-ready. Earrings arrive in our signature deep-blue luxury velvet jewellery box, and necklaces &amp; sets arrive in our luxury velvet jewellery pouch.
                         </div>
                     </div>
                 </div>
@@ -3752,12 +3700,12 @@
                 <!-- FAQ 3 -->
                 <div class="pdp-faq-item">
                     <button class="pdp-faq-btn" type="button" aria-expanded="false">
-                        <span class="pdp-faq-title">Is it safe for sensitive skin and nickel allergies?</span>
+                        <span class="pdp-faq-title">Is it suitable for sensitive skin?</span>
                         <span class="pdp-faq-icon"><i class="fas fa-chevron-down"></i></span>
                     </button>
                     <div class="pdp-faq-ans">
                         <div class="pdp-faq-ans-inner">
-                            Absolutely. This piece is completely lead-free, nickel-free, and cadmium-free. It is laboratory tested for hypoallergenic skin compatibility and 24/7 comfort fit.
+                            Skin reactions differ from person to person. This piece is made for comfortable wear, but if you have a known metal allergy, please message us on WhatsApp before ordering.
                         </div>
                     </div>
                 </div>
@@ -3783,7 +3731,7 @@
                     </button>
                     <div class="pdp-faq-ans">
                         <div class="pdp-faq-ans-inner">
-                            We accept 100% secure payments via Paytm QR code, all UPI apps (Google Pay, PhonePe, Paytm, BHIM, Cred), Credit/Debit cards, and Net Banking with instant order confirmation.
+                            We accept secure payments through Razorpay: all UPI apps (Google Pay, PhonePe, Paytm, BHIM, Cred), credit and debit cards, net banking and wallets, with instant order confirmation.
                         </div>
                     </div>
                 </div>
@@ -3796,7 +3744,7 @@
                     </button>
                     <div class="pdp-faq-ans">
                         <div class="pdp-faq-ans-inner">
-                            If your piece arrives damaged or defective, send a photo or video to our WhatsApp (+91 99535 95557) as soon as you open the parcel, and we will send a brand-new replacement immediately at no extra cost.
+                            If your piece arrives damaged or defective, send a photo or video to our WhatsApp (+91-99532-35557) as soon as you open the parcel, and we will review it and arrange a replacement or refund at no extra cost.
                         </div>
                     </div>
                 </div>
@@ -3805,7 +3753,7 @@
                 <a href="{% url 'store:faq' %}" class="pdp-faq-more-link">
                     <i class="fas fa-circle-info"></i> View Full Help Center &amp; FAQs &rarr;
                 </a>
-                <a href="https://wa.me/919953595557?text=Hi%20MAPSCART,%20I%20have%20a%20question%20about%20{{ product.title|urlencode }}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; color:#15803d; font-size:13px; font-weight:700; text-decoration:none;">
+                <a href="https://wa.me/919953235557?text=Hi%20MAPScart,%20I%20have%20a%20question%20about%20{{ product.title|urlencode }}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; color:#15803d; font-size:13px; font-weight:700; text-decoration:none;">
                     <i class="fab fa-whatsapp" style="font-size:15px;"></i> Ask styling concierge on WhatsApp
                 </a>
             </div>
@@ -3923,7 +3871,7 @@
                 <div id="ugcModalOutfit" style="margin-bottom:12px;"></div>
                 <p id="ugcModalReview" style="font-size:13.5px; color:#334155; line-height:1.6; margin:0 0 16px; flex:1;"></p>
                 <div style="border-top:1px solid #f1f5f9; padding-top:12px; font-size:11.5px; color:#64748B;">
-                    <i class="fas fa-gem"></i> Authentic MAPSCART Customer Look
+                    <i class="fas fa-gem"></i> Authentic MAPScart Customer Look
                 </div>
             </div>
         </div>

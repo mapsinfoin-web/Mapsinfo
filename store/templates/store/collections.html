@@ -4,25 +4,25 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% if active_main_cat %}{{ active_main_cat.name }} Collection{% elif active_sub_slug %}Jewellery Collection{% else %}All Jewellery Collections{% endif %} | MAPSCART</title>
-    <meta name="description" content="Discover curated handcrafted jewellery collections at MAPSCART: Earrings, Necklaces, Rings, and Bracelets. Anti-tarnish & skin safe." />
+    <title>{% if active_main_cat %}{{ active_main_cat.name }} Collection{% elif active_sub_slug %}Jewellery Collection{% else %}All Jewellery Collections{% endif %} | MAPScart</title>
+    <meta name="description" content="Discover curated handcrafted jewellery collections at MAPScart: Earrings, Necklaces, Rings, and Bracelets. Anti-tarnish finish." />
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{% if active_main_cat %}{% url 'store:collection_detail' active_main_cat.slug %}{% else %}{% url 'store:collections' %}{% endif %}" />
 
     <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="MAPSCART" />
-    <meta property="og:title" content="All Jewellery Collections | MAPSCART" />
-    <meta property="og:description" content="Discover curated handcrafted jewellery collections at MAPSCART. Free shipping across India, worldwide express shipping available." />
+    <meta property="og:site_name" content="MAPScart" />
+    <meta property="og:title" content="All Jewellery Collections | MAPScart" />
+    <meta property="og:description" content="Discover curated handcrafted jewellery collections at MAPScart. Free shipping across India, worldwide express shipping available." />
     <meta property="og:url" content="{{ request.build_absolute_uri }}" />
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
     <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
-    <meta property="og:image:alt" content="MAPSCART Jewellery Collections" />
+    <meta property="og:image:alt" content="MAPScart Jewellery Collections" />
     <meta property="og:locale" content="en_IN" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="All Jewellery Collections | MAPSCART" />
-    <meta name="twitter:description" content="Discover curated handcrafted jewellery collections at MAPSCART. Free shipping across India, worldwide express shipping available." />
+    <meta name="twitter:title" content="All Jewellery Collections | MAPScart" />
+    <meta name="twitter:description" content="Discover curated handcrafted jewellery collections at MAPScart. Free shipping across India, worldwide express shipping available." />
     <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'hero.png' %}" />
 
     <link rel="icon" type="image/png" href="{% static '1.png' %}" />
@@ -664,7 +664,7 @@
             {% endfor %}
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
-            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Skin safe</span>
+            <span><i class="fas fa-shield-heart"></i>Anti-tarnish • Velvet box</span>
             <span><i class="fas fa-ban"></i>1-hour order cancellation • No returns</span>
             <span><i class="fas fa-truck-fast"></i>Free Shipping Across India · Worldwide Express Shipping (Free on International Orders Above $75)</span>
             <span><i class="fas fa-tag"></i>Festive Sale — Up to 50% OFF</span>
