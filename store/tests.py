@@ -1568,6 +1568,14 @@ class ShippingPageAndProductFormTests(TestCase):
         self.assertContains(self.c.get(f'/admin/orders/label/?ids={a.pk}&size=4x6'), 'size:4in 6in')
         self.assertContains(self.c.get(f'/admin/orders/label/?ids={a.pk}&size=9x9'), 'size:3in 5in')
 
+    def test_label_uses_shop_sender_settings(self):
+        a = self._order(is_paid=True, status='ACCEPTED')
+        with override_settings(SHOP_NAME='MAPScart Atelier', SHOP_RETURN_ADDRESS='42 Jewellery Lane, New Delhi 110001', SHOP_PHONE='+91-99532-35557'):
+            page = self.c.get(f'/admin/orders/label/?ids={a.pk}')
+            self.assertContains(page, 'MAPScart Atelier')
+            self.assertContains(page, '42 Jewellery Lane, New Delhi 110001')
+            self.assertContains(page, '+91-99532-35557')
+
     def _csv(self, rows):
         from django.core.files.uploadedfile import SimpleUploadedFile
         text = 'Order ID,Courier,Tracking Number\n' + '\n'.join(','.join(r) for r in rows)
