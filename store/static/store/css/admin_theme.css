@@ -461,3 +461,24 @@ html[data-theme="light"] #content [style*="888"]:not([style*="background"]), htm
 .mc-filter-toggle { margin: 0 0 12px 0; }
 #changelist-filter details[open] > summary, #changelist-filter details[open] > summary * { color: #fff !important; }
 #changelist-filter details > summary { color: var(--body-loud-color) !important; }
+
+/* ================= v4.33: readable in BOTH light and dark (browser "auto dark" / dark mode) =================
+   Earlier rules painted some boxes white and some headings dark grey whatever the theme, so in dark mode they became
+   white-on-white or dark-on-dark. Everything below follows the theme instead. */
+:root { --mc-surface: #FFFFFF; --mc-surface-hover: #FBF4E3; --mc-heading: #1F2937; --mc-heading-hover: #7A5A1E; --mc-sel-bg: #EDE5D3; --mc-pick-fg: #1F1F1F; }
+html[data-theme="dark"] { --mc-surface: #1B212B; --mc-surface-hover: #2B2A1E; --mc-heading: #F1EEE6; --mc-heading-hover: #E8D3A0; --mc-sel-bg: #3A3320; --mc-pick-fg: #F1EEE6; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) { --mc-surface: #1B212B; --mc-surface-hover: #2B2A1E; --mc-heading: #F1EEE6; --mc-heading-hover: #E8D3A0; --mc-sel-bg: #3A3320; --mc-pick-fg: #F1EEE6; }
+}
+#changelist table thead th, #changelist table thead th a, #changelist table thead th .text a, #result_list thead th .text span { color: var(--mc-heading) !important; }
+#changelist table thead th a:hover { color: var(--mc-heading-hover) !important; }
+#changelist-filter h3, #changelist-filter summary { color: var(--mc-heading) !important; }
+.mc-filter-toggle, #changelist-filter details > summary { background: var(--mc-surface); color: var(--body-loud-color); }
+#changelist-filter details > summary:hover, #changelist-filter details > summary.mc-active { background: var(--mc-surface-hover); }
+#changelist-filter details[open] > ul, #changelist-filter details[open] > div { background: var(--mc-surface); }
+#changelist-filter details li a { color: var(--body-fg); }
+#changelist-filter details li a:hover { background: var(--mc-surface-hover); color: var(--body-loud-color); }
+#changelist-filter details li.selected a { background: var(--mc-sel-bg); color: var(--mc-pick-fg); }
+.module.aligned .form-row ul:has(input[type=checkbox]) label, .module.aligned .form-row [id^="id_"] > div > label:has(> input[type=checkbox]) { background: var(--mc-surface); color: var(--body-fg); border-color: var(--border-color); }
+.module.aligned .form-row ul:has(input[type=checkbox]) label:hover, .module.aligned .form-row [id^="id_"] > div > label:has(> input[type=checkbox]):hover { background: var(--mc-surface-hover); }
+.mc-gprev-img { background: var(--mc-surface); }
