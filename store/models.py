@@ -1706,12 +1706,12 @@ class Order(models.Model):
         issued = bool(self.refunded_at)
         when = timezone.localtime(self.refunded_at).strftime('%d %b %Y, %I:%M %p') if issued else ''
         steps = [
-            {'title': 'Payment received', 'detail': f"Rs {self.amount_paid}", 'state': 'done'},
+            {'title': 'Payment received', 'detail': f"₹{self.amount_paid}", 'state': 'done'},
             {'title': 'Order cancelled', 'detail': '', 'state': 'done'},
         ]
         if issued:
             ref = f" (ref {self.refund_id})" if self.refund_id else ''
-            steps.append({'title': 'Refund issued', 'detail': f"Rs {self.amount_paid} sent back to your original payment method on {when}{ref}", 'state': 'done'})
+            steps.append({'title': 'Refund issued', 'detail': f"₹{self.amount_paid} sent back to your original payment method on {when}{ref}", 'state': 'done'})
             by = self.refund_expected_by
             if timezone.localdate() > by:
                 steps.append({'title': 'Money back in your account', 'detail': 'It should have reached you by now. If it has not, please check with your bank or message us on WhatsApp.', 'state': 'active'})

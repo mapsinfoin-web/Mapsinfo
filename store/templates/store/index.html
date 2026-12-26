@@ -1568,9 +1568,10 @@
         .story h2 { font-family: 'Inter', sans-serif; font-size: 42px; line-height: 1.15; color: #0A3D3C; margin: 10px 0 20px; font-weight: 700; letter-spacing: -.8px; }
         .story h2 em { color: #C9A257; }
         .story p { line-height: 1.85; font-weight: 300; font-size: 16px; margin: 0 0 16px; color: #0A3D3C; }
-        .stats { display: flex; gap: 44px; margin: 30px 0; }
-        .stats strong { display: block; font-family: 'Inter', sans-serif; font-size: 38px; color: #0A3D3C; font-weight: 800; letter-spacing: -.5px; }
-        .stats span { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+        .stats { display: grid; grid-template-columns: repeat(3, max-content); justify-content: start; align-items: start; gap: 18px 40px; margin: 30px 0; }
+        .stats > div { min-width: 0; }
+        .stats strong { display: block; font-family: 'Inter', sans-serif; font-size: 26px; line-height: 1.15; color: #0A3D3C; font-weight: 800; letter-spacing: -.3px; white-space: nowrap; }
+        .stats span { display: block; margin-top: 8px; font-size: 11.5px; line-height: 1.4; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); }
 
         /* ===== REVIEWS ===== */
         .reviews { background: linear-gradient(180deg, #E6DDC3 0%, #E3D0A2 100%); border: 1.5px solid #CBB886; border-radius: 36px; padding: 70px 0; margin-top: 72px; }
@@ -1702,7 +1703,9 @@
             .timer span { font-size: 9px !important; letter-spacing: 0.6px !important; text-transform: uppercase !important; color: rgba(194,214,232,.8) !important; display: block !important; line-height: 1.1 !important; white-space: nowrap !important; }
             .unboxing-wrap { padding: 20px 16px !important; border-radius: 20px !important; gap: 20px !important; }
             .story h2 { font-size: 32px; }
-            .stats { gap: 26px; }
+            .stats { gap: 16px 22px; }
+            .stats strong { font-size: 19px; }
+            .stats span { font-size: 10.5px; letter-spacing: 1px; }
             .reviews { padding: 50px 0; border-radius: 26px; }
             .news-box h2 { font-size: 30px; }
             .news-form { flex-direction: column; border-radius: 22px; padding: 10px; }

@@ -1958,7 +1958,10 @@ class CategoryIsolationTests(TestCase):
 
     def test_server_filter_on_home_shop_all(self):
         page = self.client.get(reverse('store:all_products') + '?cat=bracelets')
-        self.assertNotContains(page, 'Royal Trinity Stud')
+        # Check the filtered Shop All list itself. (The "Latest Arrivals" strip above it is not filtered, by design.)
+        titles = [p.title for p in page.context['page_obj'].object_list]
+        self.assertIn('Empress Hathphool', titles)
+        self.assertNotIn('Royal Trinity Stud', titles)
 
 
 class HomeSectionsDifferTests(TestCase):
@@ -2062,9 +2065,14 @@ class AddressRulesTests(TestCase):
         self.assertIsNone(err)
         self.assertEqual(ok['mobile_number'], '+971501234567')
 
+    @override_settings(SHIP_TO_COUNTRIES=['IN'])
     def test_country_not_enabled_is_refused(self):
         from store.address import clean_address
-        self.assertIsNotNone(clean_address('GB', '', 'SW1A 1AA', '7911123456')[1])   # only India is on by default
+        self.assertIsNotNone(clean_address('GB', '', 'SW1A 1AA', '7911123456')[1])   # only India is switched on here
+
+    def test_uk_is_open_by_default(self):
+        from store.address import clean_address
+        self.assertIsNone(clean_address('GB', '', 'SW1A 1AA', '7911123456')[1])
 
 
 class CheckoutAddressTests(TestCase):

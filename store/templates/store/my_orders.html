@@ -29,7 +29,7 @@
         .container { max-width: var(--container); margin: 0 auto; padding: 0 20px; }
         main.container { max-width: 960px; }
 
-        main { padding: 18px 0 70px; }
+        main { padding: 40px 0 70px; }
         h1 { font-family: 'Inter', sans-serif; font-size: 32px; font-weight: 700; color: var(--ink); margin: 0 0 6px; letter-spacing: -.6px; }
         .sub { color: var(--muted); margin: 0 0 26px; }
         .order { background: #fff; border: 1px solid #E3DABF; border-radius: 22px; box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 22px; }
@@ -262,8 +262,11 @@
                     <div class="order-date">{{ order.date_ordered|date:"d M Y, h:i A" }}</div>
                 </div>
                 <div class="badges">
+                    {% if order.status == 'CANCELLED' or order.payment_status == 'CONFIRMED' %}
                     <span class="badge b-{{ order.status|lower }}">{{ order.get_status_display }}</span>
-                    <span class="badge {% if order.status == 'CANCELLED' %}p-cancel{% elif order.payment_status == 'CONFIRMED' %}p-paid{% elif order.payment_status == 'VERIFYING' %}p-verify{% else %}p-wait{% endif %}">{{ order.payment_status }}</span>
+                    {% else %}
+                    <span class="badge {% if order.payment_status == 'VERIFYING' %}p-verify{% else %}p-wait{% endif %}">{{ order.payment_status }}</span>
+                    {% endif %}
                 </div>
             </div>
 
