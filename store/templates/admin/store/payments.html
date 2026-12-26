@@ -47,7 +47,7 @@
       <td>{{ o.full_name }}<br><span style="color:var(--body-quiet-color);font-size:12.5px">{{ o.email }}</span></td>
       <td class="num">&#8377;{{ o.amount_paid|floatformat:"2g" }}</td>
       <td>
-        {% if o.status == "CANCELLED" %}<span class="mc-badge grey">Cancelled</span>{% if o.is_paid or o.razorpay_payment_id %}{% if o.refunded_at %}<span class="mc-badge ok">Refunded</span>{% else %}<span class="mc-badge bad">Refund needed</span>{% endif %}{% endif %}
+        {% if o.status == "CANCELLED" %}<span class="mc-badge grey">Cancelled</span>{% if o.is_paid or o.razorpay_payment_id %}{% if o.refunded_at %}<span class="mc-badge ok">Refunded</span><br><span style="color:var(--body-quiet-color);font-size:12px">Issued {{ o.refunded_at|date:"d M Y, H:i" }}{% if o.refund_id %} &middot; {{ o.refund_id }}{% endif %}<br>Customer should have it by {{ o.refund_expected_by|date:"d M Y" }}</span>{% else %}<span class="mc-badge bad">Refund needed</span>{% endif %}{% endif %}
         {% elif o.is_paid %}<span class="mc-badge ok">Paid</span>
         {% elif o.payment_state == "REJECTED" %}<span class="mc-badge bad">Rejected</span>
         {% else %}<span class="mc-badge low">Awaiting</span>{% endif %}

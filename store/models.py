@@ -1676,6 +1676,52 @@ class Order(models.Model):
             return 'VERIFYING'
         return 'AWAITING PAYMENT'
 
+    # ---- refund tracking (what the customer and the owner see for a cancelled, paid order) ----
+    REFUND_WORKING_DAYS = 7      # a refund usually reaches the bank in 5 to 7 working days after it is issued
+
+    @property
+    def refund_applicable(self):
+        """True for a cancelled order where money was received, so a refund is owed."""
+        return self.status == 'CANCELLED' and bool(self.is_paid or self.razorpay_payment_id)
+
+    @property
+    def refund_expected_by(self):
+        """Date by which the money should be back in the customer's account (7 working days after the refund was issued)."""
+        if not self.refunded_at:
+            return None
+        from datetime import timedelta
+        day = timezone.localtime(self.refunded_at).date()
+        counted = 0
+        while counted < self.REFUND_WORKING_DAYS:
+            day += timedelta(days=1)
+            if day.weekday() < 5:
+                counted += 1
+        return day
+
+    @property
+    def refund_steps(self):
+        """The refund timeline: four steps, each done / active / todo. Empty when no refund is owed."""
+        if not self.refund_applicable:
+            return []
+        issued = bool(self.refunded_at)
+        when = timezone.localtime(self.refunded_at).strftime('%d %b %Y, %I:%M %p') if issued else ''
+        steps = [
+            {'title': 'Payment received', 'detail': f"Rs {self.amount_paid}", 'state': 'done'},
+            {'title': 'Order cancelled', 'detail': '', 'state': 'done'},
+        ]
+        if issued:
+            ref = f" (ref {self.refund_id})" if self.refund_id else ''
+            steps.append({'title': 'Refund issued', 'detail': f"Rs {self.amount_paid} sent back to your original payment method on {when}{ref}", 'state': 'done'})
+            by = self.refund_expected_by
+            if timezone.localdate() > by:
+                steps.append({'title': 'Money back in your account', 'detail': 'It should have reached you by now. If it has not, please check with your bank or message us on WhatsApp.', 'state': 'active'})
+            else:
+                steps.append({'title': 'Money back in your account', 'detail': f"Expected by {by.strftime('%d %b %Y')} (usually 5 to 7 working days)", 'state': 'active'})
+        else:
+            steps.append({'title': 'Refund being issued', 'detail': 'We are sending your refund to your original payment method.', 'state': 'active'})
+            steps.append({'title': 'Money back in your account', 'detail': 'Usually 5 to 7 working days after we issue it', 'state': 'todo'})
+        return steps
+
     def restore_stock(self):
         """Put every item in this order back into stock (colour AND product totals)."""
         from store.inventory import give_back

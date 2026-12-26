@@ -51,48 +51,11 @@ class FilterOptionAdmin(admin.ModelAdmin):
         cache.delete('store_filter_options_metal')
 
 
-class ProductGalleryInlineForm(forms.ModelForm):
-    direct_image_public_id = forms.CharField(
-        required=False,
-        widget=forms.HiddenInput(),
-    )
-
-    class Meta:
-        model = ProductGallery
-        fields = ['image', 'color', 'direct_image_public_id']
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if 'image' in self.fields:
-            self.fields['image'].required = False
-
-    def clean(self):
-        cleaned = super().clean()
-        if cleaned.get('DELETE'):
-            return cleaned
-        direct_pid = (cleaned.get('direct_image_public_id') or '').strip()[:255]
-        img = cleaned.get('image')
-        has_existing = bool(self.instance and self.instance.pk and self.instance.image)
-        if not img and not direct_pid and not has_existing:
-            self.add_error('image', 'This field is required.')
-        return cleaned
-
-    def save(self, commit=True):
-        instance = super().save(commit=False)
-        direct_pid = (self.cleaned_data.get('direct_image_public_id') or '').strip()[:255]
-        if direct_pid:
-            instance.image.name = direct_pid
-        if commit:
-            instance.save()
-        return instance
-
-
 # --- PRODUCT GALLERY & COLORS ---
 class ProductGalleryInline(admin.TabularInline):
     model = ProductGallery
-    form = ProductGalleryInlineForm
     extra = 2
-    fields = ['image', 'color', 'direct_image_public_id']
+    fields = ['image', 'color']
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "color":
@@ -461,11 +424,6 @@ class ProductAdminForm(forms.ModelForm):
         help_text='Select one or more metal/finish types. Leave blank for smart auto-matching.'
     )
 
-    direct_image_public_id = forms.CharField(
-        required=False,
-        widget=forms.HiddenInput(),
-    )
-
     direct_video_public_id = forms.CharField(
         required=False,
         widget=forms.HiddenInput(),
@@ -486,7 +444,7 @@ class ProductAdminForm(forms.ModelForm):
         model = Product
         fields = [
             'category', 'sub_categories', 'title', 'brand', 'product_type', 'sku', 'description',
-            'mrp', 'price', 'stock', 'image', 'direct_image_public_id', 'video', 'direct_video_public_id', 'is_active', 'is_trending', 'show_preview_video',
+            'mrp', 'price', 'stock', 'image', 'video', 'direct_video_public_id', 'is_active', 'is_trending', 'show_preview_video',
             'offer_type', 'offer_partner_product',
             'weight_grams', 'weight_hint', 'dimensions', 'dimensions_hint',
             'closure_type', 'closure_hint', 'finish_plating', 'finish_hint', 'pair_with',
@@ -586,16 +544,6 @@ class ProductAdminForm(forms.ModelForm):
         instance.occasions = ','.join(self.cleaned_data.get('occasions_list') or [])[:255]
         instance.metal_finish = ','.join(self.cleaned_data.get('metal_finish_list') or [])[:255]
 
-        # Direct Cloudinary image upload (bypasses Vercel 4.5MB limit)
-        direct_img_pid = (self.cleaned_data.get('direct_image_public_id') or '').strip()[:255]
-        if direct_img_pid:
-            if instance.image and str(instance.image) != direct_img_pid:
-                try:
-                    instance.image.delete(save=False)
-                except Exception:
-                    pass
-            instance.image.name = direct_img_pid
-
         # Direct Cloudinary upload (bypasses Vercel 4.5MB limit)
         direct_public_id = (self.cleaned_data.get('direct_video_public_id') or '').strip()[:255]
         if direct_public_id:
@@ -647,7 +595,7 @@ class ProductAdmin(admin.ModelAdmin):
             'fields': (('mrp', 'price', 'stock'),),
         }),
         ('Photos & Video', {
-            'fields': ('image', 'direct_image_public_id', 'video', 'direct_video_public_id', 'video_player_preview', 'show_preview_video'),
+            'fields': ('image', 'video', 'direct_video_public_id', 'video_player_preview', 'show_preview_video'),
         }),
         ('Product Offer (Select One Offer for This Product)', {
             'fields': (('offer_type', 'offer_partner_product'),),
@@ -865,13 +813,7 @@ class ProductAdmin(admin.ModelAdmin):
             return JsonResponse({'error': 'Cloudinary image credentials not configured'}, status=500)
 
         timestamp = int(time.time())
-        target = (request.GET.get('target') or 'variant').strip().lower()
-        folder_map = {
-            'main': 'media/images',
-            'gallery': 'media/images/gallery',
-            'variant': 'media/products/variants',
-        }
-        folder = folder_map.get(target, 'media/products/variants')
+        folder = 'media/products/variants'
         params = {
             'folder': folder,
             'timestamp': timestamp,
@@ -1611,7 +1553,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = [PaymentStatusFilter, 'payment_state', 'status', 'is_paid', 'country', 'city']
     search_fields = ['full_name', 'email', 'mobile_number', 'shipping_address', 'city', 'postal_code', 'id', 'tracking_number']
     inlines = [OrderItemInline, OrderEvidenceInline]
-    readonly_fields = ['refund_id', 'discount_amount', 'coupon_code', 'coupon_discount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
+    readonly_fields = ['refund_timeline', 'refund_id', 'discount_amount', 'coupon_code', 'coupon_discount', 'offers_applied', 'screenshot_preview', 'payment_submitted_at', 'whatsapp_customer_action']
 
     @admin.action(description='Confirm selected payments (CONFIRMED)', permissions=['change'])
     def confirm_payments(self, request, queryset):
@@ -1728,6 +1670,25 @@ class OrderAdmin(admin.ModelAdmin):
         return format_html('<div style="white-space:nowrap;">{}{}</div>', mark_safe(badge), mark_safe(shot))
 
     @admin.display(description='WhatsApp Customer')
+    def refund_timeline(self, obj):
+        """Refund progress, the same four steps the customer sees."""
+        if not obj or not obj.pk:
+            return '-'
+        steps = obj.refund_steps
+        if not steps:
+            return 'No refund is due on this order.'
+        colour = {'done': '#16A34A', 'active': '#D97706', 'todo': '#9CA3AF'}
+        mark = {'done': '&#10003;', 'active': '&#9679;', 'todo': '&#9675;'}
+        rows = ''.join(
+            format_html(
+                '<div style="display:flex;gap:10px;margin:4px 0;"><b style="color:{};width:16px;">{}</b>'
+                '<div><b>{}</b>{}</div></div>',
+                colour[s['state']], mark_safe(mark[s['state']]), s['title'],
+                format_html('<br><span style="opacity:.8;font-size:12.5px;">{}</span>', s['detail']) if s['detail'] else '')
+            for s in steps)
+        return mark_safe(rows)
+    refund_timeline.short_description = 'Refund status'
+
     def whatsapp_customer_action(self, obj):
         if not obj or not obj.pk:
             return '-'

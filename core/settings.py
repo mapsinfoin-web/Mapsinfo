@@ -312,6 +312,7 @@ RAZORPAY_WEBHOOK_SECRET = os.environ.get('RAZORPAY_WEBHOOK_SECRET', '').strip()
 # Allow Razorpay 3DS / bank / UPI popups to communicate back via window.opener
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
 
+
 # Print every server error (with its full traceback) to the Vercel logs so a crash can be diagnosed.
 LOGGING = {
     'version': 1,
@@ -322,8 +323,3 @@ LOGGING = {
         'store': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
     },
 }
-
-# Shipping Label Sender Details (printed on /admin/orders/label/; override via Vercel environment variables)
-SHOP_NAME = os.environ.get('SHOP_NAME', 'MAPScart').strip() or 'MAPScart'
-SHOP_RETURN_ADDRESS = os.environ.get('SHOP_RETURN_ADDRESS', 'Delhi, India').strip()
-SHOP_PHONE = os.environ.get('SHOP_PHONE', '+91-99532-35557').strip()

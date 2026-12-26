@@ -201,6 +201,19 @@
             .footer-top { grid-template-columns: 1fr; gap: 30px; }
             .footer-bottom { flex-direction: column; align-items: flex-start; }
         }
+    
+        .refund-box { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--line, #E3DED2); border-radius: 12px; background: #fff; }
+        .refund-box h4 { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+        .rf-step { display: flex; gap: 12px; position: relative; padding-bottom: 12px; }
+        .rf-step:last-child { padding-bottom: 0; }
+        .rf-step::before { content: ''; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: #E3DED2; }
+        .rf-step:last-child::before { display: none; }
+        .rf-dot { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #E5E7EB; color: #6B7280; }
+        .rf-done .rf-dot { background: #16A34A; color: #fff; }
+        .rf-active .rf-dot { background: #D97706; color: #fff; }
+        .rf-t { font-size: 14px; font-weight: 700; color: var(--ink); }
+        .rf-d { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+        .rf-todo .rf-t { color: var(--muted); font-weight: 600; }
     </style>
     {% include 'store/includes/luxe_theme.html' %}
 </head>
@@ -309,6 +322,18 @@
                     {% endif %}
                 </div>
             </div>
+
+            {% if order.refund_steps %}
+            <div class="refund-box">
+                <h4><i class="fas fa-rotate-left"></i> Refund status</h4>
+                {% for st in order.refund_steps %}
+                <div class="rf-step rf-{{ st.state }}">
+                    <span class="rf-dot">{% if st.state == 'done' %}&#10003;{% elif st.state == 'active' %}&bull;{% else %}&#9675;{% endif %}</span>
+                    <div><div class="rf-t">{{ st.title }}</div>{% if st.detail %}<div class="rf-d">{{ st.detail }}</div>{% endif %}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
         </section>
         {% empty %}
         <div class="empty">
